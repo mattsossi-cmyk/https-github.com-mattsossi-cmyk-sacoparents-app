@@ -102,7 +102,6 @@ function SafetyBanner() {
           Safety First on SACOparentsAlign
         </a>
         .
-        <AbuseReportingNote testid="coach-abuse-note" className="mt-2" />
       </div>
     </div>
   );
@@ -558,6 +557,7 @@ export default function Coach() {
                 </div>
 
                 {session?.safety_flag && <SafetyBanner />}
+                <AbuseReportingNote testid="coach-abuse-note" className={session?.safety_flag ? "mt-3" : ""} />
 
                 {loadingSession ? (
                   <div className="mt-8 text-sm text-[#6E6787] flex items-center gap-2">

@@ -27,6 +27,7 @@ function chunks(text) {
 // (null when reading ends or stops).
 export default function ListenButton({
   text, segments, onSegment, testid = 'listen-btn', label = 'Listen', stopLabel = 'Stop', ariaLabel = 'Listen to this answer',
+  className = 'sj-listen', maxRate = Infinity,
 }) {
   const [speaking, setSpeaking] = useState(false);
   const mine = useRef(null);
@@ -38,6 +39,14 @@ export default function ListenButton({
     if (mine.current) onSegmentRef.current?.(null);
   }, []);
 
+  // Quick Exit leaves with location.replace; stop the voice so nothing keeps talking on the way out.
+  useEffect(() => {
+    if (!speaking) return undefined;
+    const stop = () => window.speechSynthesis.cancel();
+    window.addEventListener('pagehide', stop);
+    return () => window.removeEventListener('pagehide', stop);
+  }, [speaking]);
+
   if (!speechSupported()) return null;
 
   const toggle = () => {
@@ -47,7 +56,7 @@ export default function ListenButton({
       chunks(seg.text).map((c, i) => {
         const u = new SpeechSynthesisUtterance(c);
         u.lang = document.documentElement.lang || 'en-US';
-        u.rate = speedRate();
+        u.rate = Math.min(speedRate(), maxRate);
         if (i === 0 && onSegment) u.onstart = () => onSegment(seg.id);
         return u;
       }),
@@ -68,7 +77,7 @@ export default function ListenButton({
   return (
     <button
       type="button"
-      className={`sj-listen${speaking ? ' is-on' : ''}`}
+      className={`${className}${speaking ? ' is-on' : ''}`}
       onClick={toggle}
       aria-pressed={speaking}
       aria-label={speaking ? `${stopLabel} reading aloud` : ariaLabel}
