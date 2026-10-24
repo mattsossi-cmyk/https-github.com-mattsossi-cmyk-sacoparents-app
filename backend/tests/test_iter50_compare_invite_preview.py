@@ -35,7 +35,7 @@ class TestSendCompareInvitePreview:
                 to_email="p2@example.com",
                 link_url="https://example.com/hub",
                 inviter_name="Sam",
-                product_label="Checkin - Psychological Needs",
+                product_label="Checkin - Mental Health Needs",
             )
         assert m.call_count == 1
         kwargs = m.call_args.kwargs

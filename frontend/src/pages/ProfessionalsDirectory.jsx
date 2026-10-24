@@ -33,7 +33,7 @@ const ASSESSMENT_OPTIONS = [
   { value: "communication", label: "Communication" },
   { value: "educational", label: "Educational Needs" },
   { value: "medical", label: "Medical Needs" },
-  { value: "psychological", label: "Psychological / Emotional" },
+  { value: "psychological", label: "Mental Health / Emotional" },
   { value: "special-needs", label: "Special Needs" },
 ];
 

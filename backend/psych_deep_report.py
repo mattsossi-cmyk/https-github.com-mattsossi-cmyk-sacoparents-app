@@ -1,4 +1,4 @@
-"""Psychological Deep Dive — report content + branded Letter-sized PDF."""
+"""Mental Health Deep Dive — report content + branded Letter-sized PDF."""
 from __future__ import annotations
 
 import os
@@ -21,7 +21,7 @@ class _PsychPDF(_EduPDF):
             try: self.image(_LOGO, x=11, y=3, w=12, h=12)
             except Exception: pass
         self.set_xy(26, 4); self.set_font("Helvetica", "B", 10); self.set_text_color(61, 26, 120)
-        self.cell(0, 4.4, _safe("SA CoParents  ·  Psychological Needs Deep Dive"), ln=1)
+        self.cell(0, 4.4, _safe("SA CoParents  ·  Mental Health Needs Deep Dive"), ln=1)
         self.set_x(26); self.set_font("Helvetica", "", 8); self.set_text_color(110, 100, 130)
         self.cell(0, 3.6, _safe("Relational Mediation Prep"), ln=1)
         self.set_draw_color(220, 214, 232); self.set_line_width(0.3)
@@ -30,7 +30,7 @@ class _PsychPDF(_EduPDF):
 
     def footer(self):
         self.set_y(-11); self.set_font("Helvetica", "I", 7.5); self.set_text_color(133, 126, 156)
-        self.cell(0, 4, _safe(f"Psychological Deep Dive Report  ·  Page {self.page_no()} of {{nb}}"), align="C")
+        self.cell(0, 4, _safe(f"Mental Health Deep Dive Report  ·  Page {self.page_no()} of {{nb}}"), align="C")
 
 
         render_pdf_copyright(self)
@@ -209,9 +209,9 @@ def build_deep_dive_pdf(*, report: Dict[str, Any],
                         signed_at: Optional[str] = None,
                         signed_note: Optional[str] = None) -> bytes:
     return build_journey_pdf(
-        product_name="Psychological / Behavioural Needs Deep Dive",
-        footer_name="Psychological Deep Dive Report",
-        headline="SA CoParents Psychological & Behavioural Needs Assessment Report",
+        product_name="Mental Health / Behavioural Needs Deep Dive",
+        footer_name="Mental Health Deep Dive Report",
+        headline="SA CoParents Mental Health & Behavioural Needs Assessment Report",
         report=report,
         signed_by=signed_by,
         signed_at=signed_at,

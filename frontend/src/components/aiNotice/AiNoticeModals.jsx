@@ -90,6 +90,9 @@ export function AiNoticeModal({ feature, onContinue, onClose, busy, error }) {
       <p>
         <strong>Instead,</strong> use general wording like &quot;my child,&quot; &quot;their school,&quot; or &quot;a health condition.&quot; {copy.instead}
       </p>
+      <p data-testid="ai-notice-voice">
+        If you use voice typing, your recording goes to our AI provider only to turn it into text and is not saved.
+      </p>
       <p className="sa-ai-modal__fine">
         See our{" "}
         <a href="/privacy-notice#ai" target="_blank" rel="noopener" data-testid="ai-notice-privacy-link">

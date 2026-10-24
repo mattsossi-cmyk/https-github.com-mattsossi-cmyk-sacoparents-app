@@ -74,8 +74,8 @@ PATHWAYS: List[Dict[str, Any]] = [
     },
     {
         "id": "psychological",
-        "name": "Psychological or Behavioural Needs",
-        "short": "Psychological or Behavioural",
+        "name": "Mental Health or Behavioural Needs",
+        "short": "Mental Health or Behavioural",
         "summary": "Concerns involving the child's emotional health, behaviour, or psychological treatment.",
         "examples": [
             "ADHD, anxiety, depression, or autism-related needs",

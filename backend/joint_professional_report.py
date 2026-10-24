@@ -874,7 +874,7 @@ def build_joint_report(
         "Learning supports, evaluations, and school-communication needs both parents named.",
     )
     psychological = _section_pathway(
-        comparison, "psychological", "Psychological and emotional needs",
+        comparison, "psychological", "Mental health and emotional needs",
         "Therapy, behavioural regulation, and mental-health coordination the parents identified.",
     )
     household = _section_household_consistency(comparison)

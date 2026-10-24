@@ -148,7 +148,7 @@ def _share_kind_label(collection: str) -> str:
     """Human-readable label used in the email copy."""
     return {
         "edu_deep_shares":   "Educational Deep-Dive",
-        "psych_deep_shares": "Psychological Deep-Dive",
+        "psych_deep_shares": "Mental Health Deep-Dive",
         "med_deep_shares":   "Medical Deep-Dive",
         "snc2_shares":       "SNC-2 Comparison",
     }.get(collection, "Compare Share")

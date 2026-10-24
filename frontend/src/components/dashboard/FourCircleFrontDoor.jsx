@@ -4,7 +4,7 @@
  * The information architecture the founder specified on 2026-03-04:
  * four large "circles" at the front door, each opening its own
  * pathway. Child Needs reveals four sub-circles inline (School &
- * Education / Medical / Emotional & Psychological / Special Needs)
+ * Education / Medical / Emotional & Mental Health / Special Needs)
  * without navigating away, plus a "Complete Child Needs Assessment"
  * escape hatch.
  *
@@ -128,7 +128,7 @@ const CIRCLES = [
     detail:
       "Take a deep look at what your child needs — one area at a time. You'll get your own report, and you can invite the other parent to compare notes side-by-side.",
     clinicalDetail:
-      "Under the hood: 25-question deep dives for Educational, Medical, and Psychological alignment, plus the Co-Parenting Agreement.",
+      "Under the hood: 25-question deep dives for Educational, Medical, and Mental Health alignment, plus the Co-Parenting Agreement.",
     icon: Baby,
     tone: {
       ring: "ring-[#1E7A55]/25",
@@ -170,7 +170,7 @@ const CHILD_NEEDS_TILES = [
   },
   {
     key: "psychological",
-    label: "Emotional & Psychological",
+    label: "Emotional & Mental Health",
     detail:
       "Counseling, behavioral concerns, ADHD, psychological care, medication discussions.",
     icon: Brain,

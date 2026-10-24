@@ -381,7 +381,7 @@ const SITUATION_GROUPS = [
   {
     key: "child-needs",
     label: "My Child's Needs",
-    sublabel: "Educational · Medical · Psychological",
+    sublabel: "Educational · Medical · Mental Health",
     icon: <Baby />,
     leaf: SITUATION_LEAVES["special-needs"],
   },

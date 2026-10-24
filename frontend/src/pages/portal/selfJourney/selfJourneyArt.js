@@ -40,11 +40,11 @@ export const NEEDS_ART = {
   name: "sa-child-needs-steps",
   width: 1024,
   height: 1536,
-  alt: "Identify Your Child's Needs. A young child ties his shoe beside three bubbles: Educational Needs, Medical Needs, and Psychological Needs. Small steps today, a brighter tomorrow.",
+  alt: "Identify Your Child's Needs. A young child ties his shoe beside three bubbles: Educational Needs, Medical Needs, and Mental Health Needs. Small steps today, a brighter tomorrow.",
   items: [
     { key: "educational", name: ASSESS_NAMES.educational, label: "Educational", icon: "fa-book-open", tone: "bg-[#2f9e44] hover:bg-[#268539]", panel: [3.6, 68.7, 26.6, 17.9] },
     { key: "medical", name: ASSESS_NAMES.medical, label: "Medical", icon: "fa-stethoscope", tone: "bg-[#1a73d9] hover:bg-[#1561b8]", panel: [25.1, 73.9, 24.4, 18.4] },
-    { key: "psychological", name: ASSESS_NAMES.psychological, label: "Psychological", icon: "fa-brain", tone: PURPLE, panel: [48.5, 73, 26.6, 17.4] },
+    { key: "psychological", name: ASSESS_NAMES.psychological, label: "Mental Health", icon: "fa-brain", tone: PURPLE, panel: [48.5, 73, 26.6, 17.4] },
   ],
 };
 

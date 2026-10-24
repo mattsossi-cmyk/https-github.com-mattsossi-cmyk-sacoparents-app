@@ -1,4 +1,4 @@
-"""Psychological Deep Dive — v2 alignment scoring.
+"""Mental Health Deep Dive — v2 alignment scoring.
 
 Identical scoring shape to the Educational Deep Dive v2. See
 :mod:`edu_deep_scoring` for the full contract. Only the band summaries

@@ -32,7 +32,7 @@ DEEP_DIVES = [
     },
     {
         "id": "psychological",
-        "name": "Psychological / Behavioural",
+        "name": "Mental Health / Behavioural",
         "assessment_collection": "psych_deep_assessments",
         "report_collection": "psych_deep_reports",
         "shares_collection": "psych_deep_shares",

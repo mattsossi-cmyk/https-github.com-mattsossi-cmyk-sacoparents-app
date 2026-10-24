@@ -258,7 +258,7 @@ export function RecordsDrawer({
               Assessments
             </span>
             <h3 className="font-bold text-slate-800 text-sm">
-              Medical, Educational &amp; Psychological
+              Medical, Educational &amp; Mental Health
             </h3>
           </div>
           <button

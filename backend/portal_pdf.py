@@ -729,6 +729,7 @@ def build_portal_weekly_progress_pdf(
 # ---------------------------------------------------------------------------
 
 _CATEGORY_ORDER = ("Medical", "Educational", "Psychological")
+_CATEGORY_LABEL = {"Psychological": "Mental Health"}
 
 
 def _draw_empty_state(pdf: FPDF, text: str) -> None:
@@ -756,7 +757,7 @@ def _draw_align_records_section(
         bucket = [r for r in records if str(r.get("category", "")) == category]
         pdf.set_font("Helvetica", "B", 10)
         pdf.set_text_color(*_PURPLE_INK)
-        pdf.cell(0, 5, _safe(f"{category} ({len(bucket)})"), ln=1)
+        pdf.cell(0, 5, _safe(f"{_CATEGORY_LABEL.get(category, category)} ({len(bucket)})"), ln=1)
         if not bucket:
             _draw_empty_state(pdf, f"No {category.lower()} alignment records logged yet.")
             continue
@@ -1002,7 +1003,7 @@ _TOPIC_LABELS = {
     "safety": "Conflict Readiness Snapshot",
     "medical": "Medical Needs Snapshot",
     "educational": "Educational Snapshot",
-    "psychological": "Psychological Snapshot",
+    "psychological": "Mental Health Snapshot",
 }
 _TOPIC_INTRO = {
     "foundation": (

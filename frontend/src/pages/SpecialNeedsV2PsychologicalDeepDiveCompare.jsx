@@ -6,16 +6,16 @@ export default function SpecialNeedsV2PsychologicalDeepDiveCompare() {
     <DeepDiveCompareHub
       pathway={{
         testidPrefix: "psych-deep-compare",
-        eyebrow: "Checkin - Psychological Needs Report",
+        eyebrow: "Checkin - Mental Health Needs Report",
         hero: "See where you and your co-parent already agree on emotional and behavioural care.",
         description:
-          "When both parents complete the Psychological / Behavioural Deep Dive and each of you " +
+          "When both parents complete the Mental Health / Behavioural Deep Dive and each of you " +
           "explicitly opts in, you can view a neutral, side-by-side comparison. This is not a " +
           "diagnosis and never labels one parent as right — its purpose is to help a mediator, " +
           "therapist, or family professional focus the conversation on the child.",
         safetyNoun: "psychological / behavioural notes",
         backTo: "/special-needs-v2/psychological-deep-dive",
-        backLabel: "Back to Psychological Deep Dive",
+        backLabel: "Back to Mental Health Deep Dive",
         apiPrefix: "/psych-deep/compare",
         viewRouteBase: "/special-needs-v2/psychological-deep-dive/compare",
       }}

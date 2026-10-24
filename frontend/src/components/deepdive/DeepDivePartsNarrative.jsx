@@ -1,6 +1,6 @@
 /**
  * DeepDivePartsNarrative — renders the rich per-part storytelling block
- * shared by the Educational and Psychological Deep Dive v2 report pages.
+ * shared by the Educational and Mental Health Deep Dive v2 report pages.
  *
  * Consumes the `parts_narrative`, `opening_story`, and `closing_story`
  * fields from the report payload. Safe to render even when the fields

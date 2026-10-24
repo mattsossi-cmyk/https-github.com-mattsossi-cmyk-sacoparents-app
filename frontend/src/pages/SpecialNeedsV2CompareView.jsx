@@ -231,7 +231,7 @@ export default function SpecialNeedsV2CompareView() {
                 { id: null, label: "All shared" },
                 { id: "medical", label: "Medical" },
                 { id: "educational", label: "Educational" },
-                { id: "psychological", label: "Psychological" },
+                { id: "psychological", label: "Mental Health" },
               ].map((c) => {
                 const enabled = c.id === null || availableCategories.includes(c.id);
                 const active = category === c.id;

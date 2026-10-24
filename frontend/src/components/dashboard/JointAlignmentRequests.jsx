@@ -30,7 +30,7 @@ const ASSESSMENT_LABELS = {
   communication: "Communication",
   educational: "Educational Needs",
   medical: "Medical Needs",
-  psychological: "Psychological / Emotional",
+  psychological: "Mental Health / Emotional",
   "special-needs": "Special Needs",
 };
 

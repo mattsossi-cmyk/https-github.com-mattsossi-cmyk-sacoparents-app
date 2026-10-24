@@ -37,7 +37,7 @@ export const METHODS = [
     title: "Inviting a professional to view reports",
     lead: "From Share with a professional.",
     points: [
-      "You pick the professional and the finished reports they can see: Foundation Statement, Co-Parenting Assessment Report, Medical, Educational or Psychological Needs Report, or Special Needs Report.",
+      "You pick the professional and the finished reports they can see: Foundation Statement, Co-Parenting Assessment Report, Medical, Educational or Mental Health Needs Report, or Special Needs Report.",
       "You choose view-only or view and download, and how long access lasts (7, 30, 60 or 90 days).",
       "You can turn access off at any time, and we let you know when they first open a report.",
       "Your raw answers, journal, Guide chats, unfinished drafts and safety answers are not included.",
@@ -111,7 +111,7 @@ export const SHARING_NOTICES = {
     ai: "When you tap Get suggested wording, your draft goes to our AI provider to suggest calmer wording. Leave out names and sensitive details.",
   },
   "child-needs": {
-    title: "Educational, Medical and Psychological",
+    title: "Educational, Medical and Mental Health",
     stays: "Your answers are private to your account. SA CoParents doesn't keep your child's records or documents.",
     leaves: "Only the finished forms you tick are sent, and only to a professional who accepted your invitation, when you tap Send to a provider. If you accepted a professional's case invitation or court code and they asked for this step, they also see whether it's done and the date.",
     ai: "If you ask the Guide, your question goes to our AI provider to answer it.",

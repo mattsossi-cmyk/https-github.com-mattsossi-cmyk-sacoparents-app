@@ -130,8 +130,8 @@ def test_send_deep_dive_report_pdf_psychological_variant():
             pdf_bytes=b"%PDF-1.4\ntest",
         )
     call = captured[0]
-    assert "Psychological" in call["subject"]
-    assert "Psychological_Deep_Dive.pdf" in [name for name, _ in call["attachments"]]
+    assert "Mental Health" in call["subject"]
+    assert "Mental_Health_Deep_Dive.pdf" in [name for name, _ in call["attachments"]]
 
 
 def test_send_deep_dive_report_pdf_rejects_unknown_variant():

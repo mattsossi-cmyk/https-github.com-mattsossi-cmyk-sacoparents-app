@@ -44,7 +44,7 @@ const RESUME_META = {
     icon: Play,
   },
   psych_deep: {
-    label: "Psychological Deep Dive",
+    label: "Mental Health Deep Dive",
     to: "/psych-deep",
     icon: Play,
   },

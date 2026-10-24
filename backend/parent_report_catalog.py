@@ -113,7 +113,7 @@ async def list_completed_reports(
             "school communication.",
         ),
         (
-            "psych_deep_reports", "psych-deep", "Psychological Needs Report",
+            "psych_deep_reports", "psych-deep", "Mental Health Needs Report",
             "Deep-dive on my child's emotional and psychological "
             "supports — providers, coping tools, patterns.",
         ),

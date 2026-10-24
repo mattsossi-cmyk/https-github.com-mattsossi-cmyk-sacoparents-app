@@ -6,11 +6,11 @@ export default function SpecialNeedsV2PsychologicalDeepDiveCompareView() {
     <DeepDiveCompareView
       pathway={{
         testidPrefix: "psych-deep-compare",
-        eyebrow: "Checkin - Psychological Needs Report",
+        eyebrow: "Checkin - Mental Health Needs Report",
         apiPrefix: "/psych-deep/compare",
         hubRoute: "/special-needs-v2/psychological-deep-dive/compare",
         hubLabel: "Back to comparisons",
-        downloadFilename: "Checkin_Psychological_Needs_Report.pdf",
+        downloadFilename: "Checkin_Mental_Health_Needs_Report.pdf",
         showMatrix: true,
       }}
     />

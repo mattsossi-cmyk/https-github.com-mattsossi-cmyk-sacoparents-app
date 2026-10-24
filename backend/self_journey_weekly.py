@@ -23,7 +23,7 @@ UNSUB_KIND = "sj_weekly_unsub"
 CLICK_KIND = "sj_weekly_click"
 NOTES = "self_journey_weekly_notes"
 PREFS = "self_journey_weekly_prefs"
-CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Psychological"}
+CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Mental Health"}
 RETURN_WINDOW = timedelta(days=7)
 
 

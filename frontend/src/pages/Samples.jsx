@@ -75,7 +75,7 @@ const CATEGORIES = [
     icon: Sparkles,
     tone: "green",
     blurb:
-      "Three parent-facing deep-dive assessments (Educational, Medical, Psychological) with their individual and joint views.",
+      "Three parent-facing deep-dive assessments (Educational, Medical, Mental Health) with their individual and joint views.",
     samples: [
       {
         file: "snc-sample-educational-deep-dive-assessment.pdf",
@@ -109,17 +109,17 @@ const CATEGORIES = [
       },
       {
         file: "snc-sample-psychological-deep-dive-assessment.pdf",
-        title: "Psychological Deep-Dive — Assessment Answers",
+        title: "Mental Health Deep-Dive — Assessment Answers",
         icon: Brain,
       },
       {
         file: "snc-sample-psychological-deep-dive.pdf",
-        title: "Psychological Deep-Dive — Report",
+        title: "Mental Health Deep-Dive — Report",
         icon: Brain,
       },
       {
         file: "snc-sample-individual-report-psychological.pdf",
-        title: "Psychological — Individual Report",
+        title: "Mental Health — Individual Report",
         icon: Brain,
       },
     ],

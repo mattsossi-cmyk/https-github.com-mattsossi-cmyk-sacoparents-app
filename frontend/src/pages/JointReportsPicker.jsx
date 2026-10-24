@@ -77,7 +77,7 @@ const TOPIC_TILES = [
   },
   {
     key: "psychological",
-    label: "Psychological / Emotional",
+    label: "Mental Health / Emotional",
     icon: Brain,
     fallback: "/special-needs-v2/psychological-deep-dive",
     ready: (shareId) => (shareId ? `/special-needs-v2/psychological-deep-dive/compare/${encodeURIComponent(shareId)}` : "/special-needs-v2/psychological-deep-dive"),

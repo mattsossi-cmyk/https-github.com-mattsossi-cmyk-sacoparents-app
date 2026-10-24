@@ -104,7 +104,7 @@ _STATIC_ENDPOINTS: List[Dict[str, Any]] = [
     {
         "path": "/api/psych-deep/report/pdf",
         "filename": "06-psychological-deep-dive.pdf",
-        "label": "Psychological Deep-Dive",
+        "label": "Mental Health Deep-Dive",
         "readiness_signal": True,
     },
     {

@@ -346,11 +346,11 @@ function CategoryPicker({ catalog, initial, initialChildName, onSubmit }) {
             testid="snc2-psych-deep-dive-cta"
             linkTestid="snc2-psych-deep-dive-cta-link"
             dismissTestid="snc2-psych-deep-dive-dismiss"
-            title="Psychological / Behavioural"
+            title="Mental Health / Behavioural"
             sections="11 sections · ~10-15 min"
             description="Therapy, medication, crisis planning, and emotional support across two homes."
             route="/special-needs-v2/psychological-deep-dive"
-            cta="Open Psychological Deep Dive"
+            cta="Open Mental Health Deep Dive"
           />
           <DeepDiveCard
             id="med"
@@ -409,7 +409,7 @@ function CategoryPicker({ catalog, initial, initialChildName, onSubmit }) {
             <a href="/api/insights/samples/snc-sample-assessment-psychological.pdf" target="_blank" rel="noreferrer noopener"
               data-testid="snc2-sample-assessment-psychological"
               className="rounded-2xl border border-[#E5E0EE] bg-white p-4 hover:border-[#3D1A78] hover:shadow-md transition-all">
-              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Psychological</div>
+              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Mental Health</div>
               <div className="font-semibold text-sm text-[#1A1330]">Blank assessment — psychological / behavioural needs</div>
               <div className="text-xs text-[#4B4567] mt-1">Printable eight-step workbook scoped to psychological or behavioural needs.</div>
             </a>
@@ -436,7 +436,7 @@ function CategoryPicker({ catalog, initial, initialChildName, onSubmit }) {
             <a href="/api/insights/samples/snc-sample-individual-report-psychological.pdf" target="_blank" rel="noreferrer noopener"
               data-testid="snc2-sample-report-psychological"
               className="rounded-2xl border border-[#E5E0EE] bg-white p-4 hover:border-[#3D1A78] hover:shadow-md transition-all">
-              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Psychological</div>
+              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Mental Health</div>
               <div className="font-semibold text-sm text-[#1A1330]">Individual report — psychological / behavioural needs</div>
               <div className="text-xs text-[#4B4567] mt-1">Nine-section polished PDF focused on psychological or behavioural needs.</div>
             </a>
@@ -456,8 +456,8 @@ function CategoryPicker({ catalog, initial, initialChildName, onSubmit }) {
             <a href="/api/insights/samples/snc-sample-psychological-deep-dive-assessment.pdf" target="_blank" rel="noreferrer noopener"
               data-testid="snc2-sample-deep-dive-assessment-psychological"
               className="rounded-2xl border border-[#E5E0EE] bg-white p-4 hover:border-[#3D1A78] hover:shadow-md transition-all">
-              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Psychological · Workbook</div>
-              <div className="font-semibold text-sm text-[#1A1330]">11-section Psychological / Behavioural assessment</div>
+              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Mental Health · Workbook</div>
+              <div className="font-semibold text-sm text-[#1A1330]">11-section Mental Health / Behavioural assessment</div>
               <div className="text-xs text-[#4B4567] mt-1">Printable question list covering therapy, medication, crisis planning, and emotional support.</div>
             </a>
             <a href="/api/insights/samples/snc-sample-medical-deep-dive-assessment.pdf" target="_blank" rel="noreferrer noopener"
@@ -483,8 +483,8 @@ function CategoryPicker({ catalog, initial, initialChildName, onSubmit }) {
             <a href="/api/insights/samples/snc-sample-psychological-deep-dive.pdf" target="_blank" rel="noreferrer noopener"
               data-testid="snc2-sample-deep-dive-psychological"
               className="rounded-2xl border border-[#E5E0EE] bg-white p-4 hover:border-[#3D1A78] hover:shadow-md transition-all">
-              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Psychological · Deep Dive</div>
-              <div className="font-semibold text-sm text-[#1A1330]">11-section Psychological / Behavioural Deep Dive</div>
+              <div className="text-[0.625rem] uppercase tracking-[0.16em] font-bold text-[#3D1A78] mb-1">Mental Health · Deep Dive</div>
+              <div className="font-semibold text-sm text-[#1A1330]">11-section Mental Health / Behavioural Deep Dive</div>
               <div className="text-xs text-[#4B4567] mt-1">Sample report covering therapy, medication, crisis planning, and emotional support.</div>
             </a>
             <a href="/api/insights/samples/snc-sample-medical-deep-dive.pdf" target="_blank" rel="noreferrer noopener"
@@ -711,7 +711,7 @@ export default function SpecialNeedsV2() {
           </Link>
           <Link to="/special-needs-v2/psychological-deep-dive" data-testid="snc2-open-psych-deep-dive"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[#3D1A78] text-[#3D1A78] hover:bg-[#EEE9F7]">
-            <Sparkles size={13} /> Psychological Deep Dive <span className="text-[0.625rem] text-[#6A5799]">(optional)</span>
+            <Sparkles size={13} /> Mental Health Deep Dive <span className="text-[0.625rem] text-[#6A5799]">(optional)</span>
           </Link>
           <Link to="/special-needs-v2/medical-deep-dive" data-testid="snc2-open-med-deep-dive"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-[#3D1A78] text-[#3D1A78] hover:bg-[#EEE9F7]">

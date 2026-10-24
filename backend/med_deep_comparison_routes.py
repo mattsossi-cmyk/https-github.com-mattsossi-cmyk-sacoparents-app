@@ -1,6 +1,6 @@
 """Medical / Prescription Deep Dive co-parent comparison API. Mounted at
 /api/med-deep/compare. Shares its state machine with the Educational and
-Psychological pathways via `deep_dive_compare_router_factory`.
+Mental Health pathways via `deep_dive_compare_router_factory`.
 """
 from __future__ import annotations
 

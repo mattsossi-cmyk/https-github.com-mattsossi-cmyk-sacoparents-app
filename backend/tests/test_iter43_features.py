@@ -1,7 +1,7 @@
 """Iteration 43 backend regression tests.
 
 Covers:
-  1. Psychological Deep Dive Compare — /api/psych-deep/compare/*
+  1. Mental Health Deep Dive Compare — /api/psych-deep/compare/*
   2. Medical Deep Dive Compare      — /api/med-deep/compare/*
   3. Share-link nickname (label) round-trip on all 4 share-link endpoints.
   4. Regression: iter42 educational-compare still shape-compatible.

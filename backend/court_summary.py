@@ -10,7 +10,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 _HERE = Path(__file__).parent
 SA_NAMES = {s["key"]: s["title"] for s in json.loads((_HERE / "self_assessment_content.json").read_text())["sections"]}
 CN_CATS = json.loads((_HERE / "child_needs_content.json").read_text())["categories"]
-CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Psychological"}
+CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Mental Health"}
 CP_SOURCE, SA_SOURCE = "Co-Parenting Relationship", "Self-Assessment"
 
 

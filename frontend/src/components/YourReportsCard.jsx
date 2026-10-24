@@ -140,7 +140,7 @@ export default function YourReportsCard({
       key: "psych-dd",
       testid: "your-reports-psych-dd",
       Icon: Brain,
-      title: "Psychological & Behavioural Report",
+      title: "Mental Health & Behavioural Report",
       subtitle: psych.has_report
         ? "Deep-dive report · ready"
         : `In progress · ${psych.answered_count || 0} answered`,

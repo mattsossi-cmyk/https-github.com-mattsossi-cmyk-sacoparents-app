@@ -1,6 +1,6 @@
 """Shared per-part narrative builder for v2 deep dives.
 
-Both the Educational and Psychological Deep Dive v2 assessments share the
+Both the Educational and Mental Health Deep Dive v2 assessments share the
 same 5 parts × 5 items × 0-4 alignment shape. The rich journey/PDF report
 tells the story of each part with:
 

@@ -3702,7 +3702,7 @@ def send_joint_alignment_release_confirmation(
         "communication": "Communication",
         "educational": "Educational Needs",
         "medical": "Medical Needs",
-        "psychological": "Psychological / Emotional",
+        "psychological": "Mental Health / Emotional",
         "special-needs": "Special Needs",
     }
     assessment_label = label_map.get(assessment_type, assessment_type or "Joint Alignment")
@@ -3803,11 +3803,11 @@ _DEEP_DIVE_META = {
         ),
     },
     "psychological": {
-        "label": "Psychological / Emotional Needs",
-        "filename": "Psychological_Deep_Dive.pdf",
-        "subject": "Your Psychological / Emotional deep-dive report",
+        "label": "Mental Health / Emotional Needs",
+        "filename": "Mental_Health_Deep_Dive.pdf",
+        "subject": "Your Mental Health / Emotional deep-dive report",
         "opener": (
-            "Your Psychological / Emotional Needs deep-dive report "
+            "Your Mental Health / Emotional Needs deep-dive report "
             "is attached as a branded PDF."
         ),
     },

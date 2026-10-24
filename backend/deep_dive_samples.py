@@ -131,7 +131,7 @@ def build_sample_edu_pdf() -> bytes:
 
 
 def build_sample_psych_pdf() -> bytes:
-    """Sample Psychological Deep-Dive PDF using the real report pipeline."""
+    """Sample Mental Health Deep-Dive PDF using the real report pipeline."""
     from psych_deep_report import build_deep_dive_report, build_deep_dive_pdf
     report = build_deep_dive_report(
         parent_name=SAMPLE_PARENT_NAME,

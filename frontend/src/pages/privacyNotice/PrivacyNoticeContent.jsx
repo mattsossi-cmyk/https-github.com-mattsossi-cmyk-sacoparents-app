@@ -78,6 +78,9 @@ export function PrivacyNoticeContent() {
         </p>
         <p>AI drafts can contain mistakes. Review every draft before you send it.</p>
         <p data-testid="privacy-notice-no-ai-training">We do not use your answers to train AI models.</p>
+        <p data-testid="privacy-notice-voice-typing">
+          If you use voice typing, your recording goes to our AI provider only to turn it into text and is not saved.
+        </p>
       </section>
 
       <section id="contact" data-testid="privacy-notice-contact" className="scroll-mt-6 space-y-4">

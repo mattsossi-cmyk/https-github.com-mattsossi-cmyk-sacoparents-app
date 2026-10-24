@@ -182,7 +182,7 @@ const PREP_MODULE_CATEGORIES = [
   { key: "special-needs",
     label: "What Does Your Child Need Most?",
     formal: "Special Needs Assessments",
-    hint: "Medical, Educational, and Psychological deep dives." },
+    hint: "Medical, Educational, and Mental Health deep dives." },
 ];
 
 // Human-friendly labels for the compact Progress Report preview on the Dashboard.

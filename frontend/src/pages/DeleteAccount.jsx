@@ -81,7 +81,7 @@ export default function DeleteAccount() {
           </h2>
           <ul className="text-[14px] text-[#4B4567] space-y-2 list-disc pl-5">
             <li>Your account profile (name, email, password, picture), sessions and device tokens</li>
-            <li>Every assessment and its results: Self-Assessment, Co-Parenting, Educational, Medical, Psychological, Special Needs, Safety and Parallel Parenting</li>
+            <li>Every assessment and its results: Self-Assessment, Co-Parenting, Educational, Medical, Mental Health, Special Needs, Safety and Parallel Parenting</li>
             <li>Your Foundation Statement, agreements, journal, goals, saved messages, checklists and court-page ticks</li>
             <li>Every Guide (AI) chat, summary, plan and preparation module</li>
             <li>Documents you sent (they stop opening for the person you sent them to), share links, invitations and your SA CoParents Align link</li>

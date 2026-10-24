@@ -254,7 +254,7 @@ export default function SpecialNeedsV2PsychologicalDeepDive() {
     return (
       <AppShell>
         <div className="max-w-3xl mx-auto p-10 text-sm text-[#4B4567]">
-          <Loader2 className="animate-spin inline" size={14} /> Loading Psychological / Behavioural Deep Dive...
+          <Loader2 className="animate-spin inline" size={14} /> Loading Mental Health / Behavioural Deep Dive...
         </div>
       </AppShell>
     );
@@ -292,7 +292,7 @@ export default function SpecialNeedsV2PsychologicalDeepDive() {
             <ArrowLeft size={12} /> Back to Special Needs
           </Link>
           <div className="text-[0.625rem] uppercase tracking-[0.22em] font-bold text-[#3D1A78]">
-            Psychological / Behavioural Deep Dive
+            Mental Health / Behavioural Deep Dive
           </div>
         </div>
 

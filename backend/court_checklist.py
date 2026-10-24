@@ -23,7 +23,7 @@ INK = (30, 41, 59)
 MUTED = (100, 116, 139)
 EMERALD = (56, 161, 105)
 AMBER = (217, 119, 6)
-CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Psychological"}
+CN_NAMES = {"medical": "Medical", "educational": "Educational", "psychological": "Mental Health"}
 DISCLAIMER = ("Personal progress summary from SA CoParents. It is not a legal document "
               "or proof of compliance with a court order.")
 
@@ -132,7 +132,7 @@ async def build_checklist(db: AsyncIOMotorDatabase, user: UserPublic, requested:
         _item("card2", "Co-Parenting Relationship assessment", "done" if snaps else "todo",
               f"{len(snaps)} saved · latest {_day(snaps[-1])}" if snaps else "",
               "Complete Card 2 in Self Journey."),
-        _item("card3", "Child Needs (Medical, Educational, Psychological)",
+        _item("card3", "Child Needs (Medical, Educational, Mental Health)",
               "done" if not cn_left else "in_progress" if cn_done else "todo",
               ", ".join(cn_done) + " done" + (f" · {', '.join(cn_left)} left" if cn_left else "") if cn_done else "",
               "Fill in your child's needs in Self Journey (Card 3)."),

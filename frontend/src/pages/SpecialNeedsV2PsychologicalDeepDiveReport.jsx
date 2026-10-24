@@ -145,7 +145,7 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
       <AppShell>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10" data-testid="psych-deep-report-empty">
           <p className="text-sm text-[#4B4567]">
-            No report available yet. Complete the 25-question Psychological
+            No report available yet. Complete the 25-question Mental Health
             Deep Dive to generate your alignment report.
           </p>
           <a
@@ -235,8 +235,8 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
           />
         </div>
 
-        <Eyebrow>Psychological · SA CoParents Report</Eyebrow>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#1A1330]">Psychological &amp; Behavioural Assessment Report</h1>
+        <Eyebrow>Mental Health · SA CoParents Report</Eyebrow>
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#1A1330]">Mental Health &amp; Behavioural Assessment Report</h1>
 
         <ReportReviewNotice variant="individual" className="mt-5" />
 
@@ -250,7 +250,7 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
         />
 
         {/* Alignment Framework PDF — the printable fillable form that
-            underpins the 25-question Psychological Deep Dive. Surfaced
+            underpins the 25-question Mental Health Deep Dive. Surfaced
             here so parents can share/print the full framework alongside
             the interactive assessment. */}
         <a
@@ -675,7 +675,7 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
 
         {/* One clear ending — the founder-mandated single next action. */}
         <PathwayEndCTA
-          eyebrow="Psychological pathway"
+          eyebrow="Mental Health pathway"
           title="Compare psychological priorities with the other parent"
           description="Your co-parent completes the same 25-question framework on their own device. When both are done, SA CoParents builds a neutral side-by-side view of where you agree and where a small tune-up would help."
           primary={{

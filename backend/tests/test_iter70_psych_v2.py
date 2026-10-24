@@ -1,4 +1,4 @@
-"""Iteration 70 tests — Psychological Deep Dive v2 (Alignment Framework).
+"""Iteration 70 tests — Mental Health Deep Dive v2 (Alignment Framework).
 
 Mirrors the shape of test_iter67_edu_v2.py — same 5-part × 5-item ×
 0-4 alignment scale, same three-band scoring, same legacy-wipe logic on

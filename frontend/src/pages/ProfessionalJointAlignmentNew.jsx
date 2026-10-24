@@ -44,7 +44,7 @@ const ASSESSMENT_OPTIONS = [
   { value: "communication", label: "Communication Alignment" },
   { value: "educational", label: "Educational Deep-Dive" },
   { value: "medical", label: "Medical Deep-Dive" },
-  { value: "psychological", label: "Psychological Deep-Dive" },
+  { value: "psychological", label: "Mental Health Deep-Dive" },
   { value: "special-needs", label: "Special Needs (broad)" },
 ];
 

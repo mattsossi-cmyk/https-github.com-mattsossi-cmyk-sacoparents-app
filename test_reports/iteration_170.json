@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 170: tested Self Journey picture cards, the Psychological to Mental Health rename, the read-aloud voice choice and voice typing (POST /api/voice/transcribe plus 7 mic buttons). Done at 390x844 with stubbed MediaRecorder, getUserMedia and speechSynthesis. Backend: 10/10 pytest passed. One real whisper call returned 'Pick up move to Friday at 5, please confirm.' and no MongoDB collection changed. Frontend: almost everything requested works. Found 1 real bug: in BIFF and Communication Builder, anything the parent types while recording is lost when the spoken words arrive (stale closure). Some 'Psychological' labels outside the requested scope also remain.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/court-path/summary (court_summary.py CN_NAMES)", "issue": "Court summary still labels the child-needs item 'Psychological'. Seen in the live response: {\"text\":\"Psychological\",\"meta\":\"0 of 7 noted\"}."},
+      {"endpoint": "case_completion_nudge.py:55, joint_alignment_routes.py:280, portal_pdf.py:1005, parent_report_catalog.py:116", "issue": "Parent-facing labels still say 'Psychological / Emotional Needs Assessment', 'Psychological Snapshot' and 'Psychological Needs Report'. Not the exact 'Psychological Assessment' string, but they don't match the Mental Health rename. Main agent or user should decide on scope."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VoiceTypeButton used in BiffTab.jsx:139 and commBuilder/DraftCard.jsx:32", "issue": "Text typed while recording is overwritten when the words come back. Reproduced in BIFF: box 'A', start the mic, type ' typed', stop the mic, and the result is 'A Hello from voice' (' typed' is lost). Coach keeps it ('A typed Hello from voice') because it uses a functional setState. Cause: recorder.onstop is created in start(), so it calls upload/onText from the render when recording began. BIFF/DraftCard then build the new text from the old rawInput/value. Fix: keep onText in a ref inside VoiceTypeButton (onTextRef.current = onText; call onTextRef.current(text) in upload).", "selector": "[data-testid=biff-voice], [data-testid=cb-voice]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Voice typing on a phone (sj-chat, sjr-guide, coach, cn-chat, biff)", "issues": ["The 'Check the words, then send when you're ready.' toast at the bottom covers the input row or send button, i.e. the very text the parent is told to check, for a few seconds. Consider showing it at the top on mobile."]},
+      {"screen": "Landing.jsx:384 and Dashboard.jsx:185", "issues": ["Sublabel 'Educational · Medical · Psychological' and hint 'Medical, Educational, and Psychological deep dives.' still say Psychological. JoinCode.jsx:28 and JoinInvitation.jsx:41 still say 'Psychological / Emotional Needs Assessment'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_voice_transcribe_iter170.py", "/app/test_reports/pytest/iter170_voice.xml", "/app/tests/voice_stub_iter170.js"],
+  "action_items": [
+    "Fix the stale onText closure in VoiceTypeButton (use a ref) so text typed while recording is kept in BIFF and Communication Builder",
+    "Optional: rename the remaining parent-facing 'Psychological' labels (court_summary CN_NAMES, Landing sublabel, Dashboard hint, JoinCode/JoinInvitation, case_completion_nudge, joint_alignment labels, portal_pdf 'Psychological Snapshot') if they are in scope",
+    "Optional: move the voice-typing toast so it doesn't cover the input on mobile",
+    "Privacy wording: the AI notice and Privacy Notice don't say that voice recordings are sent to the AI provider (OpenAI whisper) to be turned into text. Consider adding one line."
+  ],
+  "critical_code_review_comments": [
+    "VoiceTypeButton: upload/onText are captured when recording starts (see ui_bugs). Using a ref fixes this for every placement.",
+    "voice_routes.py: the 415 type check runs before the size check, and nothing is logged except the exception type name. Good: no audio or text is kept.",
+    "voice_routes.py: the audio is read fully into memory (up to 10MB) before the length check. Acceptable for this size limit.",
+    "The AI notice gate returns 428 (not 403/409). The frontend handles it: a guest user tapping the mic gets ai-notice-modal and getUserMedia is never called."
+  ],
+  "updated_files": ["/app/backend/tests/test_voice_transcribe_iter170.py", "/app/tests/voice_stub_iter170.js"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "~95% (1 medium bug: typed text lost in BIFF/CB when using voice)"},
+  "test_credentials": "parent1@test.com / TestPass123! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created 3 demo guest users (guest_*@demo.local) via /api/auth/guest and login-demo-mode-button. No Coach chats were created (nothing was sent). The parent1 browser localStorage self-journey ticks were changed only in the test browser.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All passed: 7 hub cards (2 columns at 390, images load, no data-fallback); Done badges from localStorage and from sjr-complete; each card opens its page with sjr-step-image above the title; Safety First shows sjr-safety-banner, then sjr-abuse-note with Listen before sjr-cta (href /start-with-safety, 'Go to Start with Safety →'); page 7 title is 'Mental Health'; no horizontal overflow; print and guide open work. Read-aloud: the Samantha voice is picked over Google UK Male, pitch 1, rates 0.95/0.75/1.2, abuse note capped at 0.85, and tapping again resets the button with a silent stub. Voice typing: all 7 mics (coach, sjr-guide, sj-chat, cb, biff, court-inline-chat, cn-chat) go recording (aria-pressed, timer), then working, then idle, add the words after existing text with a space, and never auto-send. A guest who has not accepted the AI notice gets ai-notice-modal (new guests must first tick the privacy consent boxes on /coach/new). Mic is hidden when MediaRecorder is missing. Rename: Child Needs tab, form title, court and backend court_checklist TITLES and child_needs_content.json verified. The front-door pathway and AlignmentHub folder were checked in code only. The court checklist PDF only lists the requested keys, so 'Mental Health' wasn't seen in the PDF for parent1. Reuse /app/tests/voice_stub_iter170.js through context.add_init_script(path=...)."
+}

@@ -17,6 +17,8 @@ const LOOKS = {
 const canRecord = () => typeof window !== "undefined" && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
 const pickType = () => TYPES.find((t) => window.MediaRecorder.isTypeSupported?.(t)) || "";
 const extFor = (type) => (type.includes("mp4") || type.includes("aac") ? "mp4" : "webm");
+// Shown at the top so it never covers the box the parent is asked to check.
+const TOP = { position: "top-center" };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 // Adds spoken words to what's already in the box, within the box's length limit.
@@ -35,6 +37,9 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
   const [seconds, setSeconds] = useState(0);
   const rec = useRef(null);
   const dropped = useRef(false);
+  // The recording ends after later renders; always hand the words to the latest box contents.
+  const onTextRef = useRef(onText);
+  onTextRef.current = onText;
 
   useEffect(() => () => {
     dropped.current = true;
@@ -68,13 +73,13 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
     try {
       const { data } = await api.post("/voice/transcribe", form);
       if (data.text) {
-        onText(data.text);
-        toast("Check the words, then send when you're ready.");
+        onTextRef.current(data.text);
+        toast("Check the words, then send when you're ready.", TOP);
       } else {
-        toast("We didn't catch any words. Please try again.");
+        toast("We didn't catch any words. Please try again.", TOP);
       }
     } catch (err) {
-      toast.error(err?.response?.data?.detail || "We couldn't turn that into words. Please try again or type instead.");
+      toast.error(err?.response?.data?.detail || "We couldn't turn that into words. Please try again or type instead.", TOP);
     } finally {
       setState("idle");
     }
@@ -90,7 +95,7 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      toast.error("Please allow the microphone to use voice typing, or type instead.");
+      toast.error("Please allow the microphone to use voice typing, or type instead.", TOP);
       return;
     }
     const type = pickType();

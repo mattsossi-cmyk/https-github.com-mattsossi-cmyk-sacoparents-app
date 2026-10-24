@@ -75,7 +75,7 @@ function MultiBreakdown({ item, parentA, parentB }) {
 }
 
 // Compact 25-question side-by-side matrix used on the v2 (0-4 alignment)
-// Educational and Psychological Deep Dive compare views. Skips items
+// Educational and Mental Health Deep Dive compare views. Skips items
 // whose type isn't a numeric scale — the "gap" concept only makes sense
 // for likert/alignment answers. When both parents' answers are missing
 // the row is dropped entirely.

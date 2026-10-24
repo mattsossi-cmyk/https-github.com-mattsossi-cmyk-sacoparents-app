@@ -24,7 +24,7 @@ const TOPIC_LABEL = {
   safety: "Conflict Readiness",
   medical: "Medical",
   educational: "Educational",
-  psychological: "Psychological",
+  psychological: "Mental Health",
   // iter250 — Draft-to-Snapshot: a captured BIFF rewrite pair.
   biff_pair: "BIFF rewrite",
 };

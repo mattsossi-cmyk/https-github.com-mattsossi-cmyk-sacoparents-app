@@ -42,7 +42,7 @@ const ASSESSMENT_LANES = [
   { value: "co-parenting",   label: "Co-Parenting" },
   { value: "educational",    label: "Educational" },
   { value: "medical",        label: "Medical" },
-  { value: "psychological",  label: "Psychological" },
+  { value: "psychological",  label: "Mental Health" },
   { value: "special-needs",  label: "Special Needs" },
 ];
 

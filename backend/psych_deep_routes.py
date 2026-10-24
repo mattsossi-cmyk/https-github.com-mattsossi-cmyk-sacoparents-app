@@ -1,4 +1,4 @@
-"""Psychological Deep Dive API — mounted at /api/psych-deep."""
+"""Mental Health Deep Dive API — mounted at /api/psych-deep."""
 from __future__ import annotations
 
 import logging
@@ -176,7 +176,7 @@ async def _build_and_cache(db, user, doc):
                                      responses=responses)
     # The AI summary is only written once the AI notice is acknowledged; the rest of the report needs no AI.
     ai_summary = await generate_executive_summary(
-        product_name="Psychological / Behavioural Needs Deep Dive",
+        product_name="Mental Health / Behavioural Needs Deep Dive",
         report=content,
     ) if user.ai_notice_current else None
     if ai_summary:
@@ -242,7 +242,7 @@ async def regen_summary(body: RegenSummaryIn = RegenSummaryIn(),
         else generate_executive_summary
     )
     new_summary = await generator(
-        product_name="Psychological / Behavioural Needs Deep Dive",
+        product_name="Mental Health / Behavioural Needs Deep Dive",
         report=report,
         length=length,
     )
@@ -279,7 +279,7 @@ async def report_pdf(sign: bool = False, note: str = "",
     pdf_bytes = build_deep_dive_pdf(
         report=cached.get("report") or {}, **sign_kwargs(sign, user.name, note),
     )
-    fn = f"Psychological_Deep_Dive_{_safe_filename(user.name or 'me')}.pdf"
+    fn = f"Mental_Health_Deep_Dive_{_safe_filename(user.name or 'me')}.pdf"
     return StreamingResponse(BytesIO(pdf_bytes), media_type="application/pdf",
                              headers={"Content-Disposition": f'attachment; filename="{fn}"'})
 
@@ -294,7 +294,7 @@ async def report_email(
     user: UserPublic = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db),
 ) -> Dict[str, Any]:
-    """Email the parent their own Psychological deep-dive report."""
+    """Email the parent their own Mental Health deep-dive report."""
     import email_service
     if user.is_guest:
         raise HTTPException(
@@ -308,7 +308,7 @@ async def report_email(
     if not cached:
         raise HTTPException(status_code=404, detail="Generate the report first.")
     pdf_bytes = build_deep_dive_pdf(report=cached.get("report") or {})
-    filename = f"Psychological_Deep_Dive_{_safe_filename(user.name or 'me')}.pdf"
+    filename = f"Mental_Health_Deep_Dive_{_safe_filename(user.name or 'me')}.pdf"
     try:
         email_service.send_deep_dive_report_pdf(
             variant="psychological",
@@ -342,7 +342,7 @@ async def section_coach(section_id: str,
                         body: SectionCoachIn = SectionCoachIn(),
                         user: UserPublic = Depends(require_ai_notice),
                         db: AsyncIOMotorDatabase = Depends(get_db)) -> Dict[str, Any]:
-    """AI Personal Coach for a single Psychological Deep Dive section."""
+    """AI Personal Coach for a single Mental Health Deep Dive section."""
     doc = await _load(db, user.user_id) or {}
     responses = dict(doc.get("responses") or {})
     try:
@@ -350,7 +350,7 @@ async def section_coach(section_id: str,
             db=db,
             user_id=user.user_id,
             sections_spec=DEEP_DIVE_SECTIONS,
-            product_label="Psychological / Behavioural Needs Deep Dive",
+            product_label="Mental Health / Behavioural Needs Deep Dive",
             pathway_id="psych-deep",
             section_id=section_id,
             responses=responses,

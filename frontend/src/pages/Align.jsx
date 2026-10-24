@@ -147,7 +147,7 @@ export default function Align() {
             </h3>
             <p className="text-xs text-slate-600 mt-1 leading-snug">
               Preview Co-Parenting, Educational, Medical, and
-              Psychological report formats before referring a
+              Mental Health report formats before referring a
               family in.
             </p>
             <div className="mt-3 text-[0.6875rem] font-bold text-emerald-700 group-hover:underline">

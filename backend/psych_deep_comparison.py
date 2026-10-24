@@ -19,7 +19,7 @@ def build_comparison(*, parent_a_name: str, parent_b_name: str,
     return build_comparison_from_spec(
         sections_spec=DEEP_DIVE_SECTIONS,
         assessment_version=DEEP_DIVE_VERSION,
-        product_name="Psychological / Behavioural Needs Deep Dive",
+        product_name="Mental Health / Behavioural Needs Deep Dive",
         parent_a_name=parent_a_name,
         parent_b_name=parent_b_name,
         a_answers=a_answers,

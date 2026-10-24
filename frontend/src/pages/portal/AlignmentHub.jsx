@@ -84,7 +84,7 @@ export function AlignmentHub({
   // its place with links to the app's parent-facing pages.
   hideCourtOnly = false,
   // Toolkit tile → scroll+filter the assessment records section by
-  // category (Medical / Educational / Psychological).
+  // category (Medical / Educational / Mental Health).
   openAssessmentFolder = () => {},
   // Complete Coparenting Report bundle (iter218) — download + share.
   downloadCompleteReportPdf = () => {},
@@ -415,7 +415,7 @@ export function AlignmentHub({
             <p className="text-[0.625rem] text-slate-500 leading-snug mt-1.5 text-center">
               Includes: Family Violence Assessment · Co-parenting
               Assessment · Individual + Joint Align Before Agreement
-              (Medical / Educational / Psychological) · Foundation
+              (Medical / Educational / Mental Health) · Foundation
               Statement.
             </p>
           </div>
@@ -643,7 +643,7 @@ export function AlignmentHub({
               Assessments
             </span>
             <h3 className="font-bold text-slate-800 text-sm">
-              Medical, Educational & Psychological
+              Medical, Educational & Mental Health
             </h3>
           </div>
           <button

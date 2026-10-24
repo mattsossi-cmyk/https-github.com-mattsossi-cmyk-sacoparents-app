@@ -115,7 +115,7 @@ const OPTIONS = [
     icon: "fa-solid fa-brain",
     color: "purple",
     number: "6.",
-    heading: "My Child\u2019s Psychological or Emotional Needs",
+    heading: "My Child\u2019s Mental Health or Emotional Needs",
     label: "Mental Health Assessment",
     ctaLabel: "Start Mental Health Assessment",
     why:

@@ -1,4 +1,4 @@
-"""Psychological Deep Dive v2 — score-card journey report.
+"""Mental Health Deep Dive v2 — score-card journey report.
 
 Retires the rich v1 narrative journey (family situation, provider directory,
 attachment risk map, therapist-suggestion narrative). v2 delivers the same
@@ -124,10 +124,10 @@ def build_journey_report(*, parent_name: Optional[str], child_name: Optional[str
     )
     opening_story = build_opening_story(
         parent_name=parent_name, child_name=child_name,
-        scored=scored, pathway_label="Psychological Alignment Assessment",
+        scored=scored, pathway_label="Mental Health Alignment Assessment",
     )
     closing_story = build_closing_story(
-        scored=scored, pathway_label="Psychological Alignment Assessment",
+        scored=scored, pathway_label="Mental Health Alignment Assessment",
     )
 
     return {
