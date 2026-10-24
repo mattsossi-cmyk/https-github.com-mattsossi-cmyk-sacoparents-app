@@ -89,5 +89,12 @@ key · custom JWT auth (`auth.py`).
 - Read-along: page Listen reads segments (title, summary, sec-N, prompts); `useReadAlong` highlights the one being read
   (data-reading, yellow bg + purple outline) and scrollIntoView block center (auto when reduced motion).
 
+## Confidentiality & Notice Provisions — Builder fixes (2026-10-24)
+- /privacy, /privacy-policy -> /privacy-notice. Privacy Notice: Align privacy terms link (privacy-notice-align-terms),
+  no-AI-training line (privacy-notice-no-ai-training); no re-acceptance.
+- `AiGuardFrame`/`AiPrivacyBanner` above every AI tool; `compact` prop (smaller type on phones) used in Coach composer.
+- `components/privacy/AbuseReportingNote.jsx` before Safety First in 4 places; guided safety step docks the help
+  button in `.sj-footer.has-help` so it never floats over the note.
+
 ## Test accounts
 See `test_credentials.md`.

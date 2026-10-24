@@ -33,10 +33,10 @@ export function useAiGuard(feature, value = "") {
   };
 }
 
-export function AiPrivacyBanner({ tp, feature = null }) {
+export function AiPrivacyBanner({ tp, feature = null, compact = false }) {
   const { openNotice } = useAiNotice();
   return (
-    <div className="sa-ai-banner" role="note" data-testid={`${tp}-ai-banner`}>
+    <div className={`sa-ai-banner${compact ? " sa-ai-banner--compact" : ""}`} role="note" data-testid={`${tp}-ai-banner`}>
       <span className="sa-ai-banner__icon" aria-hidden="true">🔒</span>
       <span>
         <strong>Privacy reminder:</strong> Don&apos;t include names, birth dates, ID numbers, contact details, or medical or psychological details. Use
@@ -80,10 +80,10 @@ export function AiNoticeNeeded({ tp, children = "AI suggestions appear here afte
 }
 
 // Banner above the AI text box, live alert below it (as placed by the file).
-export function AiGuardFrame({ tp, guard, children, className = "" }) {
+export function AiGuardFrame({ tp, guard, children, className = "", compact = false }) {
   return (
     <div className={className} data-testid={`${tp}-ai-frame`}>
-      <AiPrivacyBanner tp={tp} feature={guard.feature} />
+      <AiPrivacyBanner tp={tp} feature={guard.feature} compact={compact} />
       {children}
       <AiPrivacyAlert tp={tp} labels={guard.found} />
     </div>

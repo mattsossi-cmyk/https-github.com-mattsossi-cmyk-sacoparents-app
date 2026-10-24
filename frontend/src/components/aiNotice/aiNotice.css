@@ -6,6 +6,10 @@
   border-radius: 8px; padding: 10px 14px; margin: 0 0 10px; font-size: 15px;
 }
 .sa-ai-banner[hidden], .sa-ai-alert[hidden], .sa-ai-modal[hidden] { display: none; }
+/* Same wording, smaller type for sticky composers on phones so the conversation stays visible. */
+@media (max-width: 640px) {
+  .sa-ai-banner--compact { font-size: 12px; line-height: 1.4; padding: 6px 10px; margin-bottom: 6px; gap: 6px; }
+}
 .sa-ai-alert {
   background: #fdecec; color: #7a1b1b; border: 1px solid #f3b6b6;
   border-radius: 8px; padding: 10px 14px; margin: 8px 0; font-size: 15px;

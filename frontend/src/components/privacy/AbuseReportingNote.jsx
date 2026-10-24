@@ -14,7 +14,7 @@ export function AbuseReportingNote({ testid = "abuse-reporting-note", className 
         <a href="https://www.txabusehotline.org" target="_blank" rel="noopener noreferrer" className="font-bold underline" data-testid={`${testid}-web`}>
           txabusehotline.org<span className="sr-only"> (opens in a new tab)</span>
         </a>
-        . In an emergency, call <a href="tel:911" className="font-bold underline">911</a>.
+        . In an emergency, call <a href="tel:911" className="font-bold underline" data-testid={`${testid}-911`}>911</a>.
       </span>
     </p>
   );

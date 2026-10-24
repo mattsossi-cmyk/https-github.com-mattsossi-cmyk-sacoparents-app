@@ -1,0 +1,38 @@
+{
+  "summary": "Frontend-only test of the Builder fixes: privacy link changes, Align privacy-terms link, 'no AI training' line, AI banners on every AI tool, Texas child-abuse reporting note, and regressions. All the features requested pass. I checked them in the browser at 390x844, and the Landing and legal-page links at 1920x800. The court draft panel banner and the Parallel Parenting tip banner were checked in code only.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/coach/:id at 390x844", "issues": ["The sticky composer now holds the full AI privacy banner plus the input. Together they take up about 330px of the 844px screen and cover the thread and the safety banner (abuse note) while scrolling. Consider a compact banner on mobile or a non-sticky banner."]},
+      {"screen": "/self-journey/guided/safety at 390x844", "issues": ["The floating 'Need help with this step?' button partly covers the txabusehotline.org link in sj-abuse-note at the first scroll position. The user can scroll past it, so this is minor."]}
+    ]
+  },
+  "verified": [
+    "Links on /, /methodology, /data-retention, /legal/hipaa, /terms, /accessibility and /account all point to /privacy-notice. No rendered <a> uses href='/privacy', '/privacy#...' or '/privacy-policy'. public/index.html also uses /privacy-notice.",
+    "/privacy and /privacy-policy go to /privacy-notice. /privacy#ai goes to /privacy-notice#ai and scrolls to privacy-notice-ai (section top about 139px).",
+    "privacy-notice-align-terms: href https://sacoparentsalign.com, target _blank, rel 'noopener noreferrer', inside the 'Who can see your information' paragraph. privacy-notice-no-ai-training shows the exact text.",
+    "parent1 (current consent): /dashboard shows no consent screen.",
+    "Banners show on: coach-starters-ai-banner (/coach), coach-ai-banner (session composer), summary-regenerate-button-ai-banner (/summary), learning-coach-ai-banner (/learning/communication/the-two-inbox-rule), child-needs-help-ai-banner and cn-chat-ai-banner (?open=child-needs), cb-ai-banner and sa-ai-query-ai-banner (?open=comm-builder), court-inline-chat-ai-banner (?open=court), edu-deep and psych-deep report p1-p5 section-coach-ai-banner, sj-chat-ai-banner above the guided chat input.",
+    "biff-ai-banner in the BIFF Coach drawer (opened with nav-biff) sits ABOVE the Scenario Presets chips (banner bottom 467px, chip top 507px).",
+    "Abuse note with tel:18002525400 and the https://www.txabusehotline.org link (target _blank): safety-first-banner-abuse-note (/start-with-safety), sjr-abuse-note above sjr-cta 'Go to Start with Safety', sj-abuse-note after sj-open-checkin, issue-safety-abuse-note (/prep/issues), court-family-checkin-abuse-note (?open=court), coach-abuse-note (a new demo session with a safety message triggered safety_flag). No overflow at 390px: each note fits its box and document scrollWidth is 390.",
+    "Regression: sjr-guide-open chat works for a guest (tapped a question and got an answer bubble). Quick Exit works on /self-journey (sjr-quick-exit), /start-with-safety (sws-page-quick-exit and safety-first-banner-quick-exit); all go to an outside site. For a new demo account, the consent screen appears first and the ai-notice-modal opens on first focus of coach-input; ai-notice-privacy-link is /privacy-notice#ai."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Optional: make the AI banner in the sticky Coach composer smaller on mobile.",
+    "Optional: move or offset the floating 'Need help with this step?' button so it doesn't cover the abuse-note link on the guided safety step."
+  ],
+  "critical_code_review_comments": [
+    "The Coach abuse note only shows when session.safety_flag is true (it sits inside SafetyBanner). This is by design, but parents in an unflagged Coach session never see it.",
+    "AppStorePrivacy.jsx has a doc comment that still says '/privacy'. It is a comment only, not a link.",
+    "In the guided Self Journey help sheet, the sj-suggestion and path-question chips render above the AiGuardFrame banner. The banner is still visible in the same sheet."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested checks (2 minor design notes)"},
+  "seed_data_creation": "Demo-mode guest accounts were created and one demo coach session (with a safety message) was created to trigger coach-abuse-note.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "On mobile the BIFF drawer opens with the nav-biff bottom-nav button on /dashboard. Clicking it with Playwright while the ?open=comm-builder view is open did not open the drawer; a JS click on /dashboard works. Guided /self-journey/guided/situation sends journey6 back to /safety, so the sj-chat banner was checked in the safety step help sheet (sj-help-open). The medical deep-dive report showed no banners for parent1, probably because there is no report data. court-draft-ai-banner and pp-tip-ai-banner were checked in code only."
+}

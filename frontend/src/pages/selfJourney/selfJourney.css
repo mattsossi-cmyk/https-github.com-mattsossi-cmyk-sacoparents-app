@@ -203,6 +203,9 @@
 .sj-footer { bottom: 0; padding-bottom: calc(16px + env(safe-area-inset-bottom) + var(--crisis-strip-h, 0px)); }
 .sj-help-btn { bottom: calc(92px + var(--crisis-strip-h, 0px)); }
 .sj-content { padding-bottom: calc(120px + var(--crisis-strip-h, 0px)); }
+.sj-footer.has-help { flex-wrap: wrap; }
+.sj-footer.has-help .sj-help-btn { position: static; width: 100%; justify-content: center; box-shadow: none; }
+.sj-content.has-docked-help { padding-bottom: calc(176px + var(--crisis-strip-h, 0px)); }
 .sj-brand { text-decoration: none; }
 /* Journey Guide avatar (GuideAvatar.jsx): the logo inside a slowly turning ring of brand colours.
    Still + soft purple on the safety page, faster while replying, still in Calm Mode / reduce motion. */

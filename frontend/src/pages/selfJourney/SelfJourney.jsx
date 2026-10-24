@@ -345,6 +345,11 @@ export default function SelfJourney({
 
   const ctaLabel = index === 0 && concern ? "Continue on My Safety Pathway" : step.cta;
   const isLast = index === STEPS.length - 1;
+  const helpButton = (
+    <button type="button" className="sj-help-btn" onClick={() => setChatOpen(true)} data-testid="sj-help-open">
+      <GuideAvatar size={28} logoSrc={logoSrc} calm={index === 0} decorative /> Need help with this step?
+    </button>
+  );
 
   return (
     <div className={`sj${calm ? " is-calm-mode" : ""}`} data-testid="self-journey" data-step={step.slug}>
@@ -365,7 +370,7 @@ export default function SelfJourney({
 
       <ProgressBar index={index} max={progress.maxStepReached} onJump={goTo} />
 
-      <main className="sj-content" ref={contentRef}>
+      <main className={`sj-content${index === 0 ? " has-docked-help" : ""}`} ref={contentRef}>
         <Link to={homeHref} className="sj-back-link" data-testid="sj-back-to-journey">
           <ArrowLeft size={16} aria-hidden="true" /> Back to the Journey page
         </Link>
@@ -462,13 +467,11 @@ export default function SelfJourney({
         <Disclaimer style={{ marginTop: 20 }} />
       </main>
 
-      {!chatOpen && (
-        <button type="button" className="sj-help-btn" onClick={() => setChatOpen(true)} data-testid="sj-help-open">
-          <GuideAvatar size={28} logoSrc={logoSrc} calm={index === 0} decorative /> Need help with this step?
-        </button>
-      )}
+      {!chatOpen && index !== 0 && helpButton}
 
-      <footer className="sj-footer">
+      {/* On the safety step the help button sits in the footer so it never covers the abuse-reporting note. */}
+      <footer className={`sj-footer${index === 0 ? " has-help" : ""}`}>
+        {!chatOpen && index === 0 && helpButton}
         <button type="button" className="sj-back" onClick={() => goTo(index - 1)} disabled={index === 0} data-testid="sj-back">
           Back
         </button>
@@ -601,6 +604,7 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
           The check-in happens on SACOparentsAlign. Your co-parent never sees your answers, and they don&apos;t come back
           to this app.
         </p>
+        <AbuseReportingNote testid="sj-abuse-note" className="mt-3" />
         <a
           href={checkinHref || undefined}
           aria-disabled={!checkinHref}
@@ -613,7 +617,6 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
           Open Safety First <span aria-hidden="true">↗</span>
           <span className="sj-sr-only"> (opens SACOparentsAlign in a new tab)</span>
         </a>
-        <AbuseReportingNote testid="sj-abuse-note" className="mt-3" />
       </section>
 
       <h2 className="sj-subhead">After your check-in, are there safety concerns?</h2>

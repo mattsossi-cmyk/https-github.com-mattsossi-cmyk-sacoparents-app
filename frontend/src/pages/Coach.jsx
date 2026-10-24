@@ -199,7 +199,7 @@ function ChatComposer({ onSend, disabled }) {
       className="sticky bottom-[var(--crisis-strip-h,0px)] bg-gradient-to-t from-white via-white to-transparent pt-4 pb-2"
       data-testid="coach-composer"
     >
-      <AiGuardFrame tp="coach" guard={guard}>
+      <AiGuardFrame tp="coach" guard={guard} compact>
       <div className="flex items-end gap-2 bg-white border border-[#E5E0EE] rounded-3xl px-4 py-2 shadow-sm focus-within:border-[#3D1A78]">
         <textarea
           {...guard.inputProps}

@@ -9731,3 +9731,9 @@ dashboard for sharing SELECTED completed reports with any professional.
 ## 2026-10-24 — Listen to this page, voice speed, anonymous question counts (iteration_166: 100%; NOT yet published)
 
 ## 2026-10-24 — Read-along highlight + 8-week question trend lines (iteration_167: 100%; published)
+
+## 2026-10-24 — Builder fixes from the Confidentiality & Notice Provisions draft (iteration_168 + self-test; deploy queued)
+- /privacy and /privacy-policy redirect to /privacy-notice; Privacy Notice links SACOparentsAlign's own privacy terms and adds the no-AI-training line (no re-acceptance).
+- AI privacy banner above every AI tool (Coach, BIFF, Builder, Court, Child needs, Journey Guide, Learning, reports). Coach composer banner is compact on phones (same wording).
+- Texas abuse-reporting note (1-800-252-5400, txabusehotline.org, 911) before Safety First: Start with Safety, Safety First check-in boxes, reading Self Journey Safety First page, guided safety step.
+- Guided safety step: note moved above "Open Safety First"; "Need help with this step?" docked in the footer so it never covers the hotline link.
