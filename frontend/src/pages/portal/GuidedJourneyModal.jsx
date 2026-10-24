@@ -41,7 +41,7 @@ const TOPIC_TITLES = {
   coparenting: "Co-parenting Assessment — guided",
   medical: "Medical Needs Assessment — guided",
   educational: "Educational Assessment — guided",
-  psychological: "Psychological Assessment — guided",
+  psychological: "Mental Health Assessment — guided",
 };
 
 const SAVE_KEY_LABELS = {

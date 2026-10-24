@@ -116,8 +116,8 @@ const OPTIONS = [
     color: "purple",
     number: "6.",
     heading: "My Child\u2019s Psychological or Emotional Needs",
-    label: "Psychological Assessment",
-    ctaLabel: "Start Psychological Assessment",
+    label: "Mental Health Assessment",
+    ctaLabel: "Start Mental Health Assessment",
     why:
       "Choose this when there are questions or differences concerning your child\u2019s emotional, behavioral, or mental-health needs.",
     topics: [

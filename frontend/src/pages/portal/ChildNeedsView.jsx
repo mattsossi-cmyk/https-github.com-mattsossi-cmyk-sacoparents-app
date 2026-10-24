@@ -157,7 +157,7 @@ export function ChildNeedsView({ onBack, onQuickExit, needs, parentName, initial
       onArt={(key) => jumpToFields(pageArt.items.find((i) => i.key === key))}
       artState={{ done: iconDone, tickClass: "bg-purple-700" }}
       chat={chat}
-      chatProps={{ title: "Child Needs Guide", greeting: GREETING, starters: { label: category.card_title, items: STARTERS[activeKey] } }}
+      chatProps={{ title: "Child Needs Guide", greeting: GREETING, starters: { label: category.card_title, items: STARTERS[activeKey] }, voice: true }}
       onBack={onBack}
       onQuickExit={onQuickExit}
       footer="Your Child's Specific Needs"

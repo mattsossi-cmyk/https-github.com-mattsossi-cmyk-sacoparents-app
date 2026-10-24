@@ -169,10 +169,10 @@
     },
     {
       "key": "psychological",
-      "card_title": "Psychological Assessment",
+      "card_title": "Mental Health Assessment",
       "card_desc": "Map emotional regulation, family dynamics, coping strategies, and behavioral patterns.",
-      "button": "TAKE PSYCHOLOGICAL ASSESSMENT",
-      "form_title": "Psychological Assessment Form",
+      "button": "TAKE MENTAL HEALTH ASSESSMENT",
+      "form_title": "Mental Health Assessment Form",
       "fields": [
         {
           "id": "psy_goal",

@@ -9,7 +9,7 @@ export const ASSESSMENTS = [
   ["self", "Self-Assessment"],
   ["educational", "Educational Assessment"],
   ["medical", "Medical Assessment"],
-  ["psychological", "Psychological Assessment"],
+  ["psychological", "Mental Health Assessment"],
   ["foundation", "Foundation Statement"],
   ["parallel", "Parallel Parenting Plan"],
 ];

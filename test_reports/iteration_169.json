@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test at 390x844 of (1) the abuse-reporting note in every AI Coach chat, (2) the Privacy link (expected unchanged), (3) the Listen button on every abuse-reporting note. speechSynthesis was replaced with a stub in an init script; it records speak() calls and fires onerror('interrupted') on cancel the way Chrome does. Everything requested passes: 7/7 note locations, the safety-flagged chat, the 'not supported' case, layout and regressions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified": [
+    "coach-abuse-note in /coach/coach_80c7dec75a85 (no safety flag) and /coach/new: sits below the coach-session-title row and above coach-thread. Phone link is tel:18002525400, web link is https://www.txabusehotline.org (target _blank), 911 link is tel:911.",
+    "Safety-flagged chat (made with a TEST_ message, then deleted through coach-delete-<id>): coach-safety-banner shows and exactly 1 coach-abuse-note sits below it, with none inside the banner.",
+    "Listen buttons tested on: safety-first-banner-abuse-note (/start-with-safety), sjr-abuse-note (/self-journey/safety-first, public), sj-abuse-note (/self-journey/guided/safety), issue-safety-abuse-note (/prep/issues), court-family-checkin-abuse-note (/dashboard?open=court), coach-abuse-note. Each shows label 'Listen', aria-label 'Listen to the hotline details', aria-pressed=false.",
+    "Each tap speaks 3 chunks at rate 0.85 even with sacp_voice_speed=faster (1.2). The text includes '1, 800, 252, 5400', 't x abuse hotline dot org' and '9 1 1'. The button then shows Stop with aria-pressed=true and data-speaking=true; a second tap calls cancel and it goes back to Listen.",
+    "With speechSynthesis not supported, the note still renders and the Listen button is hidden (count 0).",
+    "Layout: every Listen button fits inside its note and document scrollWidth is 390 on every page. On the guided safety page, sj-help-open is inside the footer, elementFromPoint at the Listen button's centre returns the Listen button (scrolled to centre and to end), and the note sits above sj-open-checkin.",
+    "Regressions: sjr-page-listen and the Journey Guide chat button sj-listen-N keep class sj-listen and are not capped (rate 1.2). coach-ai-banner is visible above coach-input. Quick Exit (sws-page-quick-exit) goes to weather.com. privacy-notice-align-terms still uses REACT_APP_ALIGN_PRIVACY_URL (https://sacoparentsalign.com); no change, as expected."
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "ListenButton.toggle stop branch: it calls speechSynthesis.cancel() and returns, and relies on the browser firing onerror or onend to reset the speaking state. With a stub that fires no events, the button stayed on 'Stop' after the second tap. Chrome fires 'interrupted', but some Safari and Firefox versions are less reliable. Suggest calling setSpeaking(false), setting mine.current=null and calling onSegment?.(null) directly in the stop branch."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "One TEST_ safety-flagged coach chat was created for parent1 (coach_406021e46071) and deleted through the UI.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use an init script to stub speechSynthesis and SpeechSynthesisUtterance; make cancel() call onerror on queued utterances, otherwise Stop does not reset. Dismiss legal-acknowledgment-modal (legal-ack-checkbox, then legal-ack-continue-button) before clicking on public pages. Logged-in pages may show the consent screen or the ai-notice modal."
+}

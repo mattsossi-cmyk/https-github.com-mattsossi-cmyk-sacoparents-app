@@ -115,7 +115,7 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
       const res = await api.get("/psych-deep/report/pdf", { responseType: "blob", params });
       const objUrl = URL.createObjectURL(res.data);
       const a = document.createElement("a");
-      a.href = objUrl; a.download = "Psychological_Assessment_Report.pdf";
+      a.href = objUrl; a.download = "Mental_Health_Assessment_Report.pdf";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
       if (signOnDownload) toast.success("Signed & downloaded.");

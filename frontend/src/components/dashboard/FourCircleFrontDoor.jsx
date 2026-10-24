@@ -138,7 +138,7 @@ const CIRCLES = [
       accent: "text-[#1E7A55]",
     },
     pathway: [
-      "Educational · Medical · Psychological Assessment",
+      "Educational · Medical · Mental Health Assessment",
       "Individual Report",
       "Joint Report Invitation",
     ],

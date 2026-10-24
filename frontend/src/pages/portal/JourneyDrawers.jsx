@@ -320,7 +320,7 @@ export function RecordsDrawer({
             <div className="flex items-center space-x-2">
               <i className="fa-solid fa-brain text-purple-600"></i>
               <span className="font-bold text-slate-800">
-                Psychological Assessment Folder
+                Mental Health Assessment Folder
               </span>
             </div>
             <span

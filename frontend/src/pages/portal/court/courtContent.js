@@ -77,7 +77,7 @@ export const PILLARS = [
     icon: "fa-people-group",
     tile: "bg-purple-500",
     intro: "What you've recorded about your child's needs so far.",
-    empty: "Start an Educational, Medical or Psychological assessment to record your child's needs.",
+    empty: "Start an Educational, Medical or Mental Health assessment to record your child's needs.",
     emptyStep: 3,
   },
   {
@@ -97,7 +97,7 @@ export const MENU = [
   { key: "self", title: "Self-Assessment", icon: "fa-comment-dots", tile: "bg-indigo-500", body: "Reflect on how you respond to conflict, communication, decision-making and your child's changing needs." },
   { key: "educational", title: "Educational Assessment", icon: "fa-book-open", tile: "bg-[#2f9e44]", body: "School performance, learning needs, school support and special programs (IEP/ARD)." },
   { key: "medical", title: "Medical Assessment", icon: "fa-stethoscope", tile: "bg-[#1a73d9]", body: "Health history, current medications, allergies and physical health needs." },
-  { key: "psychological", title: "Psychological Assessment", icon: "fa-brain", tile: "bg-[#6b2fb3]", body: "Emotional well-being, behavior, social relationships and coping." },
+  { key: "psychological", title: "Mental Health Assessment", icon: "fa-brain", tile: "bg-[#6b2fb3]", body: "Emotional well-being, behavior, social relationships and coping." },
   { key: "foundation", title: "Foundation Statement", icon: "fa-file-signature", tile: "bg-orange-500", body: "The principles and values you want to guide your parenting relationship." },
   { key: "parallel", title: "Parallel Parenting Plan", icon: "fa-people-arrows", tile: "bg-[#4a1d7a]", body: "Plan communication, exchanges and decisions with less direct contact." },
 ];

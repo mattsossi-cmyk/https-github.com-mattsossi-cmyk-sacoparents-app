@@ -53,7 +53,7 @@ def _item(key: str, label: str, status: str, detail: str, hint: str) -> Dict[str
 
 
 TITLES = {"coparent": "Co-Parenting Assessment", "self": "Self-Assessment", "educational": "Educational Assessment",
-          "medical": "Medical Assessment", "psychological": "Psychological Assessment",
+          "medical": "Medical Assessment", "psychological": "Mental Health Assessment",
           "foundation": "Foundation Statement", "parallel": "Parallel Parenting Plan"}
 
 

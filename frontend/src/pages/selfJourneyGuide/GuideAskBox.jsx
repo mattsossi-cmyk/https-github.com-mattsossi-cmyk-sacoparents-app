@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { AiGuardFrame, useAiGuard } from '../../components/aiNotice/AiGuard';
+import { VoiceTypeButton, addSpoken } from '../../components/voice/VoiceTypeButton';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { pagesContext } from './guideAnswers';
@@ -60,6 +61,7 @@ function AskForm({ steps, step, busy, setBusy, add }) {
           data-testid="sjr-guide-input"
           {...guard.inputProps}
         />
+        <VoiceTypeButton guard={guard} onText={(t) => setInput((v) => addSpoken(v, t, 1000))} disabled={busy} testid="sjr-guide-voice" />
         <button type="submit" className="sj-send" aria-label="Send" disabled={busy} data-testid="sjr-guide-send">➤</button>
       </form>
     </AiGuardFrame>

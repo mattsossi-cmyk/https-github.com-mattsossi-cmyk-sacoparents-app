@@ -144,7 +144,7 @@ const CATEGORIES = [
       },
       {
         file: "snc-sample-assessment-psychological.pdf",
-        title: "SNC — Psychological Assessment Answers",
+        title: "SNC — Mental Health Assessment Answers",
       },
       {
         file: "snc-sample-individual-report.pdf",

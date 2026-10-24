@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { PITCH, voiceFor } from '../../utils/voice';
 import { speedRate } from './voiceSpeed';
 
 export const speechSupported = () =>
@@ -51,25 +52,37 @@ export default function ListenButton({
 
   const toggle = () => {
     window.speechSynthesis.cancel();
-    if (speaking) return;
+    if (speaking) {
+      // Some browsers don't report the cancel, so reset here.
+      mine.current = null;
+      setSpeaking(false);
+      onSegment?.(null);
+      return;
+    }
+    const lang = document.documentElement.lang || 'en-US';
+    const voice = voiceFor(lang);
     const parts = (segments || [{ id: null, text }]).flatMap((seg) =>
       chunks(seg.text).map((c, i) => {
         const u = new SpeechSynthesisUtterance(c);
-        u.lang = document.documentElement.lang || 'en-US';
+        if (voice) u.voice = voice;
+        u.lang = voice ? voice.lang : lang;
         u.rate = Math.min(speedRate(), maxRate);
+        u.pitch = PITCH;
         if (i === 0 && onSegment) u.onstart = () => onSegment(seg.id);
         return u;
       }),
     );
     if (!parts.length) return;
     const done = () => {
+      if (mine.current !== last) return;
       mine.current = null;
       setSpeaking(false);
       onSegment?.(null);
     };
+    const last = parts[parts.length - 1];
     parts.forEach((u) => { u.onerror = done; });
-    parts[parts.length - 1].onend = done;
-    mine.current = parts[parts.length - 1];
+    last.onend = done;
+    mine.current = last;
     setSpeaking(true);
     parts.forEach((u) => window.speechSynthesis.speak(u));
   };

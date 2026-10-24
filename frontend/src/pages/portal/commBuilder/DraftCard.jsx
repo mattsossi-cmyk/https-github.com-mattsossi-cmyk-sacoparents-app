@@ -1,6 +1,7 @@
 import React from "react";
 
 import { AiGuardFrame } from "../../../components/aiNotice/AiGuard";
+import { VoiceTypeButton, addSpoken } from "../../../components/voice/VoiceTypeButton";
 
 const CHIPS = [
   { key: "schedule_change", label: "Schedule Change", icon: "fa-regular fa-clock" },
@@ -27,6 +28,9 @@ export function DraftCard({ value, onChange, onPreset, onTransform, busy, guard 
           placeholder="Type or paste your message here (e.g., 'You're late for pickup again and you never tell me in advance!')..."
           className="w-full text-xs md:text-sm p-3.5 rounded-xl border border-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-shadow"
         />
+        <div className="flex justify-end mt-2">
+          <VoiceTypeButton guard={guard} onText={(t) => onChange(addSpoken(value, t, 4000))} disabled={busy} label="Speak" testid="cb-voice" />
+        </div>
       </AiGuardFrame>
       <div className="flex flex-wrap gap-2 mb-4">
         {CHIPS.map((c) => (

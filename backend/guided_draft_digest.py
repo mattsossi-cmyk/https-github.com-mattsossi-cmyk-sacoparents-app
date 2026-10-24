@@ -49,7 +49,7 @@ _TOPIC_LABELS: Dict[str, str] = {
     "safety": "Safety Check",
     "medical": "Medical Needs Assessment",
     "educational": "Educational Assessment",
-    "psychological": "Psychological Assessment",
+    "psychological": "Mental Health Assessment",
 }
 
 

@@ -1,6 +1,7 @@
 import React from "react";
 
 import { AiGuardFrame, useAiGuard } from "../../components/aiNotice/AiGuard";
+import { VoiceTypeButton, addSpoken } from "../../components/voice/VoiceTypeButton";
 import { SuggestUnavailable } from "./commBuilder/SuggestUnavailable";
 
 const PRESET_CHIPS = [
@@ -134,6 +135,9 @@ export function BiffTab({
               className="w-full p-3 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-purple-600 focus:outline-none"
               placeholder="Type draft message here..."
             />
+            <div className="flex justify-end">
+              <VoiceTypeButton guard={guard} onText={(t) => onRawInputChange(addSpoken(rawInput, t, 4000))} disabled={biffLoading} label="Speak" testid="biff-voice" />
+            </div>
           </AiGuardFrame>
           <button
             type="button"

@@ -351,7 +351,7 @@ export function AlignmentHub({
               >
                 <i className="fa-solid fa-brain text-indigo-700 text-base"></i>
                 <div className="font-bold text-[0.6875rem] mt-1.5 leading-snug">
-                  Psychological Assessment
+                  Mental Health Assessment
                 </div>
                 <div className="text-[0.625rem] text-slate-500 leading-snug">
                   Log therapists, evals, behavioural notes
@@ -702,7 +702,7 @@ export function AlignmentHub({
             <div className="flex items-center space-x-2">
               <i className="fa-solid fa-brain text-purple-600"></i>
               <span className="font-bold text-slate-800">
-                Psychological Assessment Folder
+                Mental Health Assessment Folder
               </span>
             </div>
             <span

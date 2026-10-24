@@ -34,7 +34,7 @@ export const NEEDS_PAGE_ART = {
     name: "sa-needs-psychological",
     width: 1083,
     height: 1452,
-    alt: "Psychological Assessment. A thoughtful girl sits on her bed beside four icons: Emotional Well-Being, Behavior & Mood, Social Relationships, and Strengths & Support.",
+    alt: "Mental Health Assessment. A thoughtful girl sits on her bed beside four icons: Emotional Well-Being, Behavior & Mood, Social Relationships, and Strengths & Support.",
     items: [
       { key: "emotional", name: "Emotional Well-Being questions", panel: ICON(4.3, 15.2), fields: ["psy_triggers", "psych_transitions"] },
       { key: "behavior", name: "Behavior & Mood questions", panel: ICON(20.8, 15.5), fields: ["psych_needs", "psy_goal"] },

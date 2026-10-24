@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Disclaimer from '../components/Disclaimer';
 import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafetyBanner';
+import startWithSafetyPhoto from '../components/startWithSafety/start-with-safety-photo.jpg';
 import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
@@ -86,6 +87,7 @@ const STEPS = [
     id: 'self-assessment',
     title: 'Self Assessment',
     icon: '🪞',
+    image: '/images/journey/self.webp',
     minutes: 10,
     summary: 'Take a quiet look at where you are right now, for you and your child.',
     sections: [
@@ -106,6 +108,7 @@ const STEPS = [
     id: 'safety-first',
     title: 'Safety First',
     icon: '🛡️',
+    image: startWithSafetyPhoto,
     minutes: 5,
     summary: 'Make sure working with the other parent is safe before choosing a path.',
     sections: [
@@ -127,6 +130,7 @@ const STEPS = [
     id: 'parallel-parenting',
     title: 'Parallel Parenting',
     icon: '↔️',
+    image: '/images/journey/parallel.webp',
     minutes: 12,
     summary: 'A low-contact option for high-conflict or unsafe situations.',
     reviewed: true,
@@ -149,6 +153,7 @@ const STEPS = [
     id: 'coparenting',
     title: 'Co-Parenting',
     icon: '🤝',
+    image: '/images/journey/coparent.webp',
     minutes: 12,
     summary: 'Working together on shared decisions when it is safe to do so.',
     sections: [
@@ -170,6 +175,8 @@ const STEPS = [
     id: 'medical',
     title: 'Medical',
     icon: '🩺',
+    image: '/images/sa-needs-medical-640.webp',
+    imagePosition: 'center 30%',
     minutes: 8,
     summary: 'Keeping your child’s health care consistent across two homes.',
     sections: [
@@ -187,6 +194,8 @@ const STEPS = [
     id: 'educational',
     title: 'Educational',
     icon: '🎒',
+    image: '/images/sa-needs-educational-640.webp',
+    imagePosition: 'center 30%',
     minutes: 8,
     summary: 'Supporting school, learning and activities from both homes.',
     sections: [
@@ -202,8 +211,10 @@ const STEPS = [
   },
   {
     id: 'psychological',
-    title: 'Psychological',
+    title: 'Mental Health',
     icon: '💜',
+    image: '/images/sa-needs-psychological-640.webp',
+    imagePosition: 'center 30%',
     minutes: 10,
     summary: 'Your child’s emotional well-being, and yours.',
     reviewed: true,
@@ -370,6 +381,28 @@ function ProgressBar({ percent, doneCount, minutesLeft }) {
   );
 }
 
+// The path's picture; if it can't load, the path's emoji shows instead so there's never a broken image.
+function PathImage({ step, style, emojiSize = 44, testid }) {
+  const [failed, setFailed] = useState(false);
+  if (!step.image || failed) {
+    return (
+      <span style={{ ...style, ...st.imgFallback, fontSize: emojiSize }} aria-hidden="true" data-testid={testid} data-fallback="true">
+        {step.icon}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={step.image}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(true)}
+      style={{ ...style, objectPosition: step.imagePosition || 'center' }}
+      data-testid={testid}
+    />
+  );
+}
+
 function Hub({ done, nextUnfinished, onClear }) {
   return (
     <>
@@ -389,28 +422,30 @@ function Hub({ done, nextUnfinished, onClear }) {
         </Link>
       )}
 
-      <ol style={st.cardList}>
+      <p style={{ ...st.note, margin: '0 0 10px' }}>Tap a picture to open that page.</p>
+      <ol style={st.tileGrid} data-testid="sjr-tiles">
         {STEPS.map((s, i) => {
           const isDone = done.includes(s.id);
           return (
             <li key={s.id}>
               <Link
                 to={`${BASE}/${s.id}`}
-                style={{ ...st.card, ...(s.alert ? st.cardAlert : null), ...(isDone ? st.cardDone : null) }}
+                aria-label={`${i + 1}. ${s.title}, about ${s.minutes} minutes, ${isDone ? 'completed' : 'not started'}`}
+                style={{ ...st.tile, ...(s.alert ? st.tileAlert : null), ...(isDone ? st.tileDone : null) }}
                 data-testid={`sjr-card-${s.id}`}
                 data-done={isDone ? 'true' : 'false'}
               >
-                <span style={st.cardIcon} aria-hidden="true">{s.icon}</span>
-                <span style={{ flex: 1 }}>
-                  <span style={st.cardTitle}>
+                <span style={st.tileImgWrap}>
+                  <PathImage step={s} style={st.tileImg} testid={`sjr-card-img-${s.id}`} />
+                  {isDone && <span style={st.tileBadge} data-testid={`sjr-card-done-${s.id}`}>✓ Done</span>}
+                </span>
+                <span style={st.tileBody}>
+                  <span style={st.tileTitle}>
                     {i + 1}. {s.title}
                   </span>
-                  <span style={st.cardSummary}>{s.summary}</span>
-                  <span style={st.cardMeta}>
-                    ⏱ about {s.minutes} min · {isDone ? '✓ Completed' : 'Not started'}
-                  </span>
+                  <span style={st.tileSummary}>{s.summary}</span>
+                  <span style={st.cardMeta}>⏱ about {s.minutes} min</span>
                 </span>
-                <span aria-hidden="true" style={st.chevron}>›</span>
               </Link>
             </li>
           );
@@ -496,8 +531,14 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
         Page {index + 1} of {STEPS.length} · ⏱ about {step.minutes} min
         {isDone && <span style={st.doneBadge} data-testid="sjr-done-badge">✓ Completed</span>}
       </p>
+      {step.banner ? (
+        <div style={{ margin: '4px 0 16px' }}>
+          <StartWithSafetyBanner testid="sjr-safety-banner" photoSrc={step.image} />
+        </div>
+      ) : (
+        <PathImage step={step} style={st.heroImg} emojiSize={64} testid="sjr-step-image" />
+      )}
       <h1 {...mark('title', st.h1)} data-testid="sjr-step-title">
-        <span aria-hidden="true">{step.icon} </span>
         {step.title}
       </h1>
       <p {...mark('summary', st.lead)} data-testid="sjr-step-summary">{step.summary}</p>
@@ -513,11 +554,6 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
         />
         <VoiceSpeed testid="sjr-page-speed" />
       </div>
-      {step.banner && (
-        <div style={{ marginBottom: 16 }}>
-          <StartWithSafetyBanner testid="sjr-safety-banner" />
-        </div>
-      )}
       {step.reviewed && REVIEWER && (
         <p style={st.reviewed}>
           ✓ Reviewed by {REVIEWER.name}, {REVIEWER.role} · {REVIEWER.date}
@@ -708,6 +744,31 @@ const st = {
     padding: '14px 16px', fontWeight: 700, fontSize: 17, textDecoration: 'none', margin: '8px 0 20px',
   },
   cardList: { listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'grid', gap: 10 },
+  tileGrid: {
+    listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'grid', gap: 12,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+  },
+  tile: {
+    display: 'flex', flexDirection: 'column', height: '100%', borderRadius: 14, overflow: 'hidden',
+    border: '2px solid #E2DAF0', background: '#FFFFFF', color: 'inherit', textDecoration: 'none',
+    boxShadow: '0 1px 3px rgba(61, 26, 120, 0.08)',
+  },
+  tileAlert: { borderColor: '#F3B8B2' },
+  tileDone: { borderColor: PURPLE },
+  tileImgWrap: { position: 'relative', display: 'block' },
+  tileImg: { display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: PURPLE_LIGHT },
+  tileBadge: {
+    position: 'absolute', top: 8, right: 8, background: PURPLE, color: '#FFFFFF',
+    fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '3px 9px',
+  },
+  tileBody: { display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px 12px', flex: 1 },
+  tileTitle: { fontWeight: 700, color: PURPLE, fontSize: 16, lineHeight: 1.3 },
+  tileSummary: { fontSize: 14, lineHeight: 1.4 },
+  heroImg: {
+    display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover',
+    borderRadius: 14, margin: '4px 0 14px', background: PURPLE_LIGHT,
+  },
+  imgFallback: { display: 'flex', alignItems: 'center', justifyContent: 'center', background: PURPLE_LIGHT },
   card: {
     display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12,
     border: '2px solid #E2DAF0', textDecoration: 'none', color: 'inherit', background: '#FFFFFF',

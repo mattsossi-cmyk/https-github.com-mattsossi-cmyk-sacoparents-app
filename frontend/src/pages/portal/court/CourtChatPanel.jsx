@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { AiGuardFrame, useAiGuard } from "../../../components/aiNotice/AiGuard";
+import { VoiceTypeButton, addSpoken } from "../../../components/voice/VoiceTypeButton";
 import { CourtDialog } from "./CourtDialog";
 import { CourtDraftPanel } from "./CourtDraftPanel";
 import { AI_GRADIENT } from "./courtContent";
@@ -149,6 +150,7 @@ function ChatBody({ chat, active, draft, fb, onOpenStep4, onClose, tp, className
           aria-label="Message Emergent AI"
           className="flex-1 min-w-0 px-4 py-3 border border-[#ccc] rounded-full text-[0.95rem] focus:outline-none focus:ring-2 focus:ring-[#7b2cbf] focus:border-transparent"
         />
+        <VoiceTypeButton guard={guard} onText={(t) => setText((v) => addSpoken(v, t, 1000))} disabled={chat.busy} testid={`${tp}-voice`} />
         <button
           type="submit"
           data-testid={`${tp}-send`}

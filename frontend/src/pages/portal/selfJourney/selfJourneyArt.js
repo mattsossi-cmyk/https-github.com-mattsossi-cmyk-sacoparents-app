@@ -3,7 +3,7 @@ export const ASSESS_NAMES = {
   self: "Self-Assessment",
   coparent: "Co-Parenting Assessment",
   educational: "Educational Assessment",
-  psychological: "Psychological Assessment",
+  psychological: "Mental Health Assessment",
   medical: "Medical Assessment",
 };
 

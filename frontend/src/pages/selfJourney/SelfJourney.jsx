@@ -18,6 +18,7 @@ import { ArrowLeft, Hand } from "lucide-react";
 import { AiGuardFrame, useAiGuard } from "../../components/aiNotice/AiGuard";
 import Disclaimer from "../../components/Disclaimer";
 import { AbuseReportingNote } from "../../components/privacy/AbuseReportingNote";
+import { VoiceTypeButton, addSpoken } from "../../components/voice/VoiceTypeButton";
 import { AwardModal, useMilestoneAwards } from "./Awards";
 import { CheckInCard, CheckInDialog, isCheckInDue } from "./CheckIn";
 import {
@@ -1083,6 +1084,7 @@ function AssistantSheet({ step, isSafetyStep, path, onClose, onAsk, logoSrc }) {
               data-testid="sj-chat-input"
               {...guard.inputProps}
             />
+            <VoiceTypeButton guard={guard} onText={(t) => setInput((v) => addSpoken(v, t, 1000))} disabled={busy} testid="sj-chat-voice" />
             <button type="submit" className="sj-send" aria-label="Send" disabled={busy} data-testid="sj-chat-send">
               <ArrowIcon />
             </button>

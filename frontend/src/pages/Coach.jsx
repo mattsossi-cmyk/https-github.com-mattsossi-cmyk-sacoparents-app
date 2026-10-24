@@ -23,6 +23,7 @@ import { useCheckinLink } from "../lib/useCheckinLink";
 import { logError } from "../lib/logger";
 import { AiGuardFrame, AiPrivacyBanner, useAiGuard } from "../components/aiNotice/AiGuard";
 import { AbuseReportingNote } from "../components/privacy/AbuseReportingNote";
+import { VoiceTypeButton, addSpoken } from "../components/voice/VoiceTypeButton";
 
 /**
  * Coach — Interactive AI Coach Chat.
@@ -216,6 +217,13 @@ function ChatComposer({ onSend, disabled }) {
           maxLength={4000}
           className="flex-1 resize-none outline-none text-sm text-[#1A1330] bg-transparent py-2 max-h-40"
           data-testid="coach-input"
+        />
+        <VoiceTypeButton
+          guard={guard}
+          onText={(t) => setValue((v) => addSpoken(v, t, 4000))}
+          disabled={disabled}
+          size="sm"
+          testid="coach-voice"
         />
         <button
           type="submit"

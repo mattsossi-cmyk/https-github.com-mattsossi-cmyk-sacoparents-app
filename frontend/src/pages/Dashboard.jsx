@@ -155,7 +155,7 @@ const PREP_MODULES = [
     category: "special-needs",
     hint: "Medical-decision alignment deep dive.",
     icon: <Stethoscope size={16} />,     route: "/special-needs-v2/medical-deep-dive" },
-  { key: "psychological-assessment", label: "Psychological Assessment",
+  { key: "psychological-assessment", label: "Mental Health Assessment",
     category: "special-needs",
     hint: "Emotional / therapy-decision alignment deep dive.",
     icon: <Brain size={16} />,           route: "/special-needs-v2/psychological-deep-dive" },

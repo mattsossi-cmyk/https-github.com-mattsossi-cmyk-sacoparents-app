@@ -45,7 +45,7 @@ _TOPIC_LABELS: Dict[str, str] = {
     "coparenting": "Co-parenting Assessment",
     "medical": "Medical Needs Assessment",
     "educational": "Educational Assessment",
-    "psychological": "Psychological Assessment",
+    "psychological": "Mental Health Assessment",
 }
 
 
