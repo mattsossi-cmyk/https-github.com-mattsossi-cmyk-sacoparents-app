@@ -78,7 +78,7 @@ export default function SpecialNeedsV2EducationalDeepDiveReport() {
       const r = await api.post("/psych-deep/report/generate");
       setReport(r.data?.report || null);
     } catch (err) {
-      logError("edu-deep report", err);
+      logError("psych-deep report", err);
       toast.error(err?.response?.data?.detail || "Could not load the report.");
     } finally { setLoading(false); }
   }, []);

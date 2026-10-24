@@ -1,0 +1,33 @@
+{
+  "summary": "Iteration 171 (follow-up to 170). Tested at 390x844 with a stubbed MediaRecorder and getUserMedia (/app/tests/voice_stub_iter170.js), and with /api/voice/transcribe intercepted to return 'Hello from voice'. Stale-text bug FIXED: in BIFF (nav-biff, raw-input, biff-voice), in Communication Builder (/dashboard?open=comm-builder, cb-draft-input, cb-voice) and in Coach (/coach/new, coach-voice), typing 'A', starting the mic, typing ' typed' and stopping gives 'A typed Hello from voice'. The voice toast now shows at the top (y=16, height 53) and does not cover the input or send row. ai-notice-voice shows the exact sentence for a new demo user. privacy-notice-voice-typing shows the same sentence right after privacy-notice-no-ai-training. parent1 was not asked to accept the Privacy Notice or the AI notice again on /dashboard, /coach or /privacy-notice. Rename: the Landing sublabel (/legacy) reads 'Educational · Medical · Mental Health'. GET /api/court-path/summary shows the 'Mental Health' item. The POST /api/court-path/checklist JSON and its PDF have no 'Psychological'. The psychological snapshot PDF title is 'Mental Health Snapshot'. /special-needs-v2, the deep-dive page, its report page, /join and /dashboard show no forbidden 'Psychological' text; the only hit is the intentionally kept 'Co-Parenting Psychological Alignment Framework'. YourReportsCard, the JoinCode label, the PDF filename Mental_Health_Deep_Dive_* and the joint alignment, professionals and nudge labels were checked in code only, because parent1 has no psych deep-dive report or assessment (the PDF route returns 404). Regression: /self-journey has sjr-tiles with 7 cards and no horizontal overflow. On /dashboard, /coach and /self-journey the only console errors are the 401s from the session check before login.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "portal_pdf.py line 762 (alignment records section)", "issue": "The empty-state line uses the raw category: f\"No {category.lower()} alignment records logged yet.\" This prints 'No psychological alignment records logged yet.' in the portal PDF. Use _CATEGORY_LABEL.get(category, category).lower() so it says 'mental health'."},
+      {"endpoint": "scripts/generate_snc2_samples.py lines 699-703", "issue": "The public sample deep-dive workbook still says 'Psychological / Behavioural Needs — Deep Dive Assessment' and 'Psychological Deep Dive Workbook'. If these samples are shown to parents, rename them and regenerate."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SpecialNeedsV2PsychologicalDeepDiveReport.jsx line 81", "issue": "The console log label says 'edu-deep report' (copy-paste) on the Mental Health report page. It is logged when there is no report yet (400). Cosmetic only.", "selector": "n/a", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_iter171_mental_health_rename.py", "/app/backend/tests/test_voice_transcribe_iter170.py", "/app/test_reports/pytest/iter171.xml"],
+  "action_items": [
+    "Optional: portal_pdf.py:762 should use the Mental Health label in the empty-state text",
+    "Optional: rename the 'Psychological' titles in the sample workbook generator (scripts/generate_snc2_samples.py) if those PDFs are shown to parents",
+    "Optional: fix the 'edu-deep report' log label in SpecialNeedsV2PsychologicalDeepDiveReport.jsx"
+  ],
+  "critical_code_review_comments": [
+    "VoiceTypeButton onTextRef.current = onText on every render correctly fixes the stale closure for the BIFF and CB callers, which read rawInput/value directly instead of using functional updates.",
+    "Toast position {position:'top-center'} is passed per toast. The global Toaster stays at bottom for other toasts, which is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter171_mental_health_rename.py"],
+  "success_rate": {"backend": "100% (16/17 passed, 1 skipped: parent1 has no psych deep-dive report)", "frontend": "100%"},
+  "seed_data_creation": "One demo-mode guest account was created through login-demo-mode-button.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The voice stale-text bug is fixed and verified on biff, cb and coach. The coach composer only appears after coach-start-blank-btn (/coach/new). A demo guest must tick consent-screen-consent-ack and consent-screen-consent-sensitive and press consent-screen-continue before the AI notice appears on focus. The Landing page with the sublabel is at /legacy (/ is the portal). The court checklist is POST /api/court-path/checklist. Reuse /app/tests/voice_stub_iter170.js through page.add_init_script(path=...)."
+}

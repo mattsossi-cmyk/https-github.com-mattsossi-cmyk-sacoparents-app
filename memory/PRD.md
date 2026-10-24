@@ -96,5 +96,12 @@ key · custom JWT auth (`auth.py`).
 - `components/privacy/AbuseReportingNote.jsx` before Safety First in 4 places; guided safety step docks the help
   button in `.sj-footer.has-help` so it never floats over the note.
 
+## Voice + pictures + Mental Health rename (2026-10-24)
+- Voice typing: POST /api/voice/transcribe (multipart `audio`, whisper-1, language en, require_ai_notice -> 428 if not accepted). Never store audio/transcript.
+  `VoiceTypeButton` (guard, onText via ref, top-center toasts, 2-minute cap, hidden without MediaRecorder). Testids: coach-voice, sjr-guide-voice, sj-chat-voice, cb-voice, biff-voice, court-inline-chat-voice / court-chat-voice, cn-chat-voice.
+- Read-aloud: `utils/voice.js` voiceFor(); ListenButton sets voice/pitch; speeds Slower .75 / Normal .95 / Faster 1.2.
+- Reading Self Journey STEPS have `image` (+ `imagePosition` for tall posters); PathImage falls back to the emoji. Page id `psychological` kept, title "Mental Health".
+- Blank fill-in agreement: /downloads/coparent-commitment-agreement-fillable.pdf (17 pages, 223 fields).
+
 ## Test accounts
 See `test_credentials.md`.

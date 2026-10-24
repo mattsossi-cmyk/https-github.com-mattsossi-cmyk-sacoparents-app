@@ -9737,3 +9737,10 @@ dashboard for sharing SELECTED completed reports with any professional.
 - AI privacy banner above every AI tool (Coach, BIFF, Builder, Court, Child needs, Journey Guide, Learning, reports). Coach composer banner is compact on phones (same wording).
 - Texas abuse-reporting note (1-800-252-5400, txabusehotline.org, 911) before Safety First: Start with Safety, Safety First check-in boxes, reading Self Journey Safety First page, guided safety step.
 - Guided safety step: note moved above "Open Safety First"; "Need help with this step?" docked in the footer so it never covers the hotline link.
+
+## 2026-10-24 — Coach abuse note, hotline Listen, Self Journey pictures, Mental Health rename, voices (iterations 169-171 passed; deploy queued)
+- AI Coach: Texas abuse-reporting note at the top of every chat (not only safety-flagged). Every abuse note has a calm Listen button (rate capped 0.85).
+- Reading Self Journey: 7 picture cards (2 across on phones) with Done badges; picture at the top of each page (Safety First uses the Start with Safety banner). Pictures: journey/self, start-with-safety-photo (import), journey/parallel, journey/coparent, sa-needs-medical/educational/psychological-640 (framed at 30% so the poster's printed title is hidden).
+- "Psychological Assessment" and similar parent-facing labels -> "Mental Health" (frontend, PDFs, emails, filenames). Kept: Privacy Notice data categories, AppStorePrivacy, clinical "psychological evaluations", "Co-Parenting Psychological Alignment Framework", words inside artwork/static sample PDFs, internal values/URLs.
+- Read-aloud voice: `frontend/src/utils/voice.js` (user file + `voiceFor`) picks a natural woman's device voice; speed picker kept. ListenButton stop resets state directly.
+- Voice typing: `backend/voice_routes.py` POST /api/voice/transcribe (whisper-1 via EMERGENT_LLM_KEY, require_ai_notice, 10MB, audio never stored) + `components/voice/VoiceTypeButton.jsx` in Coach, Journey Guide (reading + guided), Communication Builder, BIFF, Court assistant, Child Needs Guide. Words go into the box to check first. AI notice + Privacy Notice mention voice typing (no re-acceptance).

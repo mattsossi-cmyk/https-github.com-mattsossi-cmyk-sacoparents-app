@@ -759,7 +759,7 @@ def _draw_align_records_section(
         pdf.set_text_color(*_PURPLE_INK)
         pdf.cell(0, 5, _safe(f"{_CATEGORY_LABEL.get(category, category)} ({len(bucket)})"), ln=1)
         if not bucket:
-            _draw_empty_state(pdf, f"No {category.lower()} alignment records logged yet.")
+            _draw_empty_state(pdf, f"No {_CATEGORY_LABEL.get(category, category).lower()} alignment records logged yet.")
             continue
         for r in bucket:
             title = str(r.get("title") or "Untitled").strip()
