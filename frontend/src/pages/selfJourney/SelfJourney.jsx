@@ -15,8 +15,9 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import { ArrowLeft, Hand } from "lucide-react";
 
-import { useAiGuard } from "../../components/aiNotice/AiGuard";
+import { AiGuardFrame, useAiGuard } from "../../components/aiNotice/AiGuard";
 import Disclaimer from "../../components/Disclaimer";
+import { AbuseReportingNote } from "../../components/privacy/AbuseReportingNote";
 import { AwardModal, useMilestoneAwards } from "./Awards";
 import { CheckInCard, CheckInDialog, isCheckInDue } from "./CheckIn";
 import {
@@ -612,6 +613,7 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
           Open Safety First <span aria-hidden="true">↗</span>
           <span className="sj-sr-only"> (opens SACOparentsAlign in a new tab)</span>
         </a>
+        <AbuseReportingNote testid="sj-abuse-note" className="mt-3" />
       </section>
 
       <h2 className="sj-subhead">After your check-in, are there safety concerns?</h2>
@@ -1060,27 +1062,29 @@ function AssistantSheet({ step, isSafetyStep, path, onClose, onAsk, logoSrc }) {
             </div>
           )}
         </div>
-        <form
-          className="sj-sheet-input"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(input);
-          }}
-        >
-          <label htmlFor="sj-chat-input" className="sj-sr-only">Ask the Journey Guide</label>
-          <input
-            id="sj-chat-input"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a question…"
-            maxLength={1000}
-            data-testid="sj-chat-input"
-            {...guard.inputProps}
-          />
-          <button type="submit" className="sj-send" aria-label="Send" disabled={busy} data-testid="sj-chat-send">
-            <ArrowIcon />
-          </button>
-        </form>
+        <AiGuardFrame tp="sj-chat" guard={guard} className="sjg-ask">
+          <form
+            className="sj-sheet-input"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(input);
+            }}
+          >
+            <label htmlFor="sj-chat-input" className="sj-sr-only">Ask the Journey Guide</label>
+            <input
+              id="sj-chat-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a question…"
+              maxLength={1000}
+              data-testid="sj-chat-input"
+              {...guard.inputProps}
+            />
+            <button type="submit" className="sj-send" aria-label="Send" disabled={busy} data-testid="sj-chat-send">
+              <ArrowIcon />
+            </button>
+          </form>
+        </AiGuardFrame>
       </div>
     </>
   );

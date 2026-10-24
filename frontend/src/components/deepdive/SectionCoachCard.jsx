@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
-import { useAiGuard } from "../aiNotice/AiGuard";
+import { AiPrivacyBanner, useAiGuard } from "../aiNotice/AiGuard";
 import {
   Sparkles,
   Star,
@@ -140,6 +140,7 @@ export default function SectionCoachCard({
       className="mt-6 rounded-3xl border border-[#E5E0EE] bg-white p-5 sm:p-6 shadow-sm"
       data-testid={`${testidBase}-section-coach`}
     >
+      <div className="mb-3"><AiPrivacyBanner tp={`${testidBase}-section-coach`} feature="summary" /></div>
       <button
         type="button"
         onClick={handleToggle}

@@ -166,7 +166,7 @@ export default function AppStorePrivacy() {
     <div className="min-h-screen gentle-bg" data-testid="app-store-privacy-page">
       <div className="max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14">
         <Link
-          to="/privacy"
+          to="/privacy-notice"
           className="inline-flex items-center gap-2 text-sm text-[#2A0F5F] hover:text-[#3D1A78] mb-6"
           data-testid="app-store-privacy-back-link"
         >
@@ -193,7 +193,7 @@ export default function AppStorePrivacy() {
             (Data Safety) matches the categories, purposes, and linkage flags
             on this page. The full 32-section policy lives at{" "}
             <Link
-              to="/privacy"
+              to="/privacy-notice"
               className="text-[#2A0F5F] underline"
               data-testid="app-store-privacy-policy-link"
             >
@@ -538,7 +538,7 @@ function GoogleDataSafety() {
         disclosure (for example, sending a document to a professional, see{" "}
         <Link to="/what-professionals-see" className="text-[#2A0F5F] underline">What professionals can see</Link>
         ). Both are explained in the{" "}
-        <Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link>.
+        <Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link>.
       </p>
       <p className="text-[0.8125rem] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3 leading-relaxed" data-testid="app-store-privacy-google-review">
         <strong>Attorney review:</strong> confirm whether data SA CoParents Align

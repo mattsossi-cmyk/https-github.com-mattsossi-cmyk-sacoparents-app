@@ -184,7 +184,7 @@ export default function Hb300Notice() {
           <ul>
             <li><Link to="/legal/hipaa" className="text-[#2A0F5F] underline">HIPAA Notice</Link> — plain-English summary.</li>
             <li><Link to="/legal/privacy-practices" className="text-[#2A0F5F] underline">Notice of Privacy Practices</Link>.</li>
-            <li><Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link>.</li>
+            <li><Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link>.</li>
             <li><Link to="/data-retention" className="text-[#2A0F5F] underline">Data retention policy</Link>.</li>
           </ul>
           <p className="text-xs text-[#6E6787] italic mt-8">

@@ -153,7 +153,7 @@ export default function PrivacyPractices() {
           <ul>
             <li><Link to="/legal/hipaa" className="text-[#2A0F5F] underline">HIPAA Notice</Link> — plain-English summary.</li>
             <li><Link to="/legal/hb300" className="text-[#2A0F5F] underline">Texas HB 300 Notice</Link> — Texas Medical Records Privacy Act addendum.</li>
-            <li><Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link>.</li>
+            <li><Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link>.</li>
             <li><Link to="/data-retention" className="text-[#2A0F5F] underline">Data retention policy</Link>.</li>
           </ul>
           <p className="text-xs text-[#6E6787] italic mt-8">

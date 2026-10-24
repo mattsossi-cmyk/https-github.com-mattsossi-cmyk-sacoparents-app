@@ -6,6 +6,7 @@ import { useCheckinLink } from "../../lib/useCheckinLink";
 import { useCheckinReminder } from "../../lib/useCheckinReminder";
 import { useCheckinThanks } from "../../lib/useCheckinThanks";
 import { ReminderNote, ThanksNote } from "./FamilyCheckinNotes";
+import { AbuseReportingNote } from "../privacy/AbuseReportingNote";
 
 // Case-level UTC date, so both parents see the same day.
 export const finishedOn = (d) =>
@@ -61,6 +62,7 @@ export function FamilyCheckinCard({ alignUrl, testid = "family-checkin", stacked
           Open check-in <ExternalLink size={14} aria-hidden="true" />
         </a>
       </div>
+      {!done && <AbuseReportingNote testid={`${testid}-abuse-note`} className="mt-3" />}
       {thanks && <ThanksNote testid={testid} onClose={closeThanks} />}
       {reminder && <ReminderNote testid={testid} onClose={closeReminder} />}
     </section>

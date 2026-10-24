@@ -72,7 +72,7 @@ function Controls() {
   return (
     <ul className="space-y-2 text-[15px] text-[#4B4567] leading-relaxed list-disc pl-5">
       <li>See and cancel documents you've sent, and turn off professional access, on <Link to="/shared-with-professionals" data-testid="pros-see-link-shared" className={cls}>Shared with professionals</Link>.</li>
-      <li>Read the full <Link to="/privacy" data-testid="pros-see-link-policy" className={cls}>Privacy Policy</Link> and <Link to="/privacy#your-rights" data-testid="pros-see-link-rights" className={cls}>your data rights</Link>.</li>
+      <li>Read the full <Link to="/privacy-notice" data-testid="pros-see-link-policy" className={cls}>Privacy Policy</Link> and <Link to="/privacy-notice" data-testid="pros-see-link-rights" className={cls}>your data rights</Link>.</li>
       <li>Delete your account and everything in it from <Link to="/delete-account" data-testid="pros-see-link-delete" className={cls}>Delete account</Link>.</li>
     </ul>
   );

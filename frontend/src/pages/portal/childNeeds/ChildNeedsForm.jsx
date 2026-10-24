@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import CONTENT from "../childNeedsContent.json";
+import { AiPrivacyBanner } from "../../../components/aiNotice/AiGuard";
 import { AckTick, NoticesBox } from "./ChildNeedsNotices";
 import { FieldHelp } from "./FieldHelp";
 import { RatingMatrix } from "./RatingMatrix";
@@ -89,6 +90,7 @@ export function ChildNeedsForm({ category, initial, ackDate, onSubmit, onDraft, 
       className="space-y-5"
     >
       <NoticesBox ackDate={ackDate} />
+      <AiPrivacyBanner tp="child-needs-help" feature="child_needs_help" />
       <FieldList category={category} fields={category.fields.filter((f) => f.group !== "home")} values={values} set={set} />
       <div className="pt-4 border-t-2 border-[#F4EEF5]">
         <h4 data-testid="child-needs-home-title" className="text-base font-extrabold text-[#4A154B]">

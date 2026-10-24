@@ -212,7 +212,7 @@ export default function OnboardingIntake() {
             Terms of Use
           </a>{" "}
           and{" "}
-          <a href="/privacy" className="underline hover:text-[#3D1A78]">
+          <a href="/privacy-notice" className="underline hover:text-[#3D1A78]">
             Privacy Policy
           </a>
           . SA CoParents provides educational conflict-management tools —

@@ -15,7 +15,7 @@ import { shareViaText, withPreparingNote } from "../lib/share";
 import { toast } from "sonner";
 import { logError } from "../lib/logger";
 import { useAuth } from "../context/AuthContext";
-import { useAiGuard } from "../components/aiNotice/AiGuard";
+import { AiPrivacyBanner, useAiGuard } from "../components/aiNotice/AiGuard";
 import {
   Sparkles,
   Download,
@@ -940,7 +940,8 @@ function EmptyState({ icon, title, body, cta, onCta, loading, testId }) {
         {icon}
       </div>
       <div className="font-serif text-2xl text-[#1A1330] mb-2">{title}</div>
-      <p className="text-[#4B4567] mb-6 max-w-xl mx-auto">{body}</p>
+      <p className="text-[#4B4567] mb-4 max-w-xl mx-auto">{body}</p>
+      <div className="max-w-xl mx-auto mb-5 text-left"><AiPrivacyBanner tp={testId} feature="summary" /></div>
       <button
         onClick={onCta}
         disabled={loading}
@@ -969,7 +970,8 @@ function HeaderRow({
   emailTestId,
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 mb-6">
+    <>
+    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 mb-4">
       <div>
         <div className="eyebrow mb-1">{eyebrow}</div>
         <div className="font-serif text-2xl text-[#1A1330]">{title}</div>
@@ -1020,6 +1022,8 @@ function HeaderRow({
         </button>
       </div>
     </div>
+    <div className="mb-6"><AiPrivacyBanner tp={regenerateTestId} feature="summary" /></div>
+    </>
   );
 }
 

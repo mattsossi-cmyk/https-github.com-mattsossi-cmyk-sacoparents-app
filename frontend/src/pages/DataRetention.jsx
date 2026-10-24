@@ -33,7 +33,7 @@ export default function DataRetention() {
             This page explains, in plain English, how long each type of data
             lives in SA CoParents — and how to get it out or delete it.
             For the full legal treatment, see our{" "}
-            <Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link>.
+            <Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link>.
           </p>
 
           <div className="grid sm:grid-cols-3 gap-3 not-prose my-6">

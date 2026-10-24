@@ -128,7 +128,7 @@ export default function Account() {
             testid="account-hb300-link"
           />
           <LinkTile
-            to="/privacy"
+            to="/privacy-notice"
             icon={<FileText size={15} />}
             label="Privacy Policy"
             desc="Full policy: what we collect, why, and your rights."

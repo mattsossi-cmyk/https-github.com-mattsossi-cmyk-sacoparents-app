@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import { api } from "../lib/api";
-import { useAiGuard } from "../components/aiNotice/AiGuard";
+import { AiPrivacyBanner, useAiGuard } from "../components/aiNotice/AiGuard";
 import {
   ArrowLeft, Clock, CheckCircle2, Circle, Loader2, Sparkles,
   RefreshCw, ArrowRight,
@@ -201,6 +201,7 @@ export default function LearningArticle() {
           className="mt-8 rounded-2xl border border-[#E4D8B8] bg-[#FFF9EB] p-5"
           data-testid="learning-article-coach"
         >
+          <div className="mb-3"><AiPrivacyBanner tp="learning-coach" feature="summary" /></div>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2 text-[0.625rem] uppercase tracking-[0.22em] text-[#8A6B12] font-bold">
               <Sparkles size={12} /> Ask the coach for more depth

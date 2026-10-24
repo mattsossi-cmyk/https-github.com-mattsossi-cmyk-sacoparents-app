@@ -43,7 +43,7 @@ export default function HipaaNotice() {
           </p>
           <p>
             <strong>We nevertheless treat health-related information as sensitive personal information</strong> and apply the privacy and security protections described in this notice and in our{" "}
-            <Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link>. Some of what you tell us — your child's diagnoses, medication routines, therapy attendance, family-violence history — would be Protected Health Information (PHI) in a clinical context. The safeguards below apply to it regardless of whether HIPAA legally reaches it.
+            <Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link>. Some of what you tell us — your child's diagnoses, medication routines, therapy attendance, family-violence history — would be Protected Health Information (PHI) in a clinical context. The safeguards below apply to it regardless of whether HIPAA legally reaches it.
           </p>
 
           <H2>Where your health-adjacent data lives</H2>
@@ -52,7 +52,7 @@ export default function HipaaNotice() {
             <li><strong>Special Needs Assessment answers, Safety-Lens findings, and any drafts</strong>: private to your account. The co-parent never sees them unless you both explicitly consent through the Compare flow.</li>
             <li><strong>Findings 1 (family-violence pattern) and 2 (trauma impact)</strong> of the Safety Lens: private to you even after a Compare consent. Only Finding 3 (parenting-plan implications) is ever included in any joint artefact.</li>
             <li><strong>Emails to professionals</strong> you send from the app: delivered through Resend, but they never contain your report or any health details. The email only says who sent it and that a document is waiting. The person opens it in SA CoParents with a one-time code sent to their email address, and you can cancel the link before it&rsquo;s opened.</li>
-            <li><strong>AI-generated summaries</strong>: your prep content is sent to Anthropic's Claude via the Emergent LLM proxy. Anthropic does not train on API traffic. See our <Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link> for the exact processing chain and retention limits, and please avoid pasting raw clinical records into free-text fields until the Emergent → Anthropic BAA chain is confirmed.</li>
+            <li><strong>AI-generated summaries</strong>: your prep content is sent to Anthropic's Claude via the Emergent LLM proxy. Anthropic does not train on API traffic. See our <Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link> for the exact processing chain and retention limits, and please avoid pasting raw clinical records into free-text fields until the Emergent → Anthropic BAA chain is confirmed.</li>
           </ul>
 
           <H2>Safeguards we apply</H2>
@@ -117,7 +117,7 @@ export default function HipaaNotice() {
           <ul>
             <li><Link to="/legal/privacy-practices" className="text-[#2A0F5F] underline">Notice of Privacy Practices</Link> — the formal, HIPAA-styled notice.</li>
             <li><Link to="/legal/hb300" className="text-[#2A0F5F] underline">Texas HB 300 Notice</Link> — the Texas-specific addendum.</li>
-            <li><Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link> — plain-English cover of everything we collect.</li>
+            <li><Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link> — plain-English cover of everything we collect.</li>
             <li><Link to="/data-retention" className="text-[#2A0F5F] underline">Data retention policy</Link>.</li>
           </ul>
           <p className="text-xs text-[#6E6787] italic mt-8">

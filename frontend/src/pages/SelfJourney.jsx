@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Disclaimer from '../components/Disclaimer';
 import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafetyBanner';
+import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
 import ListenButton from './selfJourneyGuide/ListenButton';
@@ -542,6 +543,7 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
         </section>
       )}
 
+      {step.alert && <AbuseReportingNote testid="sjr-abuse-note" className="mb-3" />}
       {step.cta && (
         <a href={step.cta.href} style={{ ...st.primaryLink, ...(step.alert ? { background: RED } : null) }} data-testid="sjr-cta">
           {step.cta.label}

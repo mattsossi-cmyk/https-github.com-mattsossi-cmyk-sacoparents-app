@@ -2,6 +2,7 @@ import React from "react";
 import { CheckCircle2, ExternalLink, ShieldCheck, Zap } from "lucide-react";
 
 import { useCaseSettings } from "../../lib/useCaseSettings";
+import { AbuseReportingNote } from "../privacy/AbuseReportingNote";
 import { useCheckinLink } from "../../lib/useCheckinLink";
 
 const DEFAULT_TEXT = "Before you choose your journey, take Safety First, your private check-in. Your co-parent never sees your answers.";
@@ -40,6 +41,7 @@ export function SafetyFirstBanner({ alignUrl, onQuickExit, testid = "safety-firs
           <Zap size={12} aria-hidden="true" /> Quick exit
         </button>
       </div>
+      <AbuseReportingNote testid={`${testid}-abuse-note`} className="mt-3" />
       <p data-testid={`${testid}-help`} className="mt-2.5 text-[0.6875rem] text-[#4B4567]">
         In danger? Call <a href="tel:911" className="font-bold underline">911</a>. National DV Hotline:{" "}
         <a href="tel:18007997233" className="font-bold underline">1-800-799-7233</a>

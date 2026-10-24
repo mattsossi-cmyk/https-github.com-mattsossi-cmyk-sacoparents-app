@@ -1,6 +1,8 @@
 import React from "react";
 import { Loader2, Sparkles } from "lucide-react";
 
+import { AiPrivacyBanner } from "../aiNotice/AiGuard";
+
 // Shown when a report has no AI summary yet (e.g. made before the AI notice was accepted).
 export function AddAiSummaryCard({ tp, busy, onAdd }) {
   return (
@@ -9,6 +11,7 @@ export function AddAiSummaryCard({ tp, busy, onAdd }) {
         <Sparkles size={12} /> AI executive summary
       </div>
       <p className="text-sm text-[#4B4567]">This report has no AI summary. You can ask AI to write one from the report above.</p>
+      <div className="mt-3"><AiPrivacyBanner tp={`${tp}-add-ai-summary`} feature="summary" /></div>
       <button
         type="button"
         onClick={onAdd}

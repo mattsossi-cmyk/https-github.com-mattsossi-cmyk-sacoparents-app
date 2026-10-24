@@ -10,6 +10,7 @@ import WatchFirstVideo from "../components/WatchFirstVideo";
 import { detectSafetyConcern } from "../lib/safety";
 import { ShieldAlert } from "lucide-react";
 import { useCheckinLink } from "../lib/useCheckinLink";
+import { AbuseReportingNote } from "../components/privacy/AbuseReportingNote";
 
 const ALIGN_SITE = process.env.REACT_APP_ALIGN_SITE_URL;
 
@@ -78,6 +79,7 @@ function SafetyStepCard() {
         Safety questions are answered privately on SACOparentsAlign, not in this app. Please don&apos;t type safety details here.
         If your child is in immediate danger, call 911.
       </p>
+      <AbuseReportingNote testid="issue-safety-abuse-note" className="mb-3" />
       <div className="flex flex-wrap gap-2">
         <a href={checkin || ALIGN_SITE} target="_blank" rel="noopener noreferrer" data-testid="issue-safety-checkin-link"
            className="inline-flex items-center rounded-full bg-[#3D1A78] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2A0F5F]">

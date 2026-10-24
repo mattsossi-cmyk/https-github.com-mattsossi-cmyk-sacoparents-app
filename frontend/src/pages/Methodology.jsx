@@ -91,7 +91,7 @@ export default function Methodology() {
             When triggered by risk keywords, the coach immediately surfaces
             hotlines and the Get help page.
             AI responses are <strong>not stored on Anthropic's servers</strong>{" "}
-            for training. See our <Link to="/privacy" className="text-[#2A0F5F] underline">Privacy Policy</Link> for details.
+            for training. See our <Link to="/privacy-notice" className="text-[#2A0F5F] underline">Privacy Policy</Link> for details.
           </p>
 
           <H2>5. "Your next three steps" recommendation engine</H2>

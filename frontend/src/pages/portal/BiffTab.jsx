@@ -104,27 +104,26 @@ export function BiffTab({
           </p>
         </div>
 
-        <div className="no-print space-y-1.5">
-          <label className="text-[0.625rem] font-bold text-slate-600 uppercase">
-            Scenario Presets:
-          </label>
-          <div className="flex flex-wrap gap-1.5 text-[0.6875rem]">
-            {PRESET_CHIPS.map(([key, testid, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => preset(key)}
-                data-testid={testid}
-                className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-medium"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="space-y-2">
-          <AiGuardFrame tp="biff" guard={guard}>
+          <AiGuardFrame tp="biff" guard={guard} className="space-y-2">
+            <div className="no-print space-y-1.5">
+              <label className="text-[0.625rem] font-bold text-slate-600 uppercase">
+                Scenario Presets:
+              </label>
+              <div className="flex flex-wrap gap-1.5 text-[0.6875rem]">
+                {PRESET_CHIPS.map(([key, testid, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => preset(key)}
+                    data-testid={testid}
+                    className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-medium"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <textarea
               {...guard.inputProps}
               data-testid="raw-input"

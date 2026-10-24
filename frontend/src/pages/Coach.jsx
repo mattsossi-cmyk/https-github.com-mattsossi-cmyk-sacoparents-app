@@ -21,7 +21,8 @@ import CoachModelPickerChip, {
 import { api } from "../lib/api";
 import { useCheckinLink } from "../lib/useCheckinLink";
 import { logError } from "../lib/logger";
-import { AiGuardFrame, useAiGuard } from "../components/aiNotice/AiGuard";
+import { AiGuardFrame, AiPrivacyBanner, useAiGuard } from "../components/aiNotice/AiGuard";
+import { AbuseReportingNote } from "../components/privacy/AbuseReportingNote";
 
 /**
  * Coach — Interactive AI Coach Chat.
@@ -101,6 +102,7 @@ function SafetyBanner() {
           Safety First on SACOparentsAlign
         </a>
         .
+        <AbuseReportingNote testid="coach-abuse-note" className="mt-2" />
       </div>
     </div>
   );
@@ -255,6 +257,8 @@ function EmptyState({ starters, onPick, onStartBlank, busy }) {
           you just need to think out loud about your child.
         </p>
       </div>
+
+      <AiPrivacyBanner tp="coach-starters" feature="guide_chat" />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {starters.map((s) => (

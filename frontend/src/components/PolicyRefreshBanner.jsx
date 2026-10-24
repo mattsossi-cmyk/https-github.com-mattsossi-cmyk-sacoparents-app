@@ -93,7 +93,7 @@ export default function PolicyRefreshBanner() {
           </div>
         </div>
         <Link
-          to="/privacy"
+          to="/privacy-notice"
           onClick={dismiss}
           data-testid="policy-refresh-read-link"
           className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#3D1A78] text-white px-4 py-2 text-xs font-semibold hover:bg-[#2A0F5F] transition shrink-0"
@@ -101,7 +101,7 @@ export default function PolicyRefreshBanner() {
           Read the policy <ArrowRight size={12} />
         </Link>
         <Link
-          to="/privacy"
+          to="/privacy-notice"
           onClick={dismiss}
           aria-label="Read the refreshed privacy policy"
           data-testid="policy-refresh-read-link-mobile"

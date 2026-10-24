@@ -167,6 +167,12 @@ function HashAuthGuard({ children }) {
   return children;
 }
 
+// Old privacy addresses open the Privacy Notice, keeping any #section.
+function PrivacyRedirect() {
+  const { hash } = useLocation();
+  return <Navigate to={`/privacy-notice${hash}`} replace />;
+}
+
 function JourneyLibraryRedirect() {
   const { stepId } = useParams();
   return <Navigate to={`/self-journey/${stepId}`} replace />;
@@ -271,8 +277,8 @@ function AppRoutes() {
         />
         <Route path="/privacy-notice" element={<PrivacyNotice />} />
         <Route path="/who-can-see-my-information" element={<WhoCanSee />} />
-        <Route path="/privacy" element={<Navigate to="/privacy-notice" replace />} />
-        <Route path="/privacy-policy" element={<Navigate to="/privacy-notice" replace />} />
+        <Route path="/privacy" element={<PrivacyRedirect />} />
+        <Route path="/privacy-policy" element={<PrivacyRedirect />} />
         <Route path="/confidentiality" element={<Navigate to="/privacy-notice" replace />} />
         <Route path="/what-professionals-see" element={<WhatProfessionalsSee />} />
         <Route path="/legal/app-store-privacy" element={<AppStorePrivacy />} />

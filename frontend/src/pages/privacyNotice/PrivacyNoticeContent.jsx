@@ -1,5 +1,7 @@
 import React from "react";
 
+const ALIGN_PRIVACY_URL = process.env.REACT_APP_ALIGN_PRIVACY_URL;
+
 const H2 = "font-serif text-2xl sm:text-3xl text-[#1A1330] mb-3";
 
 // The exact Privacy Notice text. Changing anything here requires bumping
@@ -48,6 +50,11 @@ export function PrivacyNoticeContent() {
           SACOparentsAlign, your co-parent never sees your answers. The professionals assigned to your case and a small number of SA CoParents
           administrators can, and every view is recorded. Nothing about your answers appears in this app&apos;s reports or documents. They show
           only &ldquo;Safety step: completed on SACOparentsAlign&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;.
+          SACOparentsAlign has its own privacy terms:{" "}
+          <a href={ALIGN_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#3D1A78] underline" data-testid="privacy-notice-align-terms">
+            read SACOparentsAlign&apos;s privacy terms<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          .
         </p>
         <p data-testid="privacy-notice-align-sharing">
           <strong>Sharing with SACOparentsAlign.</strong> If you link your account to SACOparentsAlign with a link code, SACOparentsAlign can read your
@@ -70,6 +77,7 @@ export function PrivacyNoticeContent() {
           psychological details. Use general wording and add specifics after the draft is written.
         </p>
         <p>AI drafts can contain mistakes. Review every draft before you send it.</p>
+        <p data-testid="privacy-notice-no-ai-training">We do not use your answers to train AI models.</p>
       </section>
 
       <section id="contact" data-testid="privacy-notice-contact" className="scroll-mt-6 space-y-4">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { api } from "../../../lib/api";
 import CONTENT from "../foundationBuilderContent.json";
+import { AiPrivacyBanner } from "../../../components/aiNotice/AiGuard";
 
 const LABELS = Object.fromEntries(CONTENT.fields.map((f) => [f.key, f.label]));
 const TITLES = { statement: "Send to Foundation Statement", split: "Split into Foundation Statement boxes" };
@@ -81,6 +82,7 @@ export function CourtDraftPanel({ draft, fb, onClose, onOpenStep4 }) {
         </button>
       </div>
       <div className="pp-scroll flex-1 overflow-y-auto p-5">
+        <div className="mb-3"><AiPrivacyBanner tp="court-draft" feature="guide_chat" /></div>
         {saved ? (
           <Saved ok={saved.ok} onOpenStep4={onOpenStep4} onClose={onClose} />
         ) : error ? (

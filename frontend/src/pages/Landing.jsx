@@ -1344,7 +1344,7 @@ function TrustSignals() {
                 <li>Share links you create can be revoked. Locked safety sections stay in every shared PDF.</li>
               </ul>
               <div className="text-xs mt-3 flex flex-wrap gap-x-4 gap-y-1">
-                <Link to="/privacy" className="text-[#3D1A78] hover:underline">Privacy policy</Link>
+                <Link to="/privacy-notice" className="text-[#3D1A78] hover:underline">Privacy policy</Link>
                 <Link to="/data-retention" className="text-[#3D1A78] hover:underline">Data retention</Link>
               </div>
             </div>

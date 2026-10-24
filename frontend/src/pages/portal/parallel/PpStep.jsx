@@ -1,6 +1,6 @@
 import React from "react";
 
-import { AiNoticeNeeded } from "../../../components/aiNotice/AiGuard";
+import { AiNoticeNeeded, AiPrivacyBanner } from "../../../components/aiNotice/AiGuard";
 
 function OptionCard({ q, o, selected, onPick }) {
   return (
@@ -56,6 +56,7 @@ export function PpStep({ step, index, total, plan, prevStep, tipBusy, tipError, 
   const last = index === total - 1;
   return (
     <div data-testid={`pp-step-${step.key}`} className="space-y-5">
+      {showTip && <AiPrivacyBanner tp="pp-tip" feature="guide_chat" />}
       {showTip && <TipCard step={prevStep} tip={prevTip} busy={tipBusy === prevStep.key} error={tipError} />}
       {!showTip && prevStep && aiNeeded && <AiNoticeNeeded tp="pp-tip">Your Guide&apos;s step tips appear here after you read and accept the AI privacy notice.</AiNoticeNeeded>}
       <div className="bg-white rounded-3xl border border-purple-100 shadow-lg p-5 sm:p-8">
