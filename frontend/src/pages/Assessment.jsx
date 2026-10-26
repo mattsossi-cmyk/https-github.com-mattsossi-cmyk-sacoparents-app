@@ -262,9 +262,11 @@ function Question({ q, index, total, value, onChoose, onBack, onNext, canNext })
 
 function Results({ id, assessment, answers, answered, onRetake }) {
   const results = useMemo(() => scoreAssessment(assessment, answers), [assessment, answers]);
-  const firstGrow = results.grow[0] || results.middle[0];
+  const firstGrow = [...results.grow, ...results.middle].find(
+    (r) => r.link && r.link.href !== `/self-journey/${id}`
+  );
   // Each helpful link shows once: the suggested next step first, then the first row that uses it.
-  const shownLinks = new Set(firstGrow && firstGrow.link ? [firstGrow.link.href] : []);
+  const shownLinks = new Set([`/self-journey/${id}`, ...(firstGrow ? [firstGrow.link.href] : [])]);
   const dedupe = (rows) =>
     rows.map((r) => {
       if (!r.link || shownLinks.has(r.link.href)) return { ...r, link: null };

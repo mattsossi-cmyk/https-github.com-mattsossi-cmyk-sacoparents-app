@@ -103,5 +103,13 @@ key · custom JWT auth (`auth.py`).
 - Reading Self Journey STEPS have `image` (+ `imagePosition` for tall posters); PathImage falls back to the emoji. Page id `psychological` kept, title "Mental Health".
 - Blank fill-in agreement: /downloads/coparent-commitment-agreement-fillable.pdf (17 pages, 223 fields).
 
+## Private on-screen assessments + new Communication Builder (2026-10-26)
+- `/assessment/:id` (`pages/Assessment.jsx`, `data/assessmentData.js`): 6 paths (self-assessment, parallel-parenting, coparenting, medical, educational, psychological = "Mental Health"). Answers live only in React state; no API/storage/AI. Only `sacp_self_journey_done` (page ids) is stored. 350ms tap guard. Results: What's going well / On your way / Areas to work on, no scores, each link shown once. Mental Health shows 988 notice. Align sharing needs role + consent; ALIGN.endpoint/uploadPage null -> downloads assessment-results.json locally.
+- `/safety-first` (`pages/safetyFirst/SafetyFirstCheckin.jsx`): 28+8 questions, calm guidance + help numbers, nothing saved. `/safety-assessment` redirects there.
+- `/communication-builder` (`pages/CommunicationBuilder.jsx`): on-device BIFF Write / Templates / Tone check / Reply, no AI. nav-biff, portal 'communication' key, welcome comm hotspot and `?open=comm-builder` all route there.
+- Signed-in Home: welcome picture + `AssessmentsRow` (pd-assessments) in JourneyShell.
+- `lib/useEscQuickExit.js`: Escape twice (<800ms) = Quick Exit on Self Journey, Safety First, assessments, builder.
+- Privacy Notice v10 (backend/privacy_consent.py) -> everyone re-accepts. Old saved assessment flows left unchanged by user choice.
+
 ## Test accounts
 See `test_credentials.md`.

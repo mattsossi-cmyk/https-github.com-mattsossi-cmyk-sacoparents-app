@@ -9744,3 +9744,9 @@ dashboard for sharing SELECTED completed reports with any professional.
 - "Psychological Assessment" and similar parent-facing labels -> "Mental Health" (frontend, PDFs, emails, filenames). Kept: Privacy Notice data categories, AppStorePrivacy, clinical "psychological evaluations", "Co-Parenting Psychological Alignment Framework", words inside artwork/static sample PDFs, internal values/URLs.
 - Read-aloud voice: `frontend/src/utils/voice.js` (user file + `voiceFor`) picks a natural woman's device voice; speed picker kept. ListenButton stop resets state directly.
 - Voice typing: `backend/voice_routes.py` POST /api/voice/transcribe (whisper-1 via EMERGENT_LLM_KEY, require_ai_notice, 10MB, audio never stored) + `components/voice/VoiceTypeButton.jsx` in Coach, Journey Guide (reading + guided), Communication Builder, BIFF, Court assistant, Child Needs Guide. Words go into the box to check first. AI notice + Privacy Notice mention voice typing (no re-acceptance).
+
+## 2026-10-26 — Private on-screen assessments, Safety First check-in, new Communication Builder (iterations 172-173 passed; deploy queued)
+- New /assessment/:id system replaces Self Journey assessment buttons; answers never leave the screen. Results links de-duplicated; duplicate footers removed.
+- Home shows Assessments row under welcome picture; BIFF Tool nav opens the new on-device builder; Esc-twice Quick Exit everywhere.
+- Builder messages get proper punctuation; no literal [date] left.
+- Privacy Notice v10 re-acceptance.

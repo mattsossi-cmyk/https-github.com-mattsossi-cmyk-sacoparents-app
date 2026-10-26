@@ -77,8 +77,10 @@ const sentence = (s) => {
   const t = s.trim();
   return !t || /[.!?…:]$/.test(t) ? t : `${t}.`;
 };
-const fillCloser = (closer, by) =>
-  by.trim() ? closer.replace('[date]', by.trim()) : closer.replace(' by [date]', '');
+const fillCloser = (closer, by) => {
+  const date = by.trim().replace(/[.!?]+$/, '');
+  return date ? closer.replace('[date]', date) : closer.replace(' by [date]', '');
+};
 const REPLY_OPENERS = [
   'Thanks for your message.',
   'Thanks for letting me know about this.',
@@ -193,9 +195,6 @@ export default function CommunicationBuilder() {
       </main>
       <footer style={st.footer}>
         <Disclaimer />
-        <a href="/privacy-notice" style={st.footerLink} data-testid="cbx-footer-privacy">Privacy Notice</a> ·{' '}
-        <a href="/who-can-see-my-information" style={st.footerLink} data-testid="cbx-footer-who-can-see">Who can see my information</a> ·{' '}
-        <a href="/help" style={st.footerLink} data-testid="cbx-footer-help">Get help</a>
       </footer>
     </div>
   );

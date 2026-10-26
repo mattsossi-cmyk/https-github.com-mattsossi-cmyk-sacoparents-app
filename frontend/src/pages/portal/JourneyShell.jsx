@@ -1143,7 +1143,7 @@ export function JourneyShell({
 
   if (view === "door" && NEW_HOME_ON) {
     return (
-      <div data-testid="journey-shell" className={`space-y-4${calm ? " calm-mode" : ""}`}>
+      <div data-testid="journey-shell" className={`space-y-4 pb-32${calm ? " calm-mode" : ""}`}>
         {welcomeArt}
         <AssessmentsRow />
         <CommShareReask />

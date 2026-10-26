@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only retest at 390x844 of the 3 issues from iteration_172, plus the new items (one link per result, no duplicate assessment footer, CBX punctuation and [date] handling) and a quick regression. All 3 issues from 172 are fixed: (a) /dashboard shows the Assessments row [pd-assessments] under the welcome picture (row top 743px, welcome art 312px) with 7 tiles in the right order and the right hrefs. 'psychological' is labelled 'Mental Health', and every tile opens the matching /assessment/<id> intro, with safety going to /safety-first. (b) nav-biff now goes to /communication-builder and the old BIFF Coach drawer does not appear. (c) A single Escape does nothing. Two quick Escapes run Quick Exit (google.com/sorry captcha) on /self-journey, /self-journey/self-assessment, /safety-first, /assessment/medical and /communication-builder. NEW items pass: no duplicate result hrefs or labels for Mental Health, Co-Parenting or Medical with all-low answers. 'Read about emotional well-being' appears once. The assessment page shows Privacy Notice / Who can see / Get help once each. CBX Write builds 'Pickup time this Friday. School ends at 3pm.', adds '?' to the ask, gives 'Please let me know.' when no date is set and fills the date when one is given. Reply tab behaves the same. Regression passes: Self Journey page buttons open the matching /assessment/<id>; one question per screen; a double tap moved only one question (1 to 2); Back keeps the earlier answer; results have no numeric scores; Mental Health shows the 988 notice; share is disabled until role and consent are both ticked and then downloads assessment-results.json; completion shows '✓ Completed' only on the Self Journey page and not on the hub; Back to my Self Journey returns to it; localStorage sacp_self_journey_done holds only page ids; /assessment/anything-else shows 'Assessment not found'; zero network requests while answering.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CommunicationBuilder footer", "issue": "On /communication-builder the 'Privacy Notice' and 'Who can see my information' links each show 2 times: the page's own footer (cbx-footer-privacy/-who-can-see/-help, CommunicationBuilder.jsx ~L196) plus the global footer. This is the same duplicate that was just removed from Assessment.jsx.", "selector": "[data-testid=cbx-footer-privacy]", "priority": "LOW"},
+      {"component": "CBX fillCloser", "issue": "If the user types a date ending in a period (e.g. 'Thursday.'), the closer becomes 'Please let me know by Thursday..' with a double period. Fix: strip trailing punctuation from `by` in fillCloser.", "selector": "[data-testid=cbx-by]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Assessment results", "issues": ["Suggested next step sometimes uses the same href as '✓ Back to my Self Journey' (Mental Health: both go to /self-journey/psychological), so the same place has two links with different labels. This is technically a duplicate href.", "If the first 'Areas to work on' row has no link (Medical, low answers), the 'Suggested next step' section is hidden even though a later row has a link (/communication-builder). Consider using the first row that has a link."]},
+      {"screen": "/dashboard", "issues": ["When a tile is scrolled into view at the very bottom, the fixed bottom nav and the 'In danger?' bar cover the bottom row of tiles. The automated force-click landed on nav-report/nav-print. Real users can scroll, but adding bottom padding/scroll-margin would help."]},
+      {"screen": "/assessment/<id>", "issues": ["Two help bars show at once: the page's own 'In danger?' bar at the top and the global red 'In danger?' bar at the bottom. Minor redundancy."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: remove the cbx-footer Privacy/Who/Help links in CommunicationBuilder.jsx so they show only once (the global footer already has them).",
+    "Optional: in fillCloser, strip a trailing '.' from the date (by.trim().replace(/[.!?]+$/, '')).",
+    "Optional: make Suggested next step fall back to the first grow/middle row that has a link, and skip it when it matches the /self-journey/<id> back link."
+  ],
+  "critical_code_review_comments": [
+    "Assessment.jsx Results dedupe is correct: it seeds the set with the next-step href and nulls repeated row links.",
+    "useEscQuickExit is shared correctly; the 800ms window works.",
+    "CommunicationBuilder.jsx is 610 lines, close to the 700-line limit; consider splitting the tools into separate files."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of requested items (minor polish items only)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use 390x844. Login: click login-show-email-toggle first, then parent1@test.com / TestPass123!. Legal-ack modal: legal-ack-checkbox, then legal-ack-continue-button. Answer scales differ: Educational has only 3 options (answer-0..2), so pick the answer by index from the count. With force=True, clicks on dashboard tiles can land on the fixed bottom nav; use a normal click after scroll. CBX chips testid pattern: cbx-closer-<i>, cbx-reply-closer-<i>; message textareas: cbx-message-text, cbx-reply-message-text."
+}

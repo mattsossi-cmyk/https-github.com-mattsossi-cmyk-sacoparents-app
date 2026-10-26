@@ -6,6 +6,8 @@
   replace the stand-ins in `frontend/public/images/journey/` ("next" no longer used).
 
 ## P0 (pending publish)
+- 2026-10-26 assessments / Safety First / Communication Builder / Privacy v10 deploy queued — confirm live.
+- Align assessment-sharing endpoint + upload page: null until user supplies the address (today sharing downloads a file).
 
 
 ## P1
