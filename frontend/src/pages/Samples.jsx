@@ -45,6 +45,21 @@ const CATEGORIES = [
       "Blank versions with the new Child Wellness & Growth sections: emotional wellness, counseling and therapy, paths to growth, activities, and phones. Use your children's initials, not names.",
     samples: [
       {
+        file: "sacoparents-foundation-statement-v2-merged-sample.pdf",
+        title: "Merged Foundation Statements — Sample",
+        blurb: "See how two parents' statements combine: what's shared, what needs discussion, and the shared goals.",
+      },
+      {
+        file: "sacoparents-foundation-statement-v2-sample.pdf",
+        title: "Foundation Statement — Filled-in Sample (Parent 1)",
+        blurb: "A finished Edition 2 statement for a made-up family, using initials E. and N.",
+      },
+      {
+        file: "sacoparents-foundation-statement-v2-sample-parent2.pdf",
+        title: "Foundation Statement — Filled-in Sample (Parent 2)",
+        blurb: "The other parent's statement for the same family, with a few different answers.",
+      },
+      {
         file: "sacoparents-foundation-statement-v2-fillable.pdf",
         title: "Foundation Statement — Edition 2 (Fill-in)",
         blurb: "Same pages as the blank version, with typing boxes you can fill in on your phone.",

@@ -1,21 +1,23 @@
-"""Blank Child-Focused Foundation Statement, edition 2 (same look as the original, family details left blank).
+"""Child-Focused Foundation Statement, edition 2 (blank print, fill-in, filled-in sample; SA CoParents + Align).
 
 Adds: Emotional wellness, school counseling and therapy (after Areas of Concern); Paths to growth,
 Activities, and Smartphones and social media (before My Child's Future).
 
-Run:     python3 /app/scripts/build_foundation_statement_v2.py
-Output:  /app/frontend/public/downloads/sacoparents-foundation-statement-v2.pdf           (print)
-         /app/frontend/public/downloads/sacoparents-foundation-statement-v2-fillable.pdf  (type on a phone)
+Run:  python3 /app/scripts/build_foundation_statement_v2.py
+Writes to /app/frontend/public/downloads/:
+    sacoparents-foundation-statement-v2.pdf / -fillable.pdf / -sample.pdf
+    sacoparentsalign-foundation-statement-v2.pdf / -fillable.pdf
 
 The fill-in copy is the print PDF with typing boxes laid exactly over its blanks: every blank carries class
 "fx"; a probe render paints each one a unique colour, pdfplumber finds those rectangles, and reportlab fields are
-merged on top of the normal render.
+merged under the normal render's content. Short sections stay on one page; sections with tables flow across pages.
 """
 from __future__ import annotations
 
 import asyncio
 import base64
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -26,22 +28,42 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
-OUT = "/app/frontend/public/downloads/sacoparents-foundation-statement-v2.pdf"
-OUT_FILL = "/app/frontend/public/downloads/sacoparents-foundation-statement-v2-fillable.pdf"
+from foundation_v2_sample import PARENT1_UNCHECK, PARENT2_UNCHECK, PARENT2_VALUES, SAMPLE_VALUES
+
+DOWNLOADS = "/app/frontend/public/downloads"
 LOGO = base64.b64encode(Path("/app/scripts/assets/foundation-logo.png").read_bytes()).decode()
 CHILDREN = ["Child A", "Child B", "Child C"]
 
+BRANDS = {
+    "sacoparents": {
+        "prefix": "sacoparents-foundation-statement-v2",
+        "org": "SA CoParents",
+        "web": "sacoparentsapp.online",
+        "wordmark": "SA <b>CoParents</b>",
+        "kicker": "FOUNDATION STATEMENT &middot; EDITION 2",
+        "logo": True,
+    },
+    "align": {
+        "prefix": "sacoparentsalign-foundation-statement-v2",
+        "org": "SA CoParents Align",
+        "web": "sacoparentsalign.com",
+        "wordmark": "SA CoParents <b>Align</b>",
+        "kicker": "COMPARE &bull; UNDERSTAND &bull; ALIGN &middot; FOUNDATION STATEMENT &middot; EDITION 2",
+        "logo": False,
+    },
+}
 
-def checks(items, other=True):
+
+def checks(items, other=True, other_tip="Other"):
     rows = "".join(f'<li><span class="box fx" data-k="c"></span>{t}</li>' for t in items)
     if other:
         rows += ('<li><span class="box fx" data-k="c"></span>Other: '
-                 '<span class="inline-line wide fx" data-k="t" data-tip="Other"></span></li>')
+                 f'<span class="inline-line wide fx" data-k="t" data-tip="{other_tip}"></span></li>')
     return f'<ul class="checks">{rows}</ul>'
 
 
-def lines(n):
-    return '<div class="lines fx" data-k="m">' + "<div></div>" * n + "</div>"
+def lines(n, tip):
+    return f'<div class="lines fx" data-k="m" data-tip="{tip}">' + "<div></div>" * n + "</div>"
 
 
 def child_grid(rows):
@@ -61,11 +83,11 @@ def goals_table():
     rows = ""
     for c in CHILDREN:
         for i, when in enumerate(("1 year", "2 years", "5 years")):
-            first = (f"<td rowspan='3' class='who'>{c}<div class='hline fx' data-k='t' data-tip='{c} initials'></div></td>"
-                     if i == 0 else "")
+            who = (f"<td class='who'>{c}<div class='hline fx' data-k='t' data-tip='{c} initials'></div></td>" if i == 0
+                   else "<td class='who cont'></td>")
             cells = "".join(f"<td class='fx' data-k='m' data-tip='{c} {when} - {col}'></td>"
                             for col in ("Age then", "Where I want to see them", "Focus"))
-            rows += (f"<tr>{first}<td class='when'>{when}<div class='when-date'>(month / year)</div>"
+            rows += (f"<tr class='{'first' if i == 0 else ''}'>{who}<td class='when'>{when}<div class='when-date'>(month / year)</div>"
                      f"<div class='when-fill fx' data-k='t' data-tip='{c} {when} month and year'></div></td>{cells}</tr>")
     return (
         '<table class="grid goals"><thead><tr><th>Child</th><th>When</th><th>Age then</th>'
@@ -84,64 +106,80 @@ def simple_table(headers, n, widths):
 SCALE = ("1 = really struggling &middot; 2 = having a hard time &middot; 3 = doing okay &middot; "
          "4 = doing well &middot; 5 = thriving")
 
-HTML = f"""<!doctype html><html><head><meta charset="utf-8"><style>
-@page {{ size: Letter; margin: 30mm 18mm 18mm 18mm; }}
-* {{ box-sizing: border-box; }}
-body {{ font-family: 'Liberation Sans', Arial, sans-serif; color: #1F1A2E; font-size: 9.6pt; line-height: 1.5; margin: 0; }}
-h1 {{ font-family: 'Liberation Serif', Georgia, serif; text-align: center; font-size: 22pt; margin: 4mm 0 1mm; color: #1A1330; }}
-h1 .accent {{ color: #3D1A78; }}
-.tagline {{ font-family: 'Liberation Serif', Georgia, serif; font-style: italic; color: #0F8C8C; text-align: center; margin: 0 0 5mm; }}
-.idrow {{ display: flex; gap: 3.5mm; margin-bottom: 2mm; }}
-.idbox {{ flex: 1; background: #F3F1F8; border-radius: 2mm; padding: 2.5mm 3mm 3mm; text-align: center; }}
-.idbox .k {{ font-size: 6.6pt; letter-spacing: .14em; color: #4B4567; text-transform: uppercase; }}
-.idbox .v {{ border-bottom: 1px solid #8A80A8; height: 7mm; margin: 1mm 2mm 0; }}
-.privacy {{ font-size: 8.2pt; color: #4B4567; font-style: italic; text-align: center; margin: 1mm 0 4mm; }}
-h2 {{ font-family: 'Liberation Serif', Georgia, serif; color: #3D1A78; font-size: 12.5pt; margin: 6mm 0 2mm; padding-bottom: 1.5mm;
-      border-bottom: 1px solid #E2DDEE; break-after: avoid; }}
-h3 {{ font-size: 9.6pt; margin: 3mm 0 1mm; color: #1A1330; break-after: avoid; }}
-p {{ margin: 0 0 2mm; }}
-.hint {{ font-style: italic; color: #4B4567; font-size: 8.6pt; }}
-ul.checks {{ list-style: none; padding: 0; margin: 1mm 0 2mm; }}
-ul.checks li {{ margin: 0 0 1.4mm; display: flex; align-items: baseline; gap: 2.2mm; break-inside: avoid; }}
-.box {{ display: inline-block; width: 3.2mm; height: 3.2mm; border: 1.2px solid #0F8C8C; border-radius: .6mm; flex: none; transform: translateY(.5mm); }}
-.inline-line {{ display: inline-block; border-bottom: 1px solid #8A80A8; width: 22mm; height: 3.5mm; }}
-.inline-line.wide {{ width: 90mm; }}
-.lines div {{ border-bottom: 1px solid #C9C2DA; height: 7.5mm; }}
-.lines {{ margin-bottom: 3mm; }}
-table.grid {{ width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 8.4pt; table-layout: fixed; }}
-table.grid th {{ background: #3D1A78; color: #fff; text-align: left; font-weight: bold; padding: 1.6mm 2mm; vertical-align: top; }}
-table.grid th .sub {{ font-weight: normal; font-size: 7pt; opacity: .85; }}
-table.grid th .hline {{ border-bottom: 1px solid rgba(255,255,255,.7); height: 4.5mm; margin-top: .5mm; }}
-table.grid td {{ border: 1px solid #D6CFE8; height: 12mm; padding: 1.4mm 2mm; vertical-align: top; }}
-table.grid td.lab {{ background: #F5F1FB; width: 31%; font-weight: bold; }}
-table.grid th.lab {{ width: 31%; }}
-table.grid td.lab .opts {{ font-weight: normal; font-size: 7.4pt; color: #4B4567; margin-top: .6mm; }}
-table.grid tr {{ break-inside: avoid; }}
-table.goals td {{ height: 10mm; }}
-table.goals td.who {{ background: #F5F1FB; font-weight: bold; width: 15%; }}
-table.goals td.who .hline {{ border-bottom: 1px solid #8A80A8; height: 5mm; margin-top: 1mm; }}
-table.goals td.when {{ width: 15%; }}
-.when-date {{ font-size: 7pt; color: #4B4567; }}
-.when-fill {{ border-bottom: 1px solid #C9C2DA; height: 4.5mm; }}
-.legend {{ font-size: 8pt; color: #4B4567; margin: 0 0 1mm; }}
-.strengths {{ display: grid; grid-template-columns: 1fr; gap: 1.5mm; margin: 1mm 0 2mm; }}
-.strengths .sl {{ display: flex; align-items: flex-end; gap: 2mm; height: 7mm; font-size: 8.6pt; color: #4B4567; }}
-.strengths .sl span.fill {{ flex: 1; border-bottom: 1px solid #C9C2DA; height: 6mm; }}
-.section {{ break-inside: auto; }}
-.keep {{ break-inside: avoid; }}
-.sig {{ display: flex; gap: 10mm; margin-top: 12mm; border-top: 1px solid #E2DDEE; padding-top: 12mm; }}
-.sig .col {{ flex: 1; }}
-.sig .col:last-child {{ flex: .8; }}
-.sig .sigfill {{ height: 8mm; margin-top: -9mm; margin-bottom: 1mm; }}
-.sig .siglab {{ border-top: 1.2px solid #1A1330; padding-top: 1.5mm; font-size: 7pt; letter-spacing: .14em; color: #4B4567; }}
-.contact {{ display: flex; gap: 10mm; margin-top: 8mm; border-top: 1px solid #E2DDEE; padding-top: 4mm; font-size: 7.4pt; break-inside: avoid; }}
-.contact .addr {{ flex: 1; }}
-.contact .note {{ flex: 1.3; font-style: italic; color: #6B6585; }}
-.pagebreak {{ break-before: page; }}
-</style></head><body>
+CSS = """
+@page { size: Letter; margin: 30mm 18mm 18mm 18mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Liberation Sans', Arial, sans-serif; color: #1F1A2E; font-size: 9.6pt; line-height: 1.5; margin: 0; }
+h1 { font-family: 'Liberation Serif', Georgia, serif; text-align: center; font-size: 22pt; margin: 4mm 0 1mm; color: #1A1330; }
+h1 .accent { color: #3D1A78; }
+.tagline { font-family: 'Liberation Serif', Georgia, serif; font-style: italic; color: #0F8C8C; text-align: center; margin: 0 0 5mm; }
+.ribbon { text-align: center; margin: -2mm 0 4mm; }
+.ribbon span { display: inline-block; background: #FFF4D6; border: 1px solid #E8B64A; color: #7A4E00; border-radius: 10mm;
+               padding: 1mm 4mm; font-size: 8pt; font-weight: bold; letter-spacing: .04em; }
+.idrow { display: flex; gap: 3.5mm; margin-bottom: 2mm; }
+.idbox { flex: 1; background: #F3F1F8; border-radius: 2mm; padding: 2.5mm 3mm 3mm; text-align: center; }
+.idbox .k { font-size: 6.6pt; letter-spacing: .14em; color: #4B4567; text-transform: uppercase; }
+.idbox .v { border-bottom: 1px solid #8A80A8; height: 7mm; margin: 1mm 2mm 0; }
+.privacy { font-size: 8.2pt; color: #4B4567; font-style: italic; text-align: center; margin: 1mm 0 4mm; }
+h2 { font-family: 'Liberation Serif', Georgia, serif; color: #3D1A78; font-size: 12.5pt; margin: 4.5mm 0 2mm; padding-bottom: 1.5mm;
+     border-bottom: 1px solid #E2DDEE; break-after: avoid; }
+h3 { font-size: 9.6pt; margin: 3mm 0 1mm; color: #1A1330; break-after: avoid; }
+p { margin: 0 0 2mm; }
+.hint { font-style: italic; color: #4B4567; font-size: 8.6pt; }
+ul.checks { list-style: none; padding: 0; margin: 1mm 0 2mm; }
+ul.checks li { margin: 0 0 1.4mm; display: flex; align-items: baseline; gap: 2.2mm; break-inside: avoid; }
+.box { display: inline-block; width: 3.2mm; height: 3.2mm; border: 1.2px solid #0F8C8C; border-radius: .6mm; flex: none;
+       transform: translateY(.5mm); position: relative; }
+.box.on::after { content: ''; position: absolute; left: .9mm; top: .1mm; width: .9mm; height: 1.9mm; border: solid #1F3A93;
+                 border-width: 0 .5mm .5mm 0; transform: rotate(45deg); }
+.inline-line { display: inline-block; border-bottom: 1px solid #8A80A8; width: 22mm; height: 3.5mm; vertical-align: baseline; }
+.inline-line.wide { width: 90mm; }
+.lines div { border-bottom: 1px solid #C9C2DA; height: 6.8mm; }
+.lines { margin-bottom: 3mm; }
+.val { color: #1F3A93; font-family: 'Liberation Serif', Georgia, serif; font-style: italic; font-size: 9.4pt; line-height: 1.3; }
+.lines .val { display: block; border-bottom: 1px solid #C9C2DA; padding: 1.5mm 0 2mm; }
+.inline-line .val, .hline .val, .when-fill .val, .fill .val, .v .val { display: block; white-space: nowrap; overflow: hidden; }
+table.grid { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 8.4pt; table-layout: fixed; }
+table.grid thead { display: table-header-group; }
+table.grid th { background: #3D1A78; color: #fff; text-align: left; font-weight: bold; padding: 1.6mm 2mm; vertical-align: top; }
+table.grid th .sub { font-weight: normal; font-size: 7pt; opacity: .85; }
+table.grid th .hline { border-bottom: 1px solid rgba(255,255,255,.7); height: 4.5mm; margin-top: .5mm; }
+table.grid th .hline .val { color: #fff; }
+table.grid td { border: 1px solid #D6CFE8; height: 9.5mm; padding: 1.2mm 2mm; vertical-align: top; }
+table.grid td.lab { background: #F5F1FB; width: 31%; font-weight: bold; }
+table.grid th.lab { width: 31%; }
+table.grid td.lab .opts { font-weight: normal; font-size: 7.4pt; color: #4B4567; margin-top: .6mm; }
+table.grid tr { break-inside: avoid; }
+table.goals td { height: 8.5mm; }
+table.goals td.who { background: #F5F1FB; font-weight: bold; width: 15%; }
+table.goals td.who.cont { border-top-color: #F5F1FB; }
+table.goals tr.first td { border-top: 1.4px solid #B8AED0; }
+table.goals td.who .hline { border-bottom: 1px solid #8A80A8; height: 5mm; margin-top: 1mm; }
+table.goals td.when { width: 15%; }
+.when-date { font-size: 7pt; color: #4B4567; }
+.when-fill { border-bottom: 1px solid #C9C2DA; height: 4.5mm; }
+.legend { font-size: 8pt; color: #4B4567; margin: 0 0 1mm; }
+.strengths { display: grid; grid-template-columns: 1fr; gap: 1.5mm; margin: 1mm 0 2mm; }
+.strengths .sl { display: flex; align-items: flex-end; gap: 2mm; height: 7mm; font-size: 8.6pt; color: #4B4567; }
+.strengths .sl span.fill { flex: 1; border-bottom: 1px solid #C9C2DA; height: 6mm; min-width: 0; }
+.keep { break-inside: avoid; }
+.lead { break-inside: avoid; }
+.sig { display: flex; gap: 10mm; margin-top: 12mm; border-top: 1px solid #E2DDEE; padding-top: 12mm; }
+.sig .col { flex: 1; }
+.sig .col:last-child { flex: .8; }
+.sig .sigfill { height: 8mm; margin-top: -9mm; margin-bottom: 1mm; }
+.sig .siglab { border-top: 1.2px solid #1A1330; padding-top: 1.5mm; font-size: 7pt; letter-spacing: .14em; color: #4B4567; }
+.contact { display: flex; gap: 10mm; margin-top: 8mm; border-top: 1px solid #E2DDEE; padding-top: 4mm; font-size: 7.4pt; break-inside: avoid; }
+.contact .addr { flex: 1; }
+.contact .note { flex: 1.3; font-style: italic; color: #6B6585; }
+"""
 
+
+def body_html(brand) -> str:
+    return f"""
 <h1><span class="accent">Child-Focused</span> Foundation Statement</h1>
 <p class="tagline">A parent&rsquo;s commitment to their child&rsquo;s well-being</p>
+<!--RIBBON-->
 <div class="idrow">
   <div class="idbox"><div class="k">Parent name</div><div class="v fx" data-k="t" data-tip="Parent name"></div></div>
   <div class="idbox"><div class="k">Children (initials &amp; ages)</div><div class="v fx" data-k="t" data-tip="Children initials and ages"></div></div>
@@ -160,7 +198,7 @@ have to choose between us and that they are free to love each parent without gui
 <p>I hope they develop confidence, resilience, healthy relationships, and a strong sense of security as they grow into
 adulthood.</p>
 <h3>Anything I would add</h3>
-{lines(2)}
+{lines(2, "Anything I would add")}
 
 <h2>My Parenting Priorities</h2>
 <p>The following priorities will guide my parenting decisions:</p>
@@ -174,7 +212,7 @@ adulthood.</p>
 
 <h2>My Child&rsquo;s Strengths</h2>
 <p class="hint">For each child, write their initials and what they are good at or enjoy (for example: kind, creative, curious).</p>
-<div class="strengths"><div class="sl">Child A:<span class="fill fx" data-k="t" data-tip="Child A strengths"></span></div><div class="sl">Child B:<span class="fill fx" data-k="t" data-tip="Child B strengths"></span></div><div class="sl">Child C:<span class="fill fx" data-k="t" data-tip="Child C strengths"></span></div></div>
+<div class="strengths">{''.join(f'<div class="sl">Child {c}:<span class="fill fx" data-k="t" data-tip="Child {c} strengths"></span></div>' for c in "ABC")}</div>
 
 <h2>My Child&rsquo;s Current Needs</h2>
 <p>Based on my observations, my child currently benefits from:</p>
@@ -200,7 +238,7 @@ adulthood.</p>
 <h2>Emotional Wellness, School Counseling and Therapy</h2>
 <h3>What I want for my child&rsquo;s emotional wellness</h3>
 <p class="hint">For example: start therapy now, see the school counselor regularly, or keep things as they are.</p>
-{lines(2)}
+{lines(2, "Emotional wellness wishes")}
 <p class="legend"><b>How they are doing (1&ndash;5):</b> {SCALE}</p>
 {child_grid([
     ("How they are doing (1&ndash;5)", ""),
@@ -239,9 +277,7 @@ adulthood.</p>
 <p>Each child has their own path. These are the goals I hope my co-parent and I can share for each of them.</p>
 <h3>Strengths and growing areas</h3>
 <div class="strengths">
-  <div class="sl">Child A &mdash; strengths:<span class="fill fx" data-k="t" data-tip="Child A strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="Child A growing in"></span></div>
-  <div class="sl">Child B &mdash; strengths:<span class="fill fx" data-k="t" data-tip="Child B strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="Child B growing in"></span></div>
-  <div class="sl">Child C &mdash; strengths:<span class="fill fx" data-k="t" data-tip="Child C strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="Child C growing in"></span></div>
+{''.join(f'  <div class="sl">Child {c} &mdash; strengths:<span class="fill fx" data-k="t" data-tip="Child {c} strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="Child {c} growing in"></span></div>' for c in "ABC")}
 </div>
 <p class="legend"><b>Focus ideas:</b> emotional health &middot; school &middot; friendships &middot; talents &middot; independence &middot; family</p>
 {goals_table()}
@@ -259,7 +295,7 @@ homework, rest and family.</p>
 <h2>Smartphones and Social Media</h2>
 <h3>What I want for phones and screens in both homes</h3>
 <p class="hint">For example: the same phone and screen rules in both homes, with the same parental controls.</p>
-{lines(2)}
+{lines(2, "Phones and screens wishes")}
 {child_grid([
     ("Phone now", "None &middot; uses a parent&rsquo;s phone to call the other parent &middot; own smartphone (controls set?)"),
     ("Own smartphone", "At what age, or keeps the phone they have"),
@@ -274,7 +310,7 @@ homework, rest and family.</p>
     "Inappropriate content and messages from strangers.",
     "A child being used to pass messages between homes.",
     "Location sharing being used to keep track of the other parent&rsquo;s home instead of for the child&rsquo;s safety.",
-])}
+], other_tip="Other concern")}
 
 <h2>My Child&rsquo;s Future</h2>
 <p>When my child looks back on this period of their life, I hope they remember that both of their parents loved them
@@ -282,35 +318,64 @@ deeply and worked to put their needs first. I want them to feel secure, valued, 
 life chose cooperation over conflict whenever possible.</p>
 <div class="sig"><div class="col"><div class="sigfill fx" data-k="t" data-tip="Parent signature"></div><div class="siglab">PARENT SIGNATURE</div></div><div class="col"><div class="sigfill fx" data-k="t" data-tip="Signature date"></div><div class="siglab">DATE</div></div></div>
 <div class="contact">
-  <div class="addr">SA CoParents<br>16607 Blanco #703, San Antonio, TX 78232<br>mattsossi@bsossi.com &middot; 210-224-1667<br>sacoparentsapp.online</div>
+  <div class="addr">{brand['org']}<br>16607 Blanco #703, San Antonio, TX 78232<br>mattsossi@bsossi.com &middot; 210-224-1667<br>{brand['web']}</div>
   <div class="note">This Foundation Statement is a personal, child-focused commitment. It is not a legal agreement.
   Consult a family-law attorney before signing any custody or parenting-plan document.</div>
 </div>
-</body></html>"""
+"""
 
-HEADER = f"""<div style="width:100%;margin:0 18mm;font-family:'Liberation Serif',Georgia,serif;display:flex;align-items:center;
-border-bottom:1px solid #E2DDEE;padding-bottom:2.5mm;-webkit-print-color-adjust:exact;">
-<img src="data:image/png;base64,{LOGO}" style="width:9mm;height:9mm;border-radius:1.5mm;margin-right:3mm">
-<div style="flex:1"><div style="font-size:12pt;color:#3D1A78">SA <b>CoParents</b></div>
-<div style="font-family:Arial,sans-serif;font-size:6pt;letter-spacing:.16em;color:#4B4567">FOUNDATION STATEMENT &middot; EDITION 2</div></div>
+
+def page_html(brand, sample: bool) -> str:
+    body = body_html(brand)
+    if sample:
+        body = body.replace("<!--RIBBON-->", '<p class="ribbon"><span>SAMPLE &middot; a made-up family, shown with initials</span></p>')
+    head, rest = body.split("<h2>", 1)
+    out = []
+    for c in ("<h2>" + rest).split("<h2>")[1:]:
+        c = "<h2>" + c
+        if "<table" in c:  # long section: keep its heading with the intro, let the table flow
+            i = c.index("<table")
+            out.append(f'<div class="lead">{c[:i]}</div>{c[i:]}')
+        else:
+            out.append(f'<div class="keep">{c}</div>')
+    return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{head}{"".join(out)}</body></html>'
+
+
+def header(brand) -> str:
+    logo = (f'<img src="data:image/png;base64,{LOGO}" style="width:9mm;height:9mm;border-radius:1.5mm;margin-right:3mm">'
+            if brand["logo"] else "")
+    return f"""<div style="width:100%;margin:0 18mm;font-family:'Liberation Serif',Georgia,serif;display:flex;align-items:center;
+border-bottom:1px solid #E2DDEE;padding-bottom:2.5mm;-webkit-print-color-adjust:exact;">{logo}
+<div style="flex:1"><div style="font-size:12pt;color:#3D1A78">{brand['wordmark']}</div>
+<div style="font-family:Arial,sans-serif;font-size:6pt;letter-spacing:.16em;color:#4B4567">{brand['kicker']}</div></div>
 <div style="font-family:Arial,sans-serif;font-size:6.5pt;letter-spacing:.18em;color:#3D1A78">PAGE <span class="pageNumber"></span></div></div>"""
 
-FOOTER = """<div style="width:100%;text-align:center;font-family:Arial,sans-serif;font-style:italic;font-size:6.5pt;color:#8A80A8;">
-&copy; 2026 SA CoParents &middot; sacoparentsapp.online &middot; All rights reserved.</div>"""
+
+def footer(brand) -> str:
+    return f"""<div style="width:100%;text-align:center;font-family:Arial,sans-serif;font-style:italic;font-size:6.5pt;color:#8A80A8;">
+&copy; 2026 {brand['org']} &middot; {brand['web']} &middot; All rights reserved.</div>"""
 
 
-PROBE_JS = """(probe) => [...document.querySelectorAll('.fx')].map((el, i) => {
-  const sec = el.closest('.keep')?.querySelector('h2')?.textContent.trim() || 'About me';
+PREP_JS = """([mode, values, uncheck]) => [...document.querySelectorAll('.fx')].map((el, i) => {
+  const sec = el.closest('.keep, .lead')?.querySelector('h2')?.textContent.trim()
+    || el.closest('table')?.closest('body') && [...document.querySelectorAll('h2')].filter(h => h.compareDocumentPosition(el) & 4).pop()?.textContent.trim()
+    || 'About me';
   let tip = el.dataset.tip || '';
   if (el.dataset.k === 'c') tip = el.parentElement.textContent.trim();
-  if (!tip && el.dataset.k === 'm') {
-    let p = el.previousElementSibling;
-    while (p && !/^H[23]$/.test(p.tagName)) p = p.previousElementSibling;
-    tip = p ? p.textContent.trim() : 'Notes';
-  }
-  if (probe) {
+  if (mode === 'probe') {
     el.style.setProperty('background-color', `rgb(${8 + (i % 30) * 8}, ${8 + Math.floor(i / 30) * 8}, 3)`, 'important');
     el.style.setProperty('border-radius', '0', 'important');
+  }
+  if (mode === 'sample') {
+    if (el.dataset.k === 'c') {
+      const label = el.parentElement.textContent.trim();
+      if (!uncheck.some((u) => label.startsWith(u))) el.classList.add('on');
+    } else if (values[el.dataset.tip]) {
+      const span = document.createElement('span');
+      span.className = 'val';
+      span.textContent = values[el.dataset.tip];
+      if (el.classList.contains('lines')) el.replaceChildren(span); else el.replaceChildren(span);
+    }
   }
   return { k: el.dataset.k, tip: (sec === tip ? sec : `${sec} - ${tip}`).slice(0, 120) };
 })"""
@@ -321,29 +386,22 @@ INK = HexColor("#1A1330")
 ACCENT = HexColor("#3D1A78")
 
 
-def wrapped_html() -> str:
-    head, rest = HTML.split("<h2>", 1)
-    body, tail = ("<h2>" + rest).rsplit("</body>", 1)
-    chunks = ["<h2>" + c for c in body.split("<h2>") if c]
-    return head + "".join(f'<div class="keep">{c}</div>' for c in chunks) + "</body>" + tail
-
-
-async def render(path: str, probe: bool):
+async def render(path: str, brand, mode: str, values=None, uncheck=()):
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get("PLAYWRIGHT_CHROME_EXECUTABLE_PATH") or None)
         page = await browser.new_page()
-        await page.set_content(wrapped_html(), wait_until="load")
+        await page.set_content(page_html(brand, mode == "sample"), wait_until="load")
         await page.emulate_media(media="print")
-        meta = await page.evaluate(PROBE_JS, probe)
+        meta = await page.evaluate(PREP_JS, [mode, values or {}, list(uncheck)])
         await page.pdf(path=path, format="Letter", print_background=True, display_header_footer=True,
-                       header_template=HEADER, footer_template=FOOTER,
+                       header_template=header(brand), footer_template=footer(brand),
                        margin={"top": "30mm", "bottom": "18mm", "left": "18mm", "right": "18mm"})
         await browser.close()
     return meta
 
 
 def locate(probe_pdf: str, count: int):
-    """Map each blank index to (page, x0, top, x1, bottom) by its unique probe colour."""
+    """Map each blank index to (page, x0, top, x1, bottom) by its unique probe colour (largest piece wins)."""
     found = {}
     with pdfplumber.open(probe_pdf) as pdf:
         for pno, page in enumerate(pdf.pages):
@@ -351,9 +409,7 @@ def locate(probe_pdf: str, count: int):
                 col = r.get("non_stroking_color")
                 if not col or len(col) != 3 or abs(col[2] * 255 - 3) > 1.5:
                     continue
-                ri = round((col[0] * 255 - 8) / 8)
-                gi = round((col[1] * 255 - 8) / 8)
-                idx = gi * 30 + ri
+                idx = round((col[1] * 255 - 8) / 8) * 30 + round((col[0] * 255 - 8) / 8)
                 if 0 <= idx < count and r["width"] > 2 and r["height"] > 2:
                     box = (pno, r["x0"], r["top"], r["x1"], r["bottom"])
                     prev = found.get(idx)
@@ -375,10 +431,9 @@ def overlay(path: str, meta, boxes, pages: int) -> int:
             w, h, y = x1 - x0, bottom - top, H - bottom
             name = f"f{idx:03d}_" + "".join(ch if ch.isalnum() else "_" for ch in m["tip"])[:40]
             if m["k"] == "c":
-                size = min(w, h) + 1
-                c.acroForm.checkbox(name=name, tooltip=m["tip"], x=x0 - 0.5, y=y - 0.5, size=size, borderColor=ACCENT,
-                                    fillColor=None, textColor=ACCENT, borderStyle="solid", borderWidth=1,
-                                    forceBorder=True, checked=False)
+                c.acroForm.checkbox(name=name, tooltip=m["tip"], x=x0 - 0.5, y=y - 0.5, size=min(w, h) + 1,
+                                    borderColor=ACCENT, fillColor=None, textColor=ACCENT, borderStyle="solid",
+                                    borderWidth=1, forceBorder=True, checked=False)
             else:
                 multi = m["k"] == "m"
                 c.acroForm.textfield(name=name, tooltip=m["tip"], x=x0 + 0.6, y=y + 0.6, width=w - 1.2,
@@ -391,26 +446,40 @@ def overlay(path: str, meta, boxes, pages: int) -> int:
     return made
 
 
-async def main() -> None:
-    meta = await render(OUT, probe=False)
-    print("Wrote", OUT)
+async def build(key: str, sample: bool) -> None:
+    brand = BRANDS[key]
+    out = f"{DOWNLOADS}/{brand['prefix']}.pdf"
+    out_fill = f"{DOWNLOADS}/{brand['prefix']}-fillable.pdf"
+    meta = await render(out, brand, "print")
     with tempfile.TemporaryDirectory() as tmp:
         probe_pdf, fields_pdf = f"{tmp}/probe.pdf", f"{tmp}/fields.pdf"
-        await render(probe_pdf, probe=True)
+        await render(probe_pdf, brand, "probe")
         boxes = locate(probe_pdf, len(meta))
         missing = [m["tip"] for i, m in enumerate(meta) if i not in boxes]
         if missing:
             raise SystemExit(f"Could not place {len(missing)} blanks, e.g. {missing[:5]}")
-        base = PdfReader(OUT)
+        base = PdfReader(out)
         made = overlay(fields_pdf, meta, boxes, len(base.pages))
         writer = PdfWriter(clone_from=fields_pdf)
         for i, page in enumerate(writer.pages):
             page.merge_page(base.pages[i], over=False)
-        writer.add_metadata({"/Title": "SA CoParents - Child-Focused Foundation Statement (Fillable)",
-                             "/Author": "SA CoParents"})
-        with open(OUT_FILL, "wb") as fh:
+        writer.add_metadata({"/Title": f"{brand['org']} - Child-Focused Foundation Statement (Fillable)",
+                             "/Author": brand["org"]})
+        with open(out_fill, "wb") as fh:
             writer.write(fh)
-    print("Wrote", OUT_FILL, "fields", made, "pages", len(base.pages))
+    print(f"{key}: print {len(base.pages)} pages; fill-in {made} fields")
+    if sample:
+        for suffix, values, uncheck in (("sample", SAMPLE_VALUES, PARENT1_UNCHECK),
+                                        ("sample-parent2", PARENT2_VALUES, PARENT2_UNCHECK)):
+            out_sample = f"{DOWNLOADS}/{brand['prefix']}-{suffix}.pdf"
+            await render(out_sample, brand, "sample", values, uncheck)
+            print(f"{key}: {suffix} {len(PdfReader(out_sample).pages)} pages")
+
+
+async def main() -> None:
+    only = sys.argv[1:] or ["sacoparents", "align"]
+    for key in only:
+        await build(key, sample=key == "sacoparents")
 
 
 if __name__ == "__main__":

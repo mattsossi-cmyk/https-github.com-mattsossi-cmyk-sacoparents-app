@@ -11,6 +11,8 @@
 
 
 ## P1
+- Helpers beside each Court-Ordered 'Areas of Difference' row and each Parallel Parenting builder step (user approved; not built yet).
+- Swap Align text logo for real logo when user attaches it.
 - Align outbound import (`push_to_align`): OFF until the exact import URL + key are provided (secure secret card).
 - Align to confirm the `cr_*` field meanings, header name and how to remove data after a "no"
   (draft reply: `align_reply_2026-10-21.md`).

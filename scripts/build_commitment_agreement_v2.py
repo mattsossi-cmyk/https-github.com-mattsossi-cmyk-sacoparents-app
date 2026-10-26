@@ -30,6 +30,12 @@ FIELD_BG = HexColor("#FBFAFD")
 WHITE = HexColor("#FFFFFF")
 
 DOWNLOADS = "/app/frontend/public/downloads"
+BRANDS = {
+    "sacoparents": {"org": "SA CoParents", "web": "sacoparentsapp.online", "tagline": "", "prefix": "coparent-commitment-agreement-v2"},
+    "align": {"org": "SA CoParents Align", "web": "sacoparentsalign.com", "tagline": "Compare \u2022 Understand \u2022 Align",
+              "prefix": "sacoparentsalign-commitment-agreement-v2"},
+}
+BRAND = BRANDS["sacoparents"]
 TITLE = "SA CoParents  Co-Parenting Commitment Agreement"
 EDITION = "Edition 2 - October 2026 - includes Child Wellness & Growth Provisions (sections 15-21)"
 F = object()  # marker type for inline blanks
@@ -59,7 +65,7 @@ class Doc:
         self.fillable = fillable
         self.c = canvas.Canvas(path, pagesize=A4)
         self.c.setTitle(TITLE + (" (Fillable)" if fillable else ""))
-        self.c.setAuthor("SA CoParents")
+        self.c.setAuthor(BRAND["org"])
         self.c.setSubject("Child-focused co-parenting agreement template, edition 2")
         self.page = 1
         self.y = PAGE_H - MARGIN_TOP
@@ -86,7 +92,7 @@ class Doc:
             "agreement. Consult a qualified family-law attorney where required.",
         )
         self.c.setFont("Helvetica-Oblique", 6.5)
-        self.c.drawCentredString(PAGE_W / 2, 8 * mm, "\u00a9 2026 SA CoParents \u00b7 sacoparentsapp.online \u00b7 All rights reserved.")
+        self.c.drawCentredString(PAGE_W / 2, 8 * mm, f"\u00a9 2026 {BRAND['org']} \u00b7 {BRAND['web']} \u00b7 All rights reserved.")
 
     def new_page(self) -> None:
         self._footer()
@@ -367,8 +373,15 @@ def content(d: Doc) -> None:
     d.ln(16)
     d.c.setFont("Helvetica-Bold", 26)
     d.c.setFillColor(ACCENT)
-    d.c.drawString(MARGIN_L, d.y, "SA CoParents")
+    d.c.drawString(MARGIN_L, d.y, BRAND["org"])
     d.ln(11)
+    if BRAND["tagline"]:
+        d.c.setFont("Helvetica", 10)
+        d.c.setFillColor(INK_DIM)
+        d.c.drawString(MARGIN_L, d.y + 4 * mm, BRAND["tagline"].upper())
+        d.ln(4)
+        d.c.setFont("Helvetica-Bold", 22)
+        d.c.setFillColor(ACCENT)
     d.c.setFont("Helvetica-Bold", 22)
     d.c.drawString(MARGIN_L, d.y, "Co-Parenting Commitment Agreement")
     d.ln(8)
@@ -715,9 +728,11 @@ def content(d: Doc) -> None:
         d.area("", 5, tip=title)
 
 
-def build(fillable: bool) -> str:
-    name = "coparent-commitment-agreement-v2-fillable.pdf" if fillable else "coparent-commitment-agreement-v2.pdf"
-    path = f"{DOWNLOADS}/{name}"
+def build(fillable: bool, brand: str = "sacoparents") -> str:
+    global BRAND, TITLE
+    BRAND = BRANDS[brand]
+    TITLE = f"{BRAND['org']}  Co-Parenting Commitment Agreement"
+    path = f"{DOWNLOADS}/{BRAND['prefix']}{'-fillable' if fillable else ''}.pdf"
     d = Doc(path, fillable)
     content(d)
     d.save()
@@ -725,5 +740,6 @@ def build(fillable: bool) -> str:
 
 
 if __name__ == "__main__":
-    print(build(False))
-    print(build(True))
+    for b in BRANDS:
+        print(build(False, b))
+        print(build(True, b))
