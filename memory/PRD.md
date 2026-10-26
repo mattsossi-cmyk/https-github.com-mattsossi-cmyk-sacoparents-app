@@ -118,5 +118,11 @@ key · custom JWT auth (`auth.py`).
 - `lib/privateMarks.js` clearPrivateMarks(): Quick Exit clears sacp_self_journey_done, old library key, sacp_cbx_favourites.
 - Align direct sending still OFF: user has not supplied the receive address (ALIGN.endpoint null in Assessment.jsx).
 
+## Edition 2 Foundation Statement + Commitment Agreement (2026-10-26)
+- New blank PDFs (old ones kept): `/downloads/sacoparents-foundation-statement-v2.pdf` (7 pp, Letter, scripts/build_foundation_statement_v2.py via Chromium), `/downloads/coparent-commitment-agreement-v2.pdf` (print) and `-v2-fillable.pdf` (365 fields: 266 text, 99 checkbox), both from scripts/build_commitment_agreement_v2.py (one content source).
+- Agreement: new Child Wellness & Growth Provisions as sections 15-21, signatures now 22; initials not names. Foundation: Emotional wellness after Areas of Concern; Paths to growth, Activities, Smartphones before My Child's Future.
+- /samples: new 'edition2' category at top + `components/FillInHelper.jsx` tap-a-question helper (no AI, data in data/fillInHelpData.js).
+- User will copy these PDFs into the separate SACOparentsAlign project themselves.
+
 ## Test accounts
 See `test_credentials.md`.

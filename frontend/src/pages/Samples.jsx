@@ -32,8 +32,35 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { FillInHelper } from "../components/FillInHelper";
 
 const CATEGORIES = [
+  {
+    id: "edition2",
+    label: "New: Foundation Statement + Commitment Agreement (Edition 2)",
+    icon: Sparkles,
+    tone: "purple",
+    helper: true,
+    blurb:
+      "Blank versions with the new Child Wellness & Growth sections: emotional wellness, counseling and therapy, paths to growth, activities, and phones. Use your children's initials, not names.",
+    samples: [
+      {
+        file: "sacoparents-foundation-statement-v2.pdf",
+        title: "Foundation Statement — Edition 2 (Blank)",
+        blurb: "Each parent fills in their own. Adds emotional wellness, paths to growth, activities and phones.",
+      },
+      {
+        file: "coparent-commitment-agreement-v2-fillable.pdf",
+        title: "Commitment Agreement — Edition 2 (Fill-in)",
+        blurb: "Type on your phone or computer. New sections 15–21; signatures are section 22.",
+      },
+      {
+        file: "coparent-commitment-agreement-v2.pdf",
+        title: "Commitment Agreement — Edition 2 (Print)",
+        blurb: "Same wording as the fill-in version, with lines to write on by hand.",
+      },
+    ],
+  },
   {
     id: "joint",
     label: "Co-Parenting Agreements",
@@ -343,15 +370,18 @@ function CategoryBlock({ category }) {
           )}
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {category.samples.map((s) => (
-          <SampleCard
-            key={s.file}
-            sample={s}
-            tone={category.tone}
-            DefaultIcon={category.icon}
-          />
-        ))}
+      <div className={category.helper ? "grid grid-cols-1 lg:grid-cols-2 gap-3 items-start" : ""}>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${category.helper ? "" : "lg:grid-cols-3"} gap-3`}>
+          {category.samples.map((s) => (
+            <SampleCard
+              key={s.file}
+              sample={s}
+              tone={category.tone}
+              DefaultIcon={category.icon}
+            />
+          ))}
+        </div>
+        {category.helper && <FillInHelper />}
       </div>
     </section>
   );

@@ -9753,3 +9753,5 @@ dashboard for sharing SELECTED completed reports with any professional.
 
 ## 2026-10-26 — Mediation print summary, all-done celebration, favourite templates (iteration 174 passed)
 - Print my summary for mediation (answers optional), celebration with Foundation Statement next step, starred templates on this phone; Quick Exit clears stars.
+
+## 2026-10-26 — Edition 2 blank Foundation Statement + Commitment Agreement (print + fill-in) and Samples fill-in helper
