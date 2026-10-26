@@ -11,6 +11,8 @@
 
 
 ## P1
+- PRIVATE family file (Christopher/Anthony) merged at frontend/public/tmp-share/<token>/ (gitignored, preview only). Delete when user confirms download: rm -rf /app/frontend/public/tmp-share. Script: scripts/build_foundation_merge_custom.py IN.docx OUT child label parent.
+- Pending: test helpers (court-help-*, pp-help-*), build filled-in sample Commitment Agreement (sections 15-21 + section 4 + Reconciled Summary from merged sample), then publish.
 - Helpers beside each Court-Ordered 'Areas of Difference' row and each Parallel Parenting builder step (user approved; not built yet).
 - Swap Align text logo for real logo when user attaches it.
 - Align outbound import (`push_to_align`): OFF until the exact import URL + key are provided (secure secret card).

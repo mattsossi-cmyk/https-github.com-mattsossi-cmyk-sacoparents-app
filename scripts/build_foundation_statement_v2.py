@@ -66,22 +66,23 @@ def lines(n, tip):
     return f'<div class="lines fx" data-k="m" data-tip="{tip}">' + "<div></div>" * n + "</div>"
 
 
-def child_grid(rows):
+def child_grid(rows, children=None):
+    children = children or CHILDREN
     head = "".join(
         f"<th>{c}<br><span class='sub'>initials, age</span><div class='hline fx' data-k='t' data-tip='{c} initials and age'></div></th>"
-        for c in CHILDREN
+        for c in children
     )
     body = "".join(
         f"<tr><td class='lab'>{label}{f'<div class=opts>{opts}</div>' if opts else ''}</td>"
-        + "".join(f"<td class='fx' data-k='m' data-tip='{label} - {c}'></td>" for c in CHILDREN) + "</tr>"
+        + "".join(f"<td class='fx' data-k='m' data-tip='{label} - {c}'></td>" for c in children) + "</tr>"
         for label, opts in rows
     )
     return f'<table class="grid"><thead><tr><th class="lab"></th>{head}</tr></thead><tbody>{body}</tbody></table>'
 
 
-def goals_table():
+def goals_table(children=None):
     rows = ""
-    for c in CHILDREN:
+    for c in children or CHILDREN:
         for i, when in enumerate(("1 year", "2 years", "5 years")):
             who = (f"<td class='who'>{c}<div class='hline fx' data-k='t' data-tip='{c} initials'></div></td>" if i == 0
                    else "<td class='who cont'></td>")
@@ -175,7 +176,8 @@ table.goals td.when { width: 15%; }
 """
 
 
-def body_html(brand) -> str:
+def body_html(brand, children=None) -> str:
+    children = children or CHILDREN
     return f"""
 <h1><span class="accent">Child-Focused</span> Foundation Statement</h1>
 <p class="tagline">A parent&rsquo;s commitment to their child&rsquo;s well-being</p>
@@ -212,7 +214,7 @@ adulthood.</p>
 
 <h2>My Child&rsquo;s Strengths</h2>
 <p class="hint">For each child, write their initials and what they are good at or enjoy (for example: kind, creative, curious).</p>
-<div class="strengths">{''.join(f'<div class="sl">Child {c}:<span class="fill fx" data-k="t" data-tip="Child {c} strengths"></span></div>' for c in "ABC")}</div>
+<div class="strengths">{''.join(f'<div class="sl">{c}:<span class="fill fx" data-k="t" data-tip="{c} strengths"></span></div>' for c in children)}</div>
 
 <h2>My Child&rsquo;s Current Needs</h2>
 <p>Based on my observations, my child currently benefits from:</p>
@@ -240,7 +242,7 @@ adulthood.</p>
 <p class="hint">For example: start therapy now, see the school counselor regularly, or keep things as they are.</p>
 {lines(2, "Emotional wellness wishes")}
 <p class="legend"><b>How they are doing (1&ndash;5):</b> {SCALE}</p>
-{child_grid([
+{child_grid(children=children, rows=[
     ("How they are doing (1&ndash;5)", ""),
     ("What I have noticed", "Things you have seen, for example worry before exchanges or trouble sleeping"),
     ("What helps them feel secure", "For example the same routine in both homes, or a comfort item"),
@@ -277,10 +279,10 @@ adulthood.</p>
 <p>Each child has their own path. These are the goals I hope my co-parent and I can share for each of them.</p>
 <h3>Strengths and growing areas</h3>
 <div class="strengths">
-{''.join(f'  <div class="sl">Child {c} &mdash; strengths:<span class="fill fx" data-k="t" data-tip="Child {c} strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="Child {c} growing in"></span></div>' for c in "ABC")}
+{''.join(f'  <div class="sl">{c} &mdash; strengths:<span class="fill fx" data-k="t" data-tip="{c} strengths"></span>growing in:<span class="fill fx" data-k="t" data-tip="{c} growing in"></span></div>' for c in children)}
 </div>
 <p class="legend"><b>Focus ideas:</b> emotional health &middot; school &middot; friendships &middot; talents &middot; independence &middot; family</p>
-{goals_table()}
+{goals_table(children)}
 
 <h2>Activities</h2>
 <p>I want each child in no more than <span class="inline-line fx" data-k="t" data-tip="Most activities at a time"></span> activities at a time, so there is still time for
@@ -296,7 +298,7 @@ homework, rest and family.</p>
 <h3>What I want for phones and screens in both homes</h3>
 <p class="hint">For example: the same phone and screen rules in both homes, with the same parental controls.</p>
 {lines(2, "Phones and screens wishes")}
-{child_grid([
+{child_grid(children=children, rows=[
     ("Phone now", "None &middot; uses a parent&rsquo;s phone to call the other parent &middot; own smartphone (controls set?)"),
     ("Own smartphone", "At what age, or keeps the phone they have"),
     ("Social media", "Not before what age, and with which rules"),

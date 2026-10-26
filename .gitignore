@@ -162,3 +162,5 @@ frontend/node_modules/.cache/default-development/22.pack_
 .env
 .env.*
 *.env
+
+/frontend/public/tmp-share/
