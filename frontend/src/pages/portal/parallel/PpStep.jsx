@@ -1,6 +1,8 @@
 import React from "react";
 
 import { AiNoticeNeeded, AiPrivacyBanner } from "../../../components/aiNotice/AiGuard";
+import { HelperToggle } from "../../../components/HelperToggle";
+import { PP_STEP_TOPICS } from "../../../data/fillInHelpData";
 
 function OptionCard({ q, o, selected, onPick }) {
   return (
@@ -77,6 +79,7 @@ export function PpStep({ step, index, total, plan, prevStep, tipBusy, tipError, 
             <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-[#8251b8]">Step {index + 1} of {total}</p>
             <h2 data-testid="pp-step-title" className="text-2xl sm:text-3xl font-extrabold text-[#2d1548]">{step.title}</h2>
             <p className="text-sm text-slate-600 mt-1">{step.intro}</p>
+            <HelperToggle topicId={PP_STEP_TOPICS[step.key]} testid={`pp-help-${step.key}`} label="How do I answer this step?" />
           </div>
         </div>
         <div className="space-y-6">

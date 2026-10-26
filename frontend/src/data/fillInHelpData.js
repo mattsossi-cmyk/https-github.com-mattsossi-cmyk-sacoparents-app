@@ -1,4 +1,157 @@
 // Ready-made answers for the fill-in helper on the Samples page. No AI; nothing is sent or saved.
+const AGREEMENT_STEP_TOPICS = [
+  {
+    id: 'communication',
+    label: 'Communication',
+    questions: [
+      {
+        q: 'How do we agree on how we communicate?',
+        a: 'Pick one main way to message (an app, email or text), a normal reply time for everyday things, and what counts as urgent. Write down anything you both want to avoid, like late-night messages or long arguments.',
+      },
+      {
+        q: 'What makes a message less likely to start a fight?',
+        a: 'Keep it Brief, Informative, Friendly and Firm: one topic, the facts, one clear question and a date for an answer. The Communication Builder can help you write one.',
+      },
+      {
+        q: 'What if talking directly is not safe?',
+        a: 'You do not have to talk directly. Choose written-only messages, a co-parenting app, or a professional in the middle. A safety plan or court order always comes first.',
+      },
+    ],
+  },
+  {
+    id: 'transitions',
+    label: 'Exchanges',
+    questions: [
+      {
+        q: 'What should we agree on for exchanges?',
+        a: 'Where and when they happen, who drives, who else may pick up the children, and what happens if someone is running late.',
+      },
+      {
+        q: 'How do we make exchanges calmer for the children?',
+        a: 'Have belongings ready, keep the handover short and friendly, and leave adult topics for another time. A comfort item that travels with a child can help.',
+      },
+      {
+        q: 'What if exchanges are tense or unsafe?',
+        a: 'Choose a neutral place like school or a public spot, use a trusted third person, or ask about supervised exchanges.',
+      },
+    ],
+  },
+  {
+    id: 'decisions',
+    label: 'Decisions',
+    questions: [
+      {
+        q: 'Which decisions do we make together?',
+        a: 'Usually the big ones: school, medical treatment, therapy, religion, and activities that touch both homes. Everyday choices usually belong to the parent whose time it is.',
+      },
+      {
+        q: 'What if we cannot agree on a big decision?',
+        a: 'Write down each view and what your child needs, get information from the school or doctor, try a temporary plan, and use mediation if you are still stuck.',
+      },
+      {
+        q: 'Does a court order change this?',
+        a: 'Yes. If a court order says who decides something, the court order controls.',
+      },
+    ],
+  },
+  {
+    id: 'information',
+    label: 'Sharing information',
+    questions: [
+      {
+        q: 'What information should we share?',
+        a: 'School notices and report cards, medical appointments and medication changes, counselor updates, activity schedules, and any travel that affects the children.',
+      },
+      {
+        q: 'How quickly should we share it?',
+        a: 'Agree on a time that works for both of you, for example the same day for health news and within two days for school news.',
+      },
+      {
+        q: 'Can we each contact the school and doctors?',
+        a: 'Usually yes. Sign any releases needed so both parents get the same information, unless a court order says otherwise.',
+      },
+    ],
+  },
+  {
+    id: 'routines',
+    label: 'Routines',
+    questions: [
+      {
+        q: 'Do our homes have to be the same?',
+        a: 'No. Aim to match the things that matter most to the children, such as bedtime, homework, medication and screens.',
+      },
+      {
+        q: 'How do we choose what matters most?',
+        a: 'Pick the two or three areas where differences upset the children most, and agree on those first.',
+      },
+      {
+        q: 'What if our rules are different?',
+        a: 'Tell the children calmly that different homes can have some different rules, and avoid criticizing the other home.',
+      },
+    ],
+  },
+  {
+    id: 'differences',
+    label: 'Working through differences',
+    questions: [
+      {
+        q: 'How do we handle a disagreement?',
+        a: 'Name the issue, share what you know, say what your child needs, offer a few options, then pick one or a temporary plan and write it down.',
+      },
+      {
+        q: 'What does "Mark as agreed" do?',
+        a: 'Either parent can mark an area as agreed, and it shows as agreed for both of you. Each parent can only undo their own mark. Add a short note that says exactly what you agreed.',
+      },
+      {
+        q: 'What if we still cannot agree?',
+        a: 'Leave it open. It is fine not to agree on everything at once; open areas can go to a mediator.',
+      },
+    ],
+  },
+  {
+    id: 'school',
+    label: 'School',
+    questions: [
+      {
+        q: 'What should we agree on about school?',
+        a: 'Sharing notices and report cards, going to conferences and IEP, 504 or ARD meetings, homework support and tutoring.',
+      },
+      {
+        q: 'What if one of us wants tutoring or testing?',
+        a: 'Write it as a proposal: what, how often, who drives and how the cost is split. Agree in writing before it starts.',
+      },
+    ],
+  },
+  {
+    id: 'medical',
+    label: 'Health care',
+    questions: [
+      {
+        q: 'What should we agree on about health care?',
+        a: 'Appointments, medication changes, insurance, emergencies and follow-up instructions, and how quickly you tell each other.',
+      },
+      {
+        q: 'How do we handle medication between homes?',
+        a: 'Use the same doses in both homes, send medication with the child, and tell each other about any change the same day.',
+      },
+    ],
+  },
+  {
+    id: 'safety',
+    label: 'Safety',
+    questions: [
+      {
+        q: 'What if there is a safety concern?',
+        a: 'A safety plan or court order always comes first. You never have to share confidential safety information with the other parent. If you are in danger call 911, or the National Domestic Violence Hotline at 1-800-799-7233.',
+      },
+      {
+        q: 'Do we have to agree on supervision?',
+        a: 'Agree on who may care for the children, and any rules about driving, water or being home alone. If you cannot agree, ask a professional.',
+      },
+    ],
+  },
+];
+
 export const FILL_IN_TOPICS = [
   {
     id: 'app',
@@ -150,4 +303,29 @@ export const FILL_IN_TOPICS = [
       },
     ],
   },
+  ...AGREEMENT_STEP_TOPICS,
 ];
+
+// Court-Ordered "Areas of Difference" rows: area names come from the assessments, so match on keywords.
+const AREA_TOPICS = [
+  [/communicat/i, 'communication'],
+  [/pick-up|drop-off|transition|exchange/i, 'transitions'],
+  [/educat|school|learning/i, 'school'],
+  [/medical|health/i, 'medical'],
+  [/routine|consistency|household/i, 'routines'],
+  [/emotional|behavio|mental|therapy/i, 'emotional'],
+  [/safety|supervision/i, 'safety'],
+  [/social|community/i, 'activities'],
+  [/long-term|success|focus on my child/i, 'growth'],
+];
+export const topicForArea = (area = '') => (AREA_TOPICS.find(([re]) => re.test(area)) || [null, 'differences'])[1];
+
+// Parallel Parenting Option Builder step key -> helper topic.
+export const PP_STEP_TOPICS = {
+  communication: 'communication',
+  parenting_time: 'transitions',
+  decisions: 'decisions',
+  information: 'information',
+  households: 'routines',
+  changes: 'differences',
+};

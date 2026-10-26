@@ -1,6 +1,8 @@
 import React from "react";
 
 import { NotAvailableNote } from "../../../components/NotAvailableNote";
+import { HelperToggle } from "../../../components/HelperToggle";
+import { topicForArea } from "../../../data/fillInHelpData";
 import { AgreeControls, AgreedList, AgreeProgress } from "./CourtAgreement";
 
 const COPY = {
@@ -152,7 +154,17 @@ function Ready({ pillar, compare, step4 }) {
       <AgreeProgress progress={data.progress} notice={data.intent_notice} />
       <AddAllToStep4 rows={rows} step4={step4} />
       <TalkingPoints compare={compare} />
-      <ScoreRows rows={rows} aligned={false} points={points} extra={(r, i) => <AgreeControls row={r} i={i} compare={compare} step4={step4} />} />
+      <ScoreRows
+        rows={rows}
+        aligned={false}
+        points={points}
+        extra={(r, i) => (
+          <>
+            <AgreeControls row={r} i={i} compare={compare} step4={step4} />
+            <HelperToggle topicId={topicForArea(r.area)} testid={`court-help-${i}`} />
+          </>
+        )}
+      />
     </>
   );
 }

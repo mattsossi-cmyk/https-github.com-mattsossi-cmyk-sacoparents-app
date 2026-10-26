@@ -3,10 +3,13 @@ import { MessageCircle, RotateCcw } from "lucide-react";
 import { FILL_IN_TOPICS } from "../data/fillInHelpData";
 
 const GREETING = "Hi! Tap a topic, then a question, and I'll explain how to fill in that part. Please use your children's initials, not their names.";
+const STEP_IDS = new Set(["communication", "transitions", "decisions", "information", "routines", "differences", "school", "medical", "safety"]);
 
 // Tap-a-question helper. Answers are built in; nothing is typed, sent or saved.
-export function FillInHelper({ topicIds = null, testid = "fill-in-helper" }) {
-  const topics = topicIds ? topicIds.map((id) => FILL_IN_TOPICS.find((t) => t.id === id)) : FILL_IN_TOPICS.filter((t) => t.id !== "app");
+export function FillInHelper({ topicIds = null, testid = "fill-in-helper", compact = false, greeting = GREETING }) {
+  const topics = topicIds
+    ? topicIds.map((id) => FILL_IN_TOPICS.find((t) => t.id === id))
+    : FILL_IN_TOPICS.filter((t) => t.id !== "app" && !STEP_IDS.has(t.id));
   const [topicId, setTopicId] = useState(topics[0].id);
   const [chat, setChat] = useState([]);
   const endRef = useRef(null);
@@ -19,7 +22,7 @@ export function FillInHelper({ topicIds = null, testid = "fill-in-helper" }) {
   const ask = (item) => setChat((c) => [...c, { q: item.q, a: item.a }]);
 
   return (
-    <section className="rounded-2xl border border-[#D6CFE8] bg-white flex flex-col min-h-[420px]" data-testid={testid}>
+    <section className={`rounded-2xl border border-[#D6CFE8] bg-white flex flex-col ${compact ? "" : "min-h-[420px]"}`} data-testid={testid}>
       <header className="flex items-center gap-3 px-4 py-3 border-b border-[#EEEAF5]">
         <div className="w-9 h-9 rounded-xl grid place-items-center bg-[#F5F1FB] text-[#3D1A78] shrink-0">
           <MessageCircle size={18} />
@@ -40,8 +43,8 @@ export function FillInHelper({ topicIds = null, testid = "fill-in-helper" }) {
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 max-h-[360px]" aria-live="polite" data-testid="fill-in-helper-chat">
-        <Bubble from="helper" text={GREETING} testid="fill-in-helper-greeting" />
+      <div className={`flex-1 overflow-y-auto px-4 py-3 space-y-3 ${compact ? "max-h-[260px]" : "max-h-[360px]"}`} aria-live="polite" data-testid={`${testid}-chat`}>
+        <Bubble from="helper" text={greeting} testid={`${testid}-greeting`} />
         {chat.map((m, i) => (
           <React.Fragment key={i}>
             <Bubble from="parent" text={m.q} testid={`fill-in-helper-q-${i}`} />
@@ -52,7 +55,7 @@ export function FillInHelper({ topicIds = null, testid = "fill-in-helper" }) {
       </div>
 
       <div className="border-t border-[#EEEAF5] px-4 py-3 space-y-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Topics">
+        <div className={`flex flex-wrap gap-1.5 ${topics.length < 2 ? "hidden" : ""}`} role="tablist" aria-label="Topics">
           {topics.map((t) => (
             <button
               key={t.id}
