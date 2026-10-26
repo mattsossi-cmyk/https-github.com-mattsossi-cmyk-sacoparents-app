@@ -123,6 +123,8 @@ key · custom JWT auth (`auth.py`).
 - Agreement: new Child Wellness & Growth Provisions as sections 15-21, signatures now 22; initials not names. Foundation: Emotional wellness after Areas of Concern; Paths to growth, Activities, Smartphones before My Child's Future.
 - /samples: new 'edition2' category at top + `components/FillInHelper.jsx` tap-a-question helper (no AI, data in data/fillInHelpData.js).
 - User will copy these PDFs into the separate SACOparentsAlign project themselves.
+- Fill-in Foundation: `/downloads/sacoparents-foundation-statement-v2-fillable.pdf` (8 pp, 174 fields) = print PDF + fields placed by colour-probe (blanks tagged class 'fx'; pdfplumber locates; reportlab fields merged under pypdf).
+- In-app Foundation builder dialog: 'How do I fill this in?' toggle (foundation-help-toggle) shows FillInHelper with 'This statement' topic. child_info label now initials (both foundation_builder_content.json copies).
 
 ## Test accounts
 See `test_credentials.md`.

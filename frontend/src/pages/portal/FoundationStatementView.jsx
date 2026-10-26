@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog";
 import { ESignField, esignValue } from "../../components/ESignField";
+import { FillInHelper } from "../../components/FillInHelper";
 import CONTENT from "./foundationBuilderContent.json";
 
 // Card 4 · Foundation Statement. Copy lives in foundationBuilderContent.json
@@ -51,6 +52,7 @@ function Pillars() {
 function BuilderDialog({ open, onOpenChange, fb, parentName }) {
   const [esignName, setEsignName] = useState("");
   const [esignAgreed, setEsignAgreed] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const value = (k) => fb.fields[k] ?? (k === "parent_names" ? parentName || "" : "");
   const close = async () => {
     if (await fb.save()) onOpenChange(false);
@@ -62,6 +64,19 @@ function BuilderDialog({ open, onOpenChange, fb, parentName }) {
           <DialogTitle className="text-purple-900">{CONTENT.builder_title}</DialogTitle>
           <DialogDescription>Private draft. Your answers save as you type — to your account when you're signed in.</DialogDescription>
         </DialogHeader>
+        <button
+          type="button"
+          onClick={() => setHelpOpen((v) => !v)}
+          aria-expanded={helpOpen}
+          data-testid="foundation-help-toggle"
+          className="justify-self-start inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 text-xs font-bold text-purple-800 transition-colors"
+        >
+          <i className={`fa-solid ${helpOpen ? "fa-xmark" : "fa-circle-question"}`}></i>
+          {helpOpen ? "Hide the helper" : "How do I fill this in?"}
+        </button>
+        {helpOpen && (
+          <FillInHelper testid="foundation-fill-in-helper" topicIds={["app", "start", "emotional", "growth", "activities", "phones"]} />
+        )}
         <div className="space-y-3">
           {CONTENT.fields.map((f) => (
             <label key={f.key} className="block">

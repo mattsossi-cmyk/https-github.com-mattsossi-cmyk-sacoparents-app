@@ -41,9 +41,9 @@
     },
     {
       "key": "child_info",
-      "label": "Child(ren) name(s) & age(s)",
+      "label": "Child(ren) initials & age(s)",
       "type": "text",
-      "placeholder": "e.g. Emma (8), Lucas (5)"
+      "placeholder": "e.g. E.S. (8), L.S. (5) - initials, not names"
     },
     {
       "key": "core_goals",

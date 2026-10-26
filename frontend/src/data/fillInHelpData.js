@@ -1,6 +1,32 @@
 // Ready-made answers for the fill-in helper on the Samples page. No AI; nothing is sent or saved.
 export const FILL_IN_TOPICS = [
   {
+    id: 'app',
+    label: 'This statement',
+    questions: [
+      {
+        q: 'What goes in "Our Foundation Statement"?',
+        a: 'A few sentences about what you want for your child and how you will parent to get there. For example: "We want our children to feel safe and loved in both homes, so we will keep the same routines and never put them in the middle."',
+      },
+      {
+        q: 'How do I write my children\'s names?',
+        a: 'Use initials and ages, for example E.S. (8), L.S. (5). Your statement can be shared with a mediator or your co-parent, and initials keep your children private.',
+      },
+      {
+        q: 'What goes in "Child needs & priorities"?',
+        a: 'The emotional, school and medical things each child needs right now. You can use the same ideas as the PDF: how each child is doing, what you have noticed, what helps them feel secure, and whether a school counselor or therapist would help.',
+      },
+      {
+        q: 'What are "co-parenting principles & values"?',
+        a: 'The ground rules you both want to follow, for example: keep messages short and respectful, never ask a child to carry messages, and agree in writing before signing a child up for something new.',
+      },
+      {
+        q: 'What is a "personal commitment"?',
+        a: 'One change you will make no matter what the other parent does, for example: "I will wait until I am calm before I reply" or "I will not speak badly about their other parent in front of them."',
+      },
+    ],
+  },
+  {
     id: 'start',
     label: 'Before you start',
     questions: [
@@ -18,7 +44,7 @@ export const FILL_IN_TOPICS = [
       },
       {
         q: 'Which PDF should I download?',
-        a: 'Use the fill-in Commitment Agreement if you want to type on your phone or computer. Use the print versions if you would rather write by hand. The wording is the same in both.',
+        a: 'Use the fill-in versions if you want to type on your phone or computer; both the Foundation Statement and the Commitment Agreement have one. Use the print versions if you would rather write by hand. The wording is the same.',
       },
       {
         q: 'Is this a legal document?',

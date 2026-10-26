@@ -4,12 +4,13 @@ import { FILL_IN_TOPICS } from "../data/fillInHelpData";
 
 const GREETING = "Hi! Tap a topic, then a question, and I'll explain how to fill in that part. Please use your children's initials, not their names.";
 
-// Tap-a-question helper for the Edition 2 PDFs. Answers are built in; nothing is typed, sent or saved.
-export function FillInHelper() {
-  const [topicId, setTopicId] = useState(FILL_IN_TOPICS[0].id);
+// Tap-a-question helper. Answers are built in; nothing is typed, sent or saved.
+export function FillInHelper({ topicIds = null, testid = "fill-in-helper" }) {
+  const topics = topicIds ? topicIds.map((id) => FILL_IN_TOPICS.find((t) => t.id === id)) : FILL_IN_TOPICS.filter((t) => t.id !== "app");
+  const [topicId, setTopicId] = useState(topics[0].id);
   const [chat, setChat] = useState([]);
   const endRef = useRef(null);
-  const topic = FILL_IN_TOPICS.find((t) => t.id === topicId);
+  const topic = topics.find((t) => t.id === topicId);
 
   useEffect(() => {
     if (chat.length) endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -18,7 +19,7 @@ export function FillInHelper() {
   const ask = (item) => setChat((c) => [...c, { q: item.q, a: item.a }]);
 
   return (
-    <section className="rounded-2xl border border-[#D6CFE8] bg-white flex flex-col min-h-[420px]" data-testid="fill-in-helper">
+    <section className="rounded-2xl border border-[#D6CFE8] bg-white flex flex-col min-h-[420px]" data-testid={testid}>
       <header className="flex items-center gap-3 px-4 py-3 border-b border-[#EEEAF5]">
         <div className="w-9 h-9 rounded-xl grid place-items-center bg-[#F5F1FB] text-[#3D1A78] shrink-0">
           <MessageCircle size={18} />
@@ -52,7 +53,7 @@ export function FillInHelper() {
 
       <div className="border-t border-[#EEEAF5] px-4 py-3 space-y-2">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Topics">
-          {FILL_IN_TOPICS.map((t) => (
+          {topics.map((t) => (
             <button
               key={t.id}
               type="button"

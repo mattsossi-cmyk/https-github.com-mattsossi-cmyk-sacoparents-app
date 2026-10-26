@@ -9755,3 +9755,4 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Print my summary for mediation (answers optional), celebration with Foundation Statement next step, starred templates on this phone; Quick Exit clears stars.
 
 ## 2026-10-26 — Edition 2 blank Foundation Statement + Commitment Agreement (print + fill-in) and Samples fill-in helper
+- 2026-10-26: Fill-in Foundation Statement Edition 2, helper inside the app's Foundation Statement box, initials label on child field.
