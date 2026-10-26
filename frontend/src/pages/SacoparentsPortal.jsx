@@ -1021,8 +1021,8 @@ export default function SacoparentsPortal() {
         return;
       }
       if (key === "communication") {
-        // iter248 — Communication maps to the BIFF Coach drawer.
-        setBiffDrawerOpen(true);
+        // Communication opens the on-device Communication Builder (replaced the AI BIFF drawer).
+        navigate("/communication-builder");
         return;
       }
       // The remaining four (coparenting, educational, medical,
@@ -1664,7 +1664,7 @@ export default function SacoparentsPortal() {
               shareLegalOpen ||
               shareCompleteOpen
             }
-            onOpenBiffCoach={() => setBiffDrawerOpen(true)}
+            onOpenBiffCoach={() => navigate("/communication-builder")}
             biffCoachOpen={biffDrawerOpen}
             onOpenCommBuilder={() => navigate("/communication-builder")}
             onOpenIntroGuide={() => setIntroOpen(true)}
@@ -1734,9 +1734,8 @@ export default function SacoparentsPortal() {
         <button
           data-testid="nav-biff"
           onClick={() => {
-            // iter248 — "BIFF Tool" at the bottom nav opens the BIFF
-            // Coach drawer directly (Step 4). No more hub-tab switch.
-            setBiffDrawerOpen(true);
+            // "BIFF Tool" opens the on-device Communication Builder.
+            navigate("/communication-builder");
           }}
           className={
             biffDrawerOpen

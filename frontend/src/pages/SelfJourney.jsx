@@ -4,6 +4,7 @@ import Disclaimer from '../components/Disclaimer';
 import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafetyBanner';
 import startWithSafetyPhoto from '../components/startWithSafety/start-with-safety-photo.jpg';
 import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
+import { useEscQuickExit } from '../lib/useEscQuickExit';
 import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
@@ -308,6 +309,7 @@ export default function SelfJourney() {
   const { stepId } = useParams();
   const navigate = useNavigate();
   const [done, setDone] = useState(readJourneyDone);
+  useEscQuickExit(quickExit);
 
   useEffect(() => {
     try {

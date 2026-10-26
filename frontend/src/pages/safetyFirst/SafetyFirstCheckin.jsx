@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import HighConcernOverlay from "../../components/HighConcernOverlay";
 import { AbuseReportingNote } from "../../components/privacy/AbuseReportingNote";
+import { useEscQuickExit } from "../../lib/useEscQuickExit";
 import { QuestionRow, StepHeader } from "../../components/safety/SafetyAssessmentPrimitives";
 import { leaveNow, markJourneyStepDone } from "../SelfJourney";
 import { SECTION_1, SECTION_2, scoreScreen } from "./safetyScreenData";
@@ -22,6 +23,7 @@ export default function SafetyFirstCheckin() {
   const [overlay, setOverlay] = useState(false);
   const warned = useRef(new Set());
   const [result, setResult] = useState(null);
+  useEscQuickExit(leaveNow);
 
   useEffect(() => window.scrollTo(0, 0), [stage, result]);
 

@@ -13,13 +13,14 @@ const ROW = [
   { id: "psychological", Icon: Smile },
 ];
 
-// Every assessment, right after the dashboard's intro boxes. All of them work only on the parent's screen.
+// Every assessment, right after the home's welcome picture. All of them work only on the parent's screen.
 export function AssessmentsRow() {
   return (
-    <section className="pd-section" aria-labelledby="pd-assessments-title" data-testid="pd-assessments">
-      <h2 id="pd-assessments-title" className="pd-h2">
+    <section aria-labelledby="pd-assessments-title" data-testid="pd-assessments" className="rounded-2xl border border-[#E2DAF0] bg-white p-4 shadow-sm">
+      <h2 id="pd-assessments-title" className="text-base font-bold text-[#3D1A78]">
         Assessments
       </h2>
+      <p className="mt-0.5 mb-3 text-xs text-[#4B4567]">Private: your answers stay on your screen and are never saved.</p>
       <ul className="grid grid-cols-2 gap-2.5">
         {ROW.map(({ id, Icon, name, href, alert }) => (
           <li key={id}>

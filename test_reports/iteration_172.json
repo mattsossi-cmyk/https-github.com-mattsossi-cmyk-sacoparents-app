@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend testing at 390x844 (plus one 1920 check) of the new on-screen assessments, Self Journey pages, Safety First check-in, new Communication Builder, Privacy Notice v10 re-acceptance and regressions. Nearly everything works: 7 hub cards (2 across, '7. Mental Health', no broken images, no overflow); every page has Listen + speed picker, Print, Journey Guide, assessment card and top/bottom buttons with the right labels and targets; intro videos only on safety-first/coparenting/medical/educational/psychological, none autoplay. All 6 assessments: correct titles, 'Question N of M', Next disabled until answered, Back/Next work, Back from Q1 returns to the intro, double-taps 50/100/150/250/300ms never skip, ZERO network requests while answering, results sections show, no numeric scores, localStorage holds only page ids, done badge shows and the hub goes to 86%. Share panel stays disabled until a role is picked AND the box is ticked, downloads assessment-results.json, makes 0 network requests. Mental Health shows the 988 notice on intro and results. Unknown ids show 'Assessment not found'. Safety First check-in: 28+8 questions, missing-answer check, result + help numbers, 0 requests, marks 'safety-first' done. Communication Builder: all 4 tabs work, 'Likely to escalate' and the danger box show, 0 requests, nothing saved. Consent: /api/auth/me consent_current=false for parent1; the open pages skip the consent screen; /dashboard shows it and accepting works. Three problems found: (1) the dashboard Assessments row and steps are never shown on screen, (2) the bottom-nav 'BIFF Tool' still opens the old AI BIFF Coach drawer, (3) pressing Esc twice does nothing on /self-journey and /safety-first.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SelfJourney.jsx (reading pages) and SafetyFirstCheckin.jsx", "issue": "No double-Escape Quick Exit. Pressing Esc twice quickly on /self-journey, /self-journey/<id> or /safety-first does nothing. It works on /assessment/<id> and /communication-builder. The sjr-quick-exit and sfc-quick-exit buttons do work.", "selector": "[data-testid=sjr-quick-exit]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Signed-in dashboard Assessments row / Self-Assessment step / Communication step / Safety First step", "issue": "pages/portal/home/ParentHome.jsx (which renders AssessmentsRow) is not imported anywhere, so its code never runs. An earlier change (git 86d82bb, 'Home trimmed to the welcome picture') cut /dashboard down to the welcome picture only. So [data-testid=pd-assessments] and the pd-assessment-<id> tiles never appear on /dashboard. The AssessmentsRow and ParentHome link edits have no effect. The welcome picture's 'self' hotspot goes to /self-journey and the 'comm' hotspot goes to /communication-builder, and both work.", "affected_selectors": ["[data-testid=pd-assessments]", "[data-testid^=pd-assessment-]"]},
+      {"flow": "Every Communication Builder link opens the new builder", "issue": "The bottom-nav 'BIFF Tool' button (data-testid=nav-biff, SacoparentsPortal.jsx ~L1735) still runs setBiffDrawerOpen(true). It opens the old 'BIFF Coach – BIFF Communication Builder' drawer with AI 'Get suggested wording' and 'AI tone check'. SacoparentsPortal.jsx ~L1023 (key==='communication' -> setBiffDrawerOpen(true)) does the same. The /dashboard?open=comm-builder deep link, the welcome comm hotspot and /self-journey/complete sjr-next-biff all correctly reach /communication-builder.", "affected_selectors": ["[data-testid=nav-biff]"]}
+    ],
+    "design_issues": [
+      {"screen": "/assessment/<id> results", "issues": ["The same helpful link appears more than once in one results page. For example, 'Read about emotional well-being' appears 3 times on the Mental Health results and 'Read about Parallel Parenting' appears twice. Consider removing repeated links.", "The footer links (Privacy Notice / Who can see my information / Get help) show twice: once in the assessment shell and again in the global footer."]},
+      {"screen": "/communication-builder Write tab", "issues": ["The built message runs the topic and facts together with no punctuation, e.g. 'Pickup time this Friday School ends at 3pm.'. It also leaves a literal '[date]' when no reply-by date is given."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Decide where the dashboard 'Assessments' row and steps should appear. ParentHome.jsx/AssessmentsRow.jsx are dead code: either mount AssessmentsRow on the /dashboard home under the welcome picture, or update the request/spec.",
+    "Point bottom-nav 'BIFF Tool' (nav-biff) and the portal key==='communication' handler to navigate('/communication-builder') instead of opening the old AI BIFF Coach drawer, or remove the old drawer from parent entry points.",
+    "Add the double-Escape (<800ms) Quick Exit handler to SelfJourney.jsx reading pages and SafetyFirstCheckin.jsx so it works the same everywhere.",
+    "Optional: remove repeated result links; add punctuation between topic and facts in the CBX Write message."
+  ],
+  "critical_code_review_comments": [
+    "Assessment.jsx TAP_GUARD_MS=350 ignores any tap within 350ms of a new question appearing, including the first tap right after Start. This is fine for real users but silently drops very fast taps. Test scripts must wait more than 350ms.",
+    "SelfJourney.jsx is 950 lines. Consider splitting it into smaller files (more than 700 lines).",
+    "Old CommunicationBuilderView and BIFF drawer are still mounted in SacoparentsPortal.jsx, which goes against the 'REPLACE' rule."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (consent_current check only)", "frontend": "~90% (3 issues out of ~19 feature groups)"},
+  "seed_data_creation": "parent1@test.com accepted Privacy Notice v10 during the test, so it now has current consent. To retest re-acceptance, bump the version or reset this account's consent.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use 390x844 and accept the legal-ack modal on each fresh page (it does not appear on /privacy-notice). Login: click 'Sign in with email' first. When running assessments, wait at least 500ms after Start and at least 600ms between answers because of the 350ms tap guard. /dashboard now shows only the welcome picture (door-welcome-hotspot-self/court/comm) and the bottom nav. Quick Exit goes to google.com/sorry (captcha), which is expected.",
+  "rca of the issue": "Dashboard row: ParentHome was taken off /dashboard in commit 86d82bb, but this task edited ParentHome/AssessmentsRow without mounting them. BIFF nav: only onOpenCommBuilder was pointed at /communication-builder; nav-biff and the 'communication' key handler still call setBiffDrawerOpen(true). Esc: the keydown double-Esc listener exists only in Assessment.jsx and CommunicationBuilder.jsx."
+}

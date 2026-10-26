@@ -202,11 +202,6 @@ function Shell({ children }) {
       <main style={st.main}>{children}</main>
       <footer style={st.footer}>
         <Disclaimer />
-        <span className="no-print">
-          <Link to="/privacy-notice" style={st.footerLink} data-testid="assessment-footer-privacy">Privacy Notice</Link> ·{' '}
-          <Link to="/who-can-see-my-information" style={st.footerLink} data-testid="assessment-footer-who-can-see">Who can see my information</Link> ·{' '}
-          <Link to="/help" style={st.footerLink} data-testid="assessment-footer-help">Get help</Link>
-        </span>
       </footer>
     </div>
   );
@@ -268,6 +263,16 @@ function Question({ q, index, total, value, onChoose, onBack, onNext, canNext })
 function Results({ id, assessment, answers, answered, onRetake }) {
   const results = useMemo(() => scoreAssessment(assessment, answers), [assessment, answers]);
   const firstGrow = results.grow[0] || results.middle[0];
+  // Each helpful link shows once: the suggested next step first, then the first row that uses it.
+  const shownLinks = new Set(firstGrow && firstGrow.link ? [firstGrow.link.href] : []);
+  const dedupe = (rows) =>
+    rows.map((r) => {
+      if (!r.link || shownLinks.has(r.link.href)) return { ...r, link: null };
+      shownLinks.add(r.link.href);
+      return r;
+    });
+  const middleRows = dedupe(results.middle);
+  const growRows = dedupe(results.grow);
 
   return (
     <div data-testid="assessment-results">
@@ -281,8 +286,8 @@ function Results({ id, assessment, answers, answered, onRetake }) {
       {assessment.notice && <div style={st.notice} data-testid="assessment-results-notice">{assessment.notice}</div>}
 
       <ResultGroup testid="assessment-going-well" title="What’s going well" tone="good" rows={results.strengths} field="strong" empty="Keep going. Every step counts." />
-      <ResultGroup testid="assessment-on-your-way" title="On your way" tone="mid" rows={results.middle} field="grow" />
-      <ResultGroup testid="assessment-work-on" title="Areas to work on" tone="grow" rows={results.grow} field="grow" />
+      <ResultGroup testid="assessment-on-your-way" title="On your way" tone="mid" rows={middleRows} field="grow" />
+      <ResultGroup testid="assessment-work-on" title="Areas to work on" tone="grow" rows={growRows} field="grow" />
 
       {answered === 0 && <p style={st.note}>You skipped every question, so there are no results to show.</p>}
 

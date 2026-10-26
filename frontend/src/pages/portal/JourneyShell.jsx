@@ -17,6 +17,7 @@ import { GoalBanner } from "./selfAssessment/GoalBanner";
 import { GoalReachedBanner } from "./selfJourney/GoalReachedBanner";
 import { CbJourneyCard } from "./selfJourney/CbJourneyCard";
 import { WelcomeArtwork } from "./WelcomeArtwork";
+import { AssessmentsRow } from "./home/AssessmentsRow";
 import { JourneyArtCard } from "./selfJourney/JourneyArtCard";
 import { ASSESS_ART, ASSESS_ORDER, NEEDS_ART, PP_ART } from "./selfJourney/selfJourneyArt";
 import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessProgressRing";
@@ -1144,6 +1145,7 @@ export function JourneyShell({
     return (
       <div data-testid="journey-shell" className={`space-y-4${calm ? " calm-mode" : ""}`}>
         {welcomeArt}
+        <AssessmentsRow />
         <CommShareReask />
       </div>
     );

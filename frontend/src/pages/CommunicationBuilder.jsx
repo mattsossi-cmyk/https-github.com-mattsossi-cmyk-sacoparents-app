@@ -72,6 +72,13 @@ const CLOSERS = [
   'Thank you.',
   'Thanks for working on this with me.',
 ];
+// Ends a sentence with punctuation so joined parts read naturally.
+const sentence = (s) => {
+  const t = s.trim();
+  return !t || /[.!?…:]$/.test(t) ? t : `${t}.`;
+};
+const fillCloser = (closer, by) =>
+  by.trim() ? closer.replace('[date]', by.trim()) : closer.replace(' by [date]', '');
 const REPLY_OPENERS = [
   'Thanks for your message.',
   'Thanks for letting me know about this.',
@@ -204,9 +211,9 @@ function WriteTool({ draft, setDraft }) {
   const build = () => {
     const parts = [
       opener,
-      [topic, facts].filter(Boolean).join(' ').trim(),
-      ask.trim(),
-      closer.replace('[date]', by.trim() || '[date]'),
+      [sentence(topic), sentence(facts)].filter(Boolean).join(' '),
+      ask.trim() && (/[?.!]$/.test(ask.trim()) ? ask.trim() : `${ask.trim()}?`),
+      fillCloser(closer, by),
     ].filter(Boolean);
     setDraft(parts.join('\n\n'));
   };
@@ -357,9 +364,9 @@ function ReplyTool() {
   const heat = useMemo(() => checkTone(received), [received]);
   const danger = THREAT_RE.test(received);
   const build = () => {
-    const facts = [...questions.map((q, i) => (answers[i] || '').trim()), extra.trim()].filter(Boolean).join(' ');
+    const facts = [...questions.map((q, i) => sentence(answers[i] || '')), sentence(extra)].filter(Boolean).join(' ');
     setReply(
-      [opener, facts, closer.replace('[date]', by.trim() || '[date]')].filter(Boolean).join('\n\n')
+      [opener, facts, fillCloser(closer, by)].filter(Boolean).join('\n\n')
     );
   };
   return (
