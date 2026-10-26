@@ -13,6 +13,10 @@ import { useCalmMode } from "../../../lib/useCalmMode";
 import { useDashboardData } from "./useDashboardData";
 import { useDashboardCelebrations } from "./useDashboardCelebrations";
 import { WeeklyWinNote } from "./WeeklyWinNote";
+import { AssessmentsRow } from "./AssessmentsRow";
+import { readJourneyDone } from "../../SelfJourney";
+
+const NEW_SELF_ASSESSMENT = "/assessment/self-assessment";
 
 const PATH_PROP = { court_ordered: "court", self_journey: "self", mediation_prep: "mediation" };
 // Dashboard step -> court-code "requested" key. Only the Self-Assessment is requestable.
@@ -24,20 +28,20 @@ const IMAGES = {
 };
 const OPEN = {
   self: "/dashboard?open=self-assessment",
-  comm: "/dashboard?open=comm-builder",
+  comm: "/communication-builder",
   court: "/dashboard?open=court",
 };
 
 const hasDraft = (d) => !!d && (d.started || Object.keys(d.answers || {}).length > 0);
 
-function stepStatus({ checkinDone, saHistory, data, biffCount }) {
+function stepStatus({ checkinDone, saHistory, saLocalDone, data, biffCount }) {
   const prepAny = Object.values(data.prep?.completed || {}).some(Boolean);
   const c = data.checklist;
   return {
     prepAny,
     status: {
       checkin: checkinDone ? "done" : "unknown",
-      selfAssessment: saHistory.history.length ? "done" : hasDraft(data.draft) ? "in_progress" : "todo",
+      selfAssessment: saHistory.history.length || saLocalDone ? "done" : hasDraft(data.draft) ? "in_progress" : "todo",
       communication: biffCount > 0 ? "done" : "todo",
       order: data.agreements.length ? "done" : prepAny ? "in_progress" : "todo",
       courtChecklist: c?.total && c.done >= c.total ? "done" : c?.done > 0 ? "in_progress" : "todo",
@@ -63,14 +67,17 @@ export function ParentHome({ user, saHistory, biffCount, biffReady, actions, bui
   const checkinDone = settings?.setup_complete === true;
   const [thanks, closeThanks] = useCheckinThanks(checkinDone);
   const celebrations = useDashboardCelebrations(user?.user_id);
-  const { status, prepAny } = stepStatus({ checkinDone, saHistory, data, biffCount });
+  // Court Ordered parents keep the saved Self-Assessment; everyone else gets the new on-screen one.
+  const court = path === "court";
+  const saLocalDone = !court && readJourneyDone().includes("self-assessment");
+  const { status, prepAny } = stepStatus({ checkinDone, saHistory, saLocalDone, data, biffCount });
   const whoHasLooked = useAccessLogLink();
   const { calm } = useCalmMode();
 
   const links = useMemo(
     () => ({
-      checkin: "/start-with-safety",
-      selfAssessment: OPEN.self,
+      checkin: "/safety-first",
+      selfAssessment: court ? OPEN.self : NEW_SELF_ASSESSMENT,
       communication: OPEN.comm,
       order: prepAny ? "/summary" : "/prep/child-goals",
       courtChecklist: OPEN.court,
@@ -79,7 +86,7 @@ export function ParentHome({ user, saHistory, biffCount, biffReady, actions, bui
       privacy: "/privacy-notice",
       getHelp: "/help",
     }),
-    [prepAny, whoHasLooked]
+    [prepAny, whoHasLooked, court]
   );
   const steps = buildSteps(path, status, links);
   const requested = new Set([...(data.requested?.keys || []), ...(data.requested?.professional_keys || [])]);
@@ -128,7 +135,12 @@ export function ParentHome({ user, saHistory, biffCount, biffReady, actions, bui
       images={IMAGES}
       nextId={nextId}
       extras={{ order: { label: "Parallel Parenting Option Builder", href: builderPath } }}
-      belowNext={<WeeklyWinNote steps={steps} celebrated={celebrations.steps} />}
+      belowNext={
+        <>
+          <WeeklyWinNote steps={steps} celebrated={celebrations.steps} />
+          <AssessmentsRow />
+        </>
+      }
       afterSteps={afterSteps}
     />
   );

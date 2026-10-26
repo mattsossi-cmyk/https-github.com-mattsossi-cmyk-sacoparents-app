@@ -75,8 +75,9 @@ export default function Methodology() {
 
           <H2>2. Safety step</H2>
           <p data-testid="methodology-safety-step">
-            Safety questions are answered privately on SACOparentsAlign, not in
-            this app. This app does not score safety answers, and its reports
+            The Safety First check-in in this app works out a result on your own
+            screen only and never saves your answers. Parents with a case code can
+            also answer on SACOparentsAlign. This app&apos;s reports
             show only &ldquo;Safety step: completed on SACOparentsAlign&rdquo; or,
             when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;.
             If you are in danger, call 911

@@ -142,7 +142,7 @@ const PREP_MODULES = [
   { key: "safety-assessment", label: "Family Safety and Functioning Reflection",
     category: "safety",
     hint: "A private, self-reported check on communication, coercive control, and family violence signals. Educational, non-diagnostic. Produces three separate findings and an optional court-facing report.",
-    icon: <ShieldCheck size={16} />,     route: "/safety-assessment" },
+    icon: <ShieldCheck size={16} />,     route: "/safety-first" },
   { key: "nd-risk-assessment", label: "Neurodivergent Child Support Planning Tool",
     category: "safety",
     hint: "A structured planning tool for two homes — organised around a 4×4 support matrix with tiered interventions (ADHD / Autism lens). Educational, not a diagnostic instrument.",
@@ -1623,7 +1623,7 @@ export default function Dashboard() {
         {/* Safety Screen */}
         <div className="mt-6">
           <Link
-            to="/safety-assessment"
+            to="/safety-first"
             data-testid="dashboard-safety-assessment-card"
             className="group flex items-center gap-4 rounded-3xl bg-white border border-[#E5E0EE] hover:border-[#C28771] p-5 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"          >
             <div className="shrink-0 w-12 h-12 rounded-full bg-[#F8EDE4] grid place-items-center text-[#9A5D47]">

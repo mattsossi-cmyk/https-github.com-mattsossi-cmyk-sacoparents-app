@@ -87,7 +87,6 @@ export default function SacoparentsPortal() {
   // Modal drawer state (iter248).
   const [biffDrawerOpen, setBiffDrawerOpen] = useState(false);
   const [commBuilderOpen, setCommBuilderOpen] = useState(false);
-  const [commBuilderFocus, setCommBuilderFocus] = useState(null);
   const [courtRequest, setCourtRequest] = useState(0);
   const [recordsDrawerOpen, setRecordsDrawerOpen] = useState(false);
   const [foundationDrawerOpen, setFoundationDrawerOpen] = useState(false);
@@ -1667,10 +1666,7 @@ export default function SacoparentsPortal() {
             }
             onOpenBiffCoach={() => setBiffDrawerOpen(true)}
             biffCoachOpen={biffDrawerOpen}
-            onOpenCommBuilder={(focus) => {
-              setCommBuilderFocus(focus === "history" ? "history" : null);
-              setCommBuilderOpen(true);
-            }}
+            onOpenCommBuilder={() => navigate("/communication-builder")}
             onOpenIntroGuide={() => setIntroOpen(true)}
             onOpenReport={() => setFoundationDrawerOpen(true)}
             progressByTopic={progressByTopic}
@@ -1804,7 +1800,7 @@ export default function SacoparentsPortal() {
       {commBuilderOpen && (
         <CommunicationBuilderView
           open
-          focus={commBuilderFocus}
+          focus={null}
           onClose={() => setCommBuilderOpen(false)}
           onQuickExit={quickExitAction}
           greyRock={safetyFlagged}

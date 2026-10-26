@@ -301,7 +301,7 @@ export function SafetyScreen({
             </div>
 
             <Link
-              to="/safety-assessment"
+              to="/safety-first"
               data-testid="safety-flagged-full-screen-link"
               className="block w-full text-center p-2 bg-white border-2 border-purple-700 text-purple-800 rounded-lg font-bold text-[0.6875rem]"
             >
@@ -420,7 +420,7 @@ export function SafetySoftBanner({ context }) {
               DV Hotline 1-800-799-7233
             </a>
             <Link
-              to="/safety-assessment"
+              to="/safety-first"
               className="text-purple-800 underline"
               data-testid={`safety-soft-banner-full-screen-${context}`}
             >

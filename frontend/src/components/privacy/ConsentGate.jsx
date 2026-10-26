@@ -11,9 +11,9 @@ const OPEN_PATHS = new Set([
   "/privacy-notice", "/privacy", "/privacy-policy", "/confidentiality", "/terms", "/accessibility", "/methodology",
   "/data-retention", "/safety", "/help", "/calendar", "/what-professionals-see", "/watch", "/legacy", "/for-portal-engineers", "/for-professionals",
   "/login", "/register", "/signup", "/claim", "/forgot-password", "/reset-password", "/verify-email",
-  "/start-with-safety", "/safety-first", "/self-journey", "/journey-library",
+  "/start-with-safety", "/safety-first", "/self-journey", "/journey-library", "/communication-builder",
 ]);
-const OPEN_PREFIXES = ["/auth/", "/invite/", "/verify/", "/doc/", "/shared/", "/joint-agreement/shared/", "/joint-report/shared/", "/foundation/shared/", "/survey/", "/legal/", "/samples", "/join/sample-preview", "/journey-library/"];
+const OPEN_PREFIXES = ["/auth/", "/invite/", "/verify/", "/doc/", "/shared/", "/joint-agreement/shared/", "/joint-report/shared/", "/foundation/shared/", "/survey/", "/legal/", "/samples", "/join/sample-preview", "/journey-library/", "/assessment/"];
 
 // The reading Self Journey is public; the guided one (/self-journey/guided/...) still needs consent.
 const isReadingJourney = (pathname) => pathname.startsWith("/self-journey/") && !pathname.startsWith("/self-journey/guided");

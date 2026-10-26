@@ -5,7 +5,6 @@ import { Check, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCalmMode } from "../lib/useCalmMode";
 import { useCaseSettings } from "../lib/useCaseSettings";
-import { useCheckinLink } from "../lib/useCheckinLink";
 import { useSelfAssessmentHistory } from "./portal/selfAssessment/useSelfAssessmentHistory";
 import "./JourneyFlow.css";
 
@@ -16,14 +15,15 @@ import "./JourneyFlow.css";
 */
 
 // Real screens. "print" = the same Export PDF as the header button.
-// Start with Safety opens the Family check-in on SACOparentsAlign directly (useCheckinLink), in a new tab.
+// Start with Safety opens the in-app Safety First check-in (answers never saved).
 export const ROUTES = {
   self: "/self-journey/guided",
-  coparenting: "/dashboard?open=coparenting-assessment",
+  safety: "/safety-first",
+  coparenting: "/assessment/coparenting",
   parallelBuilder: "/dashboard?open=parallel-builder-steps",
   childNeeds: "/dashboard?open=child-needs",
   foundation: "/dashboard?open=foundation",
-  retakeSelfAssessment: "/dashboard?open=self-assessment",
+  retakeSelfAssessment: "/assessment/self-assessment",
   exportPdf: "print",
 };
 
@@ -115,10 +115,9 @@ function PathSplit({ go }) {
 }
 
 // `actions` (optional) opens a step in place, e.g. inside the Self Journey screen; otherwise each step goes to ROUTES.
-export default function JourneyFlow({ alignUrl, actions = {}, embedded = false }) {
+export default function JourneyFlow({ actions = {}, embedded = false }) {
   const navigate = useNavigate();
   const { calm } = useCalmMode();
-  const checkinHref = useCheckinLink(alignUrl);
   // Only a confirmation from SACOparentsAlign counts; nothing is shown otherwise.
   const caseSettings = useCaseSettings();
   const checkinDone = caseSettings?.setup_complete ? caseSettings.setup_completed_on || true : null;
@@ -148,7 +147,7 @@ export default function JourneyFlow({ alignUrl, actions = {}, embedded = false }
           img={IMG("self")} alt="Self Assessment screen" onGo={go} />
         <Arrow />
         <StepCard id="safety" step="Step 2" title="Start with Safety" subtitle="Private Safety First"
-          img={IMG("safety")} alt="Start with Safety screen" href={checkinHref} done={checkinDone} />
+          img={IMG("safety")} alt="Start with Safety screen" onGo={go} done={checkinDone} />
         <Arrow />
         <div className="jf-decision" role="note" data-testid="journey-flow-decision">
           <span>Are there safety concerns?</span>

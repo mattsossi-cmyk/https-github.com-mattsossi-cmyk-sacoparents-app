@@ -46,10 +46,11 @@ export function PrivacyNoticeContent() {
         </p>
         <p>We call the medical, psychological and special-education information above Sensitive Family Information.</p>
         <p data-testid="privacy-notice-who-can-see">
-          <strong>Who can see your information.</strong> Safety questions are answered privately on SACOparentsAlign, not in this app. On
-          SACOparentsAlign, your co-parent never sees your answers. The professionals assigned to your case and a small number of SA CoParents
-          administrators can, and every view is recorded. Nothing about your answers appears in this app&apos;s reports or documents. They show
-          only &ldquo;Safety step: completed on SACOparentsAlign&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;.
+          <strong>Who can see your information.</strong> The Safety First check-in in this app stays on your own screen. Your answers are never
+          saved, shown to anyone else, or sent anywhere. If you have a case code, you can also answer on SACOparentsAlign. There, your co-parent
+          never sees your answers. The professionals assigned to your case and a small number of SA CoParents administrators can, and every view is
+          recorded. Nothing about your answers appears in this app&apos;s reports or documents. They show only &ldquo;Safety step: completed on
+          SACOparentsAlign&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;.
           SACOparentsAlign has its own privacy terms:{" "}
           <a href={ALIGN_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#3D1A78] underline" data-testid="privacy-notice-align-terms">
             read SACOparentsAlign&apos;s privacy terms<span className="sr-only"> (opens in a new tab)</span>
@@ -65,11 +66,38 @@ export function PrivacyNoticeContent() {
         </p>
       </section>
 
-      <section id="ai" data-testid="privacy-notice-ai" className="scroll-mt-6 space-y-4">
-        <h2 className={H2}>3. AI Communication Builder</h2>
+      <section id="assessments" data-testid="privacy-notice-assessments" className="scroll-mt-6 space-y-4">
+        <h2 className={H2}>3. Assessments and the Communication Builder</h2>
         <p>
-          The AI Communication Builder helps you draft messages, for example to your child&apos;s school. When you use it, the text you type is sent to
-          our AI service providers, OpenAI and Anthropic (Claude), to generate a draft.
+          The Self Assessment, Parallel Parenting, Co-Parenting, Medical, Educational and Mental Health assessments on the Self Journey work only on
+          your own screen. You tap answers; there are no typing boxes. Your answers are not saved on SA CoParents and never go to your co-parent. They
+          disappear when you leave or refresh the page or use Quick Exit.
+        </p>
+        <p>
+          This device remembers only which Self Journey pages you have finished, never your answers. Quick Exit and &ldquo;Clear my progress&rdquo;
+          erase it.
+        </p>
+        <p data-testid="privacy-notice-assessments-align">
+          Sharing your results with SACOparentsAlign is optional. You first say who you are and tick a consent box. The app then saves a results file
+          (your answers and results) on your device, and you upload it on SACOparentsAlign yourself. It never goes to your co-parent, and SA CoParents
+          does not keep a copy.
+        </p>
+        <p data-testid="privacy-notice-older-tools">
+          Some older tools still save what you enter to your account, so you can come back to it and download reports: the earlier Self-Assessment,
+          the 67-question Co-Parenting Assessment, the Child&apos;s Specific Needs forms, the Parallel Parenting Option Builder and the guided Self
+          Journey.
+        </p>
+        <p data-testid="privacy-notice-comm-builder">
+          The Communication Builder works only on your phone. It does not use AI, and nothing you type there is saved or sent anywhere. You copy the
+          finished message and send it yourself.
+        </p>
+      </section>
+
+      <section id="ai" data-testid="privacy-notice-ai" className="scroll-mt-6 space-y-4">
+        <h2 className={H2}>4. AI tools</h2>
+        <p>
+          Some tools use AI, for example the AI Coach, the Journey Guide and the BIFF Coach. When you use one, the text you type is sent to our AI
+          service providers, OpenAI and Anthropic (Claude), to write a reply or a draft.
         </p>
         <p>A warning appears above every AI input.</p>
         <p>
@@ -84,7 +112,7 @@ export function PrivacyNoticeContent() {
       </section>
 
       <section id="contact" data-testid="privacy-notice-contact" className="scroll-mt-6 space-y-4">
-        <h2 className={H2}>4. Questions or complaints</h2>
+        <h2 className={H2}>5. Questions or complaints</h2>
         <p>
           Contact our Privacy Officer, Matt Sossi, at{" "}
           <a href="mailto:mattsossi@bsossi.com" data-testid="privacy-notice-email" className="text-[#3D1A78] font-semibold underline underline-offset-2">

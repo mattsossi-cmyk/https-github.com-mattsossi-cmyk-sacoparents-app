@@ -4,6 +4,7 @@ import Disclaimer from '../components/Disclaimer';
 import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafetyBanner';
 import startWithSafetyPhoto from '../components/startWithSafety/start-with-safety-photo.jpg';
 import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
+import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
 import ListenButton from './selfJourneyGuide/ListenButton';
@@ -17,7 +18,8 @@ import VoiceSpeed from './selfJourneyGuide/VoiceSpeed';
  *   <Route path="/self-journey" element={<SelfJourney />} />
  *   <Route path="/self-journey/:stepId" element={<SelfJourney />} />
  *
- * PRIVACY: this page never asks for, shows or stores Safety First answers.
+ * PRIVACY: the Family check-in questions live on /safety-first (pages/safetyFirst/SafetyFirstCheckin.jsx),
+ * which never saves, shows to anyone else, or sends the answers. This file asks nothing.
  * The only thing remembered is WHICH pages a parent marked complete (page ids),
  * on their own device, so the percentage survives a refresh. Quick Exit and
  * "Clear my progress" erase it.
@@ -33,7 +35,8 @@ const GUIDED_ONLY_SLUGS = ['safety', 'situation', 'child-needs', 'foundation', '
 const STORAGE_KEY = 'sacp_self_journey_done';
 // The retired Journey library's ticks (same page ids) carry over once, then the old key is removed.
 const OLD_LIBRARY_KEY = 'sacp_journey_library_done';
-const START_WITH_SAFETY = '/start-with-safety';
+const SAFETY_CHECK = '/safety-first'; // the in-app Family check-in (answers never saved)
+const SAFETY_QUESTIONS = SECTION_1.length + SECTION_2.length;
 const EXIT_URL = 'https://www.google.com/search?q=weather';
 
 // "Reviewed by" line on pages marked reviewed: true.
@@ -48,7 +51,7 @@ const NEXT_STEPS = [
     icon: '💬',
     title: 'Communication Builder & BIFF Tool',
     text: 'Write calm, child-focused messages to the other parent: Brief, Informative, Friendly, Firm.',
-    href: '/dashboard?open=comm-builder',
+    href: '/communication-builder',
     testid: 'biff',
   },
   {
@@ -88,6 +91,8 @@ const STEPS = [
     title: 'Self Assessment',
     icon: '🪞',
     image: '/images/journey/self.webp',
+    video: null, // no intro video made for the Self Assessment yet
+    assessment: { label: 'Start the Self Assessment', href: '/assessment/self-assessment' },
     minutes: 10,
     summary: 'Take a quiet look at where you are right now, for you and your child.',
     sections: [
@@ -109,7 +114,9 @@ const STEPS = [
     title: 'Safety First',
     icon: '🛡️',
     image: startWithSafetyPhoto,
-    minutes: 5,
+    video: '/videos/ipv-assessment-intro.mp4',
+    assessment: { label: 'Open Family check-in', href: SAFETY_CHECK },
+    minutes: 10,
     summary: 'Make sure working with the other parent is safe before choosing a path.',
     sections: [
       {
@@ -117,11 +124,10 @@ const STEPS = [
         body: 'If there has been violence, threats, stalking or control, standard co-parenting advice may not be safe for you. Parallel parenting, separate mediation sessions or a protective order may be better options.',
       },
       {
-        heading: 'Take Safety First',
-        body: 'Safety First happens privately on SACOparentsAlign. SA CoParents never sees your answers.',
+        heading: 'Take the Family check-in',
+        body: `${SAFETY_QUESTIONS} private questions, about 10 minutes. Your answers are never saved, shown to anyone else, or sent anywhere. When you finish, this page is marked complete.`,
       },
     ],
-    cta: { label: 'Go to Start with Safety →', href: START_WITH_SAFETY },
     alert: true,
     banner: true, // shows the Start with Safety picture banner at the top of the page
     reviewed: true,
@@ -131,6 +137,8 @@ const STEPS = [
     title: 'Parallel Parenting',
     icon: '↔️',
     image: '/images/journey/parallel.webp',
+    video: null, // no intro video made for Parallel Parenting yet
+    assessment: { label: 'Start the Parallel Parenting assessment', href: '/assessment/parallel-parenting' },
     minutes: 12,
     summary: 'A low-contact option for high-conflict or unsafe situations.',
     reviewed: true,
@@ -154,6 +162,8 @@ const STEPS = [
     title: 'Co-Parenting',
     icon: '🤝',
     image: '/images/journey/coparent.webp',
+    video: '/videos/comm-style-reflection.mp4',
+    assessment: { label: 'Start the Co-Parenting assessment', href: '/assessment/coparenting' },
     minutes: 12,
     summary: 'Working together on shared decisions when it is safe to do so.',
     sections: [
@@ -177,6 +187,8 @@ const STEPS = [
     icon: '🩺',
     image: '/images/sa-needs-medical-640.webp',
     imagePosition: 'center 30%',
+    video: '/videos/special-needs-facebook.mp4',
+    assessment: { label: 'Start the Medical assessment', href: '/assessment/medical' },
     minutes: 8,
     summary: 'Keeping your child’s health care consistent across two homes.',
     sections: [
@@ -196,6 +208,8 @@ const STEPS = [
     icon: '🎒',
     image: '/images/sa-needs-educational-640.webp',
     imagePosition: 'center 30%',
+    video: '/videos/special-needs-facebook.mp4',
+    assessment: { label: 'Start the Educational assessment', href: '/assessment/educational' },
     minutes: 8,
     summary: 'Supporting school, learning and activities from both homes.',
     sections: [
@@ -215,6 +229,8 @@ const STEPS = [
     icon: '💜',
     image: '/images/sa-needs-psychological-640.webp',
     imagePosition: 'center 30%',
+    video: '/videos/special-needs-facebook.mp4',
+    assessment: { label: 'Start the Mental Health assessment', href: '/assessment/psychological' },
     minutes: 10,
     summary: 'Your child’s emotional well-being, and yours.',
     reviewed: true,
@@ -247,9 +263,24 @@ function readIds(key) {
   }
 }
 
-function readDone() {
+// Finished page ids on this device (never answers).
+export function readJourneyDone() {
   const ids = new Set([...readIds(STORAGE_KEY), ...readIds(OLD_LIBRARY_KEY)]);
   return STEPS.filter((s) => ids.has(s.id)).map((s) => s.id);
+}
+
+// Assessment pages call this when a parent finishes, so the Self Journey
+// shows that page as completed. Only the page id is stored, never answers.
+export function markJourneyStepDone(stepId) {
+  if (!STEPS.some((s) => s.id === stepId)) return;
+  try {
+    const ids = readIds(STORAGE_KEY);
+    if (!ids.includes(stepId)) localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids, stepId]));
+  } catch {}
+}
+
+export function leaveNow() {
+  quickExit();
 }
 
 function quickExit() {
@@ -276,7 +307,7 @@ function printHandout(step) {
 export default function SelfJourney() {
   const { stepId } = useParams();
   const navigate = useNavigate();
-  const [done, setDone] = useState(readDone);
+  const [done, setDone] = useState(readJourneyDone);
 
   useEffect(() => {
     try {
@@ -444,7 +475,12 @@ function Hub({ done, nextUnfinished, onClear }) {
                     {i + 1}. {s.title}
                   </span>
                   <span style={st.tileSummary}>{s.summary}</span>
-                  <span style={st.cardMeta}>⏱ about {s.minutes} min</span>
+                  <span style={st.cardMeta}>
+                    ⏱ about {s.minutes} min
+                    {s.assessment && s.assessment.href && (
+                      <span data-testid={`sjr-card-assessment-${s.id}`}> · 📝 Assessment</span>
+                    )}
+                  </span>
                 </span>
               </Link>
             </li>
@@ -472,6 +508,78 @@ function Hub({ done, nextUnfinished, onClear }) {
         </Link>
       </section>
     </>
+  );
+}
+
+// Intro video: YouTube and Vimeo links use privacy-friendly players; anything
+// else is treated as a video file (the path's picture shows until it plays). Never autoplays.
+function IntroVideo({ step }) {
+  const v = step.video;
+  if (!v) return null;
+  const yt = v.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  const vm = v.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  const src = yt
+    ? `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`
+    : vm
+    ? `https://player.vimeo.com/video/${vm[1]}?dnt=1`
+    : null;
+  return (
+    <section style={st.videoWrap} data-testid="sjr-intro-video">
+      <h2 style={st.h2}>▶ Watch the intro</h2>
+      <div style={st.videoBox}>
+        {src ? (
+          <iframe
+            src={src}
+            title={`${step.title} introduction video`}
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            style={st.video}
+            data-testid="sjr-video"
+          />
+        ) : (
+          <video
+            key={step.id}
+            src={v}
+            poster={step.image || undefined}
+            controls
+            playsInline
+            preload="metadata"
+            style={{ ...st.video, objectFit: 'cover' }}
+            aria-label={`${step.title} intro video`}
+            onPlay={() => window.speechSynthesis?.cancel()}
+            data-testid="sjr-video"
+          />
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AssessmentButton({ step, testid }) {
+  const a = step.assessment;
+  if (!a || !a.href) return null;
+  const style = { ...st.assessBtn, ...(step.alert ? { background: RED } : null) };
+  const label = `📝 ${a.label} →`;
+  return /^https?:/.test(a.href) ? (
+    <a href={a.href} style={style} data-testid={testid}>{label}</a>
+  ) : (
+    <Link to={a.href} style={style} data-testid={testid}>{label}</Link>
+  );
+}
+
+function AssessmentCard({ step, isDone }) {
+  if (!step.assessment || !step.assessment.href) return null;
+  return (
+    <section style={{ ...st.assessCard, ...(step.alert ? st.assessCardAlert : null) }} data-testid="sjr-assessment-card">
+      <h2 style={{ ...st.h2, ...(step.alert ? { color: RED } : null) }}>
+        {isDone ? '✓ You can take this again any time' : step.video ? 'Watched the intro? Take the next step' : 'Ready? Take the next step'}
+      </h2>
+      <p style={{ margin: '0 0 12px' }}>
+        {step.assessment.note ||
+          `Complete the ${/assessment/i.test(step.title) ? step.title : `${step.title} assessment`}. It takes about ${step.minutes} minutes.`}
+      </p>
+      <AssessmentButton step={step} testid="sjr-assessment-btn" />
+    </section>
   );
 }
 
@@ -536,7 +644,7 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
           <StartWithSafetyBanner testid="sjr-safety-banner" photoSrc={step.image} />
         </div>
       ) : (
-        <PathImage step={step} style={st.heroImg} emojiSize={64} testid="sjr-step-image" />
+        !step.video && <PathImage step={step} style={st.heroImg} emojiSize={64} testid="sjr-step-image" />
       )}
       <h1 {...mark('title', st.h1)} data-testid="sjr-step-title">
         {step.title}
@@ -560,6 +668,10 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
         </p>
       )}
 
+      <IntroVideo step={step} />
+      <AssessmentCard step={step} isDone={isDone} />
+
+      {step.sections.length > 0 && <h2 style={{ ...st.h2, margin: '20px 0 10px' }}>Learn more</h2>}
       {step.sections.map((sec, i) => (
         <section key={sec.heading} {...mark(`sec-${i}`, step.alert ? st.sectionAlert : st.section)} data-testid={`sjr-section-${i}`}>
           <h2 style={{ ...st.h2, ...(step.alert ? { color: RED } : null) }}>{sec.heading}</h2>
@@ -580,11 +692,7 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
       )}
 
       {step.alert && <AbuseReportingNote testid="sjr-abuse-note" className="mb-3" />}
-      {step.cta && (
-        <a href={step.cta.href} style={{ ...st.primaryLink, ...(step.alert ? { background: RED } : null) }} data-testid="sjr-cta">
-          {step.cta.label}
-        </a>
-      )}
+      <AssessmentButton step={step} testid="sjr-assessment-btn-bottom" />
 
       <div style={st.completeRow}>
         {isDone ? (
@@ -689,7 +797,7 @@ function FinishPage({ done }) {
         <h2 style={{ ...st.h2, color: RED }}>If safety becomes a concern</h2>
         <p style={{ margin: 0 }}>
           Things can change. You can return to{' '}
-          <a href={START_WITH_SAFETY} style={{ color: RED, fontWeight: 700 }} data-testid="sjr-finish-safety">Start with Safety</a> any time, or
+          <Link to={SAFETY_CHECK} style={{ color: RED, fontWeight: 700 }} data-testid="sjr-finish-safety">the Family check-in</Link> any time, or
           call the National DV Hotline at <a href="tel:18007997233" style={{ color: RED, fontWeight: 700 }} data-testid="sjr-finish-dv">1-800-799-7233</a>.
         </p>
       </section>
@@ -744,37 +852,10 @@ const st = {
     padding: '14px 16px', fontWeight: 700, fontSize: 17, textDecoration: 'none', margin: '8px 0 20px',
   },
   cardList: { listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'grid', gap: 10 },
-  tileGrid: {
-    listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'grid', gap: 12,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-  },
-  tile: {
-    display: 'flex', flexDirection: 'column', height: '100%', borderRadius: 14, overflow: 'hidden',
-    border: '2px solid #E2DAF0', background: '#FFFFFF', color: 'inherit', textDecoration: 'none',
-    boxShadow: '0 1px 3px rgba(61, 26, 120, 0.08)',
-  },
-  tileAlert: { borderColor: '#F3B8B2' },
-  tileDone: { borderColor: PURPLE },
-  tileImgWrap: { position: 'relative', display: 'block' },
-  tileImg: { display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: PURPLE_LIGHT },
-  tileBadge: {
-    position: 'absolute', top: 8, right: 8, background: PURPLE, color: '#FFFFFF',
-    fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '3px 9px',
-  },
-  tileBody: { display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px 12px', flex: 1 },
-  tileTitle: { fontWeight: 700, color: PURPLE, fontSize: 16, lineHeight: 1.3 },
-  tileSummary: { fontSize: 14, lineHeight: 1.4 },
-  heroImg: {
-    display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover',
-    borderRadius: 14, margin: '4px 0 14px', background: PURPLE_LIGHT,
-  },
-  imgFallback: { display: 'flex', alignItems: 'center', justifyContent: 'center', background: PURPLE_LIGHT },
   card: {
     display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12,
-    border: '2px solid #E2DAF0', textDecoration: 'none', color: 'inherit', background: '#FFFFFF',
+    borderWidth: 2, borderStyle: 'solid', borderColor: '#E2DAF0', textDecoration: 'none', color: 'inherit', background: '#FFFFFF',
   },
-  cardAlert: { borderColor: '#F3B8B2', background: RED_LIGHT },
-  cardDone: { borderColor: PURPLE, background: PURPLE_LIGHT },
   cardIcon: { fontSize: 26, width: 34, textAlign: 'center', flexShrink: 0 },
   cardTitle: { display: 'block', fontWeight: 700, color: PURPLE, fontSize: 17 },
   cardSummary: { display: 'block', fontSize: 15 },
@@ -824,6 +905,40 @@ const st = {
   },
   footer: { borderTop: '1px solid #EEE9F6', padding: 16, fontSize: 14, color: GRAY, textAlign: 'center' },
   footerLink: { color: PURPLE },
+  videoWrap: { marginBottom: 16 },
+  videoBox: { position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 12, overflow: 'hidden', background: '#000000', marginTop: 8 },
+  video: { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 },
+  assessCard: { background: PURPLE_LIGHT, borderWidth: 2, borderStyle: 'solid', borderColor: PURPLE, borderRadius: 14, padding: 16, margin: '4px 0 16px' },
+  assessCardAlert: { background: RED_LIGHT, borderColor: RED },
+  assessBtn: {
+    display: 'block', textAlign: 'center', background: PURPLE, color: '#FFFFFF', borderRadius: 10,
+    padding: '14px 16px', fontWeight: 700, fontSize: 17, textDecoration: 'none', minHeight: 48, boxSizing: 'border-box', margin: '8px 0',
+  },
+  tileGrid: {
+    listStyle: 'none', padding: 0, margin: '0 0 16px', display: 'grid', gap: 12,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+  },
+  tile: {
+    display: 'flex', flexDirection: 'column', height: '100%', borderRadius: 14, overflow: 'hidden',
+    borderWidth: 2, borderStyle: 'solid', borderColor: '#E2DAF0', background: '#FFFFFF', color: 'inherit', textDecoration: 'none',
+    boxShadow: '0 1px 3px rgba(61, 26, 120, 0.08)',
+  },
+  tileAlert: { borderColor: '#F3B8B2' },
+  tileDone: { borderColor: PURPLE },
+  tileImgWrap: { position: 'relative', display: 'block' },
+  tileImg: { display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: PURPLE_LIGHT },
+  tileBadge: {
+    position: 'absolute', top: 8, right: 8, background: PURPLE, color: '#FFFFFF',
+    fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '3px 9px',
+  },
+  tileBody: { display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px 12px', flex: 1 },
+  tileTitle: { fontWeight: 700, color: PURPLE, fontSize: 16, lineHeight: 1.3 },
+  tileSummary: { fontSize: 14, lineHeight: 1.4 },
+  heroImg: {
+    display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'cover',
+    borderRadius: 14, margin: '4px 0 14px', background: PURPLE_LIGHT,
+  },
+  imgFallback: { display: 'flex', alignItems: 'center', justifyContent: 'center', background: PURPLE_LIGHT },
   celebrate: {
     textAlign: 'center', background: PURPLE_LIGHT, border: `2px solid ${PURPLE}`,
     borderRadius: 14, padding: '22px 16px', marginBottom: 16,

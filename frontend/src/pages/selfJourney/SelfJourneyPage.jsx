@@ -110,7 +110,7 @@ function Overlays({ overlay, close, setOverlay, sa, childNeeds, user, parentName
         onEntryUpdate={sa.updateEntry}
         onGoalReached={sa.markReached}
         onQuickExit={quickExitAction}
-        onOpenBiffCoach={() => navigate("/dashboard?open=comm-builder")}
+        onOpenBiffCoach={() => navigate("/communication-builder")}
         safetyFlag={false}
       />
     );
@@ -150,7 +150,9 @@ export default function SelfJourneyPage() {
   const navigate = useNavigate();
   const sa = useSelfAssessmentHistory(user?.user_id);
   const childNeeds = useChildNeeds(user?.user_id);
-  const checkinHref = useCheckinLink(ALIGN_SITE_URL);
+  const linked = useCheckinLink(ALIGN_SITE_URL);
+  // The SACOparentsAlign check-in only works with a case code; everyone gets the in-app check-in.
+  const checkinHref = linked && linked !== ALIGN_SITE_URL ? linked : null;
   const { calm } = useCalmMode();
   const [progress, setProgress] = useState(undefined);
   const [overlay, setOverlay] = useState(null);

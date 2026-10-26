@@ -123,6 +123,9 @@ import SignUp from "@/pages/SignUp";
 import MediatorBadge from "@/pages/MediatorBadge";
 import GetHelp from "@/pages/GetHelp";
 import StartWithSafetyPage from "@/pages/StartWithSafetyPage";
+import SafetyFirstCheckin from "@/pages/safetyFirst/SafetyFirstCheckin";
+import Assessment from "@/pages/Assessment";
+import CommunicationBuilder from "@/pages/CommunicationBuilder";
 import CalendarPage from "@/pages/CalendarPage";
 import AdminHelpServices from "@/pages/AdminHelpServices";
 import AdminAuditLog from "@/pages/AdminAuditLog";
@@ -300,8 +303,11 @@ function AppRoutes() {
         {/* The retired Journey library opens the same page of the reading Self Journey. */}
         <Route path="/journey-library" element={<Navigate to="/self-journey" replace />} />
         <Route path="/journey-library/:stepId" element={<JourneyLibraryRedirect />} />
-        {/* Permanent redirect: old /safety-first links open Start with Safety (the safety page). */}
-        <Route path="/safety-first" element={<Navigate to="/start-with-safety" replace />} />
+        {/* Safety First check-in in this app: answers stay on the screen and are never saved. */}
+        <Route path="/safety-first" element={<SafetyFirstCheckin />} />
+        {/* Assessments and the Communication Builder work only on the parent's screen; nothing is saved. */}
+        <Route path="/assessment/:id" element={<Assessment />} />
+        <Route path="/communication-builder" element={<CommunicationBuilder />} />
         <Route path="/calendar" element={<CalendarPage />} />
         {/* Case settings are not shown to families yet (any limits a case has still apply). */}
         <Route path="/case-settings" element={<Navigate to="/" replace />} />
@@ -310,8 +316,8 @@ function AppRoutes() {
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
         <Route path="/watch" element={<Watch />} />
 
-        {/* The in-app safety screen is off; the safety step is Safety First on SACOparentsAlign. */}
-        <Route path="/safety-assessment" element={<Navigate to="/help" replace />} />
+        {/* Old safety screen links open the Safety First check-in. */}
+        <Route path="/safety-assessment" element={<Navigate to="/safety-first" replace />} />
         <Route path="/next-steps/safety" element={<Navigate to="/" replace />} />
         <Route
           path="/nd-risk-assessment"

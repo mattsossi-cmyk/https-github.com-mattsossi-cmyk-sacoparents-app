@@ -602,22 +602,18 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
       <section className="sj-card">
         <h2 className="sj-card-title">Your private Safety First</h2>
         <p className="sj-small" style={{ marginTop: 0 }}>
-          The check-in happens on SACOparentsAlign. Your co-parent never sees your answers, and they don&apos;t come back
-          to this app.
+          Your answers stay on your own screen. They are never saved, shown to anyone else, or sent anywhere.
         </p>
         <AbuseReportingNote testid="sj-abuse-note" className="mt-3" />
-        <a
-          href={checkinHref || undefined}
-          aria-disabled={!checkinHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="sj-open-btn"
-          style={{ marginTop: 10, width: "100%" }}
-          data-testid="sj-open-checkin"
-        >
-          Open Safety First <span aria-hidden="true">↗</span>
-          <span className="sj-sr-only"> (opens SACOparentsAlign in a new tab)</span>
-        </a>
+        <Link to="/safety-first" className="sj-open-btn" style={{ marginTop: 10, width: "100%" }} data-testid="sj-open-checkin">
+          Open Safety First <span aria-hidden="true">→</span>
+        </Link>
+        {checkinHref && (
+          <a href={checkinHref} target="_blank" rel="noopener noreferrer" className="sj-small" style={{ display: "block", marginTop: 8 }} data-testid="sj-open-align">
+            Have a case code? Use it on SACOparentsAlign <span aria-hidden="true">↗</span>
+            <span className="sj-sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
       </section>
 
       <h2 className="sj-subhead">After your check-in, are there safety concerns?</h2>

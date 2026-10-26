@@ -370,16 +370,16 @@ def test_privacy_notice_short_true_text():
     fe = ROOT.parent / "frontend/src"
     notice = (fe / "components/privacy/ProfessionalAccessNotice.jsx").read_text()
     page = " ".join((fe / "pages/privacyNotice/PrivacyNoticeContent.jsx").read_text().split())
-    for s in ("Safety questions are answered privately on SACOparentsAlign, not in this app.",
-              "On SACOparentsAlign, your co-parent never sees your answers. The professionals assigned to your case and a small number of "
-              "SA CoParents administrators can, and every view is recorded.",
+    for s in ("The Safety First check-in in this app stays on your own screen. Your answers are never saved, shown to anyone else, or sent anywhere.",
+              "If you have a case code, you can also answer on SACOparentsAlign. There, your co-parent never sees your answers. The professionals "
+              "assigned to your case and a small number of SA CoParents administrators can, and every view is recorded.",
               "Nothing about your answers appears in this app&apos;s reports or documents. They show only &ldquo;Safety step: completed on "
               "SACOparentsAlign&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;."):
         assert s in " ".join(notice.split()) and s in page, s
     assert "not started" not in page and "not started" not in notice
     assert "your professional" not in page.lower() and "the professional linked" not in page.lower()
     assert "six points" not in (fe / "components/PreShareConsentDialog.jsx").read_text()
-    assert PRIVACY_NOTICE_VERSION == "2026-10-21-v9"
+    assert PRIVACY_NOTICE_VERSION == "2026-10-26-v10"
     heads = re.findall(r"<h2[^>]*>(\d+)\. ", page)
     assert heads == [str(i) for i in range(1, len(heads) + 1)], heads
 

@@ -14,7 +14,7 @@ import { useLocation } from 'react-router-dom';
  */
 
 // Any page whose address starts with one of these is never tracked.
-export const SENSITIVE_PATHS = ['/self-journey', '/start-with-safety', '/safety-first'];
+export const SENSITIVE_PATHS = ['/self-journey', '/start-with-safety', '/safety-first', '/assessment', '/communication-builder'];
 
 export function isSensitivePath(pathname) {
   return SENSITIVE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));

@@ -64,7 +64,7 @@ export const ISSUE_TYPES = [
   },
 ];
 
-// Safety concerns are no longer typed here: the safety step is the Family check-in on SACOparentsAlign.
+// Safety concerns are not typed here: the safety step is the in-app Safety First check-in (never saved).
 function SafetyStepCard() {
   const checkin = useCheckinLink(ALIGN_SITE);
   return (
@@ -76,15 +76,21 @@ function SafetyStepCard() {
         <div className="font-serif text-lg text-[#1A1330] leading-snug">Concerns about your child&apos;s emotional or physical safety</div>
       </div>
       <p className="text-sm text-[#4B4567] mb-3">
-        Safety questions are answered privately on SACOparentsAlign, not in this app. Please don&apos;t type safety details here.
+        Safety questions belong in the private Safety First check-in, which is never saved. Please don&apos;t type safety details here.
         If your child is in immediate danger, call 911.
       </p>
       <AbuseReportingNote testid="issue-safety-abuse-note" className="mb-3" />
       <div className="flex flex-wrap gap-2">
-        <a href={checkin || ALIGN_SITE} target="_blank" rel="noopener noreferrer" data-testid="issue-safety-checkin-link"
-           className="inline-flex items-center rounded-full bg-[#3D1A78] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2A0F5F]">
-          Open Safety First<span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <Link to="/safety-first" data-testid="issue-safety-checkin-link"
+              className="inline-flex items-center rounded-full bg-[#3D1A78] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2A0F5F]">
+          Open Safety First
+        </Link>
+        {checkin && checkin !== ALIGN_SITE && (
+          <a href={checkin} target="_blank" rel="noopener noreferrer" data-testid="issue-safety-align-link"
+             className="inline-flex items-center rounded-full border border-[#3D1A78]/30 px-4 py-2 text-sm font-semibold text-[#3D1A78] hover:bg-white">
+            Use my case code on SACOparentsAlign<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
         <Link to="/help" data-testid="issue-safety-help-link"
               className="inline-flex items-center rounded-full border border-[#3D1A78]/30 px-4 py-2 text-sm font-semibold text-[#3D1A78] hover:bg-white">
           Get help

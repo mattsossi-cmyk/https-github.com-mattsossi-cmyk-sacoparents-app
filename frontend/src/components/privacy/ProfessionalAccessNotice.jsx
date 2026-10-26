@@ -18,7 +18,7 @@ export function AlignNoticeLink({ testid, className = "" }) {
   );
 }
 
-// Who can see your information: only sentences that are true now that safety questions live on SACOparentsAlign.
+// Who can see your information: the in-app Safety First check-in is never saved; SACOparentsAlign is the case-code option.
 export function ProfessionalAccessNotice({ testid = "professional-access-notice", className = "", showTitle = true }) {
   return (
     <section
@@ -31,10 +31,12 @@ export function ProfessionalAccessNotice({ testid = "professional-access-notice"
           <i className="fa-solid fa-user-shield mr-1.5" aria-hidden="true"></i>Who can see your information
         </h3>
       )}
-      <p>Safety questions are answered privately on SACOparentsAlign, not in this app.</p>
       <p>
-        On SACOparentsAlign, your co-parent never sees your answers. The professionals assigned to your case and a small number of SA CoParents
-        administrators can, and every view is recorded.
+        The Safety First check-in in this app stays on your own screen. Your answers are never saved, shown to anyone else, or sent anywhere.
+      </p>
+      <p>
+        If you have a case code, you can also answer on SACOparentsAlign. There, your co-parent never sees your answers. The professionals assigned
+        to your case and a small number of SA CoParents administrators can, and every view is recorded.
       </p>
       <p>
         Nothing about your answers appears in this app&apos;s reports or documents. They show only &ldquo;Safety step: completed on
