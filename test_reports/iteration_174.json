@@ -1,0 +1,24 @@
+{
+  "summary": "Frontend-only testing (390x844) of Print summary, 7-page completion celebration, CBX favourite templates, and the regression list. Every requested check passed. Print: the card and checkbox (unchecked by default) work. The sheet is portalled to body and hidden on screen. Under print media only #amt-print-sheet is visible, showing the title, Parent name, date, notice, the 3 groups, Notes and the footer. The answers section exists only when the box is ticked (8/8 questions with their labels). Print calls window.print, sets the title to 'SA CoParents - Mental Health summary' during print and restores it on afterprint. No network requests. Celebration: not shown with 6 done. Finishing the psychological assessment as the 7th page shows assessment-celebration. The hub shows sjr-celebration plus sjr-start 'See more next steps' (/self-journey/complete, data-all-done=true, sjr-finish-celebration). The Foundation link is /dashboard?open=foundation; signed in as parent1, it opens the Foundation Statement. Favourites: the note, stars with aria-pressed, the Favourites chip, filtering, persistence after reload (Favourites becomes the first chip), titles only in localStorage (typed blank text never stored, unknown titles filtered out), and removing the chip when the last one is unstarred all work. Template open/fill/Use still works. Quick Exit on CBX, Esc-twice on CBX, and Quick Exit on /self-journey and /assessment/<id> all clear both keys. Regression: one question at a time, 0 requests while answering, result headings, Mental Health 988 notice, share button disabled until role + consent then downloads assessment-results.json, Retake, and Self Journey Listen/Print all pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Print sheet", "issues": ["Cosmetic: the h1/h2 headings render in the app's global heading font (sans) instead of the Georgia serif set in the print CSS. The global heading font rule likely wins. Optional: add font-family to the #amt-print-sheet h1,h2 rules."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Print sheet groups use the raw results.middle/grow (not the deduped rows used on screen). This is fine because the print sheet shows no links.",
+    "TemplatesTool 'open' is an index into TEMPLATES. Unstarring an open template while in Favourites hides it, but the open state stays until the next toggle. Harmless.",
+    "After Quick Exit on /self-journey, sacp_self_journey_done reappears as '[]' when the hub remounts (the useEffect writes the done state). No data is leaked, but the key is re-created."
+  ],
+  "updated_files": ["/app/test_reports/iteration_174.json"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None. Only localStorage was set in the test browser.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Legal-ack modal can appear after page load on /assessment/*: wait up to 4s for legal-ack-checkbox after each goto. Psychological assessment answers use 3 options (0-2) plus some 'Partly'. Route **google.com/** to stub Quick Exit. Login: login-show-email-toggle, login-email-input, #login-password, login-submit-button."
+}

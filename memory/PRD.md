@@ -111,5 +111,12 @@ key · custom JWT auth (`auth.py`).
 - `lib/useEscQuickExit.js`: Escape twice (<800ms) = Quick Exit on Self Journey, Safety First, assessments, builder.
 - Privacy Notice v10 (backend/privacy_consent.py) -> everyone re-accepts. Old saved assessment flows left unchanged by user choice.
 
+## Mediation print, completion celebration, favourite templates (2026-10-26)
+- Assessment results: `pages/assessment/PrintSummary.jsx` print-only sheet (portal, `#amt-print-sheet`): title, parent name line, date, 3 groups, notes, footer. Opt-in checkbox `assessment-print-include-answers` adds every question + answer. Print = window.print, nothing sent.
+- `pages/selfJourney/JourneyCelebration.jsx`: shown on hub (`sjr-celebration`), finish page (`sjr-finish-celebration`) and assessment results (`assessment-celebration`) once all 7 pages are done; single next step Foundation Statement -> /dashboard?open=foundation.
+- Communication Builder Templates: star ready-made templates; titles only in localStorage `sacp_cbx_favourites`; '★ Favourites' chip.
+- `lib/privateMarks.js` clearPrivateMarks(): Quick Exit clears sacp_self_journey_done, old library key, sacp_cbx_favourites.
+- Align direct sending still OFF: user has not supplied the receive address (ALIGN.endpoint null in Assessment.jsx).
+
 ## Test accounts
 See `test_credentials.md`.

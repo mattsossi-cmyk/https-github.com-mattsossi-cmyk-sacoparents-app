@@ -298,7 +298,10 @@ function TemplatesTool({ onUse }) {
     } catch {}
     if (!favs.length && cat === FAV_CAT) setCat(TEMPLATES[0].cat);
   }, [favs, cat]);
-  const toggleFav = (title) => setFavs((f) => (f.includes(title) ? f.filter((t) => t !== title) : [...f, title]));
+  const toggleFav = (title) => {
+    if (cat === FAV_CAT && favs.includes(title)) setOpen(null);
+    setFavs((f) => (f.includes(title) ? f.filter((t) => t !== title) : [...f, title]));
+  };
   const inCat = (t) => (cat === FAV_CAT ? favs.includes(t.title) : t.cat === cat);
   const tpl = open !== null ? TEMPLATES[open] : null;
   const filled = tpl ? fillTemplate(tpl.text, values) : '';

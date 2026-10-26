@@ -319,7 +319,8 @@ export default function SelfJourney() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
+      if (done.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
+      else localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(OLD_LIBRARY_KEY);
     } catch {}
   }, [done]);

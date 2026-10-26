@@ -7,8 +7,8 @@ const CSS = `
   @page { margin: 16mm 14mm; }
   body > *:not(#amt-print-sheet) { display: none !important; }
   #amt-print-sheet { display: block; color: #111; font-family: Georgia, 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; }
-  #amt-print-sheet h1 { font-size: 20pt; margin: 0 0 4pt; color: #3D1A78; }
-  #amt-print-sheet h2 { font-size: 13pt; margin: 14pt 0 4pt; color: #3D1A78; border-bottom: 1px solid #C9BEDF; padding-bottom: 2pt; }
+  #amt-print-sheet h1 { font-family: Georgia, 'Times New Roman', serif !important; font-size: 20pt; margin: 0 0 4pt; color: #3D1A78; }
+  #amt-print-sheet h2 { font-family: Georgia, 'Times New Roman', serif !important; font-size: 13pt; margin: 14pt 0 4pt; color: #3D1A78; border-bottom: 1px solid #C9BEDF; padding-bottom: 2pt; }
   #amt-print-sheet .eyebrow { font-family: Arial, sans-serif; font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; color: #555; margin: 0 0 6pt; }
   #amt-print-sheet .meta { display: flex; gap: 24pt; margin: 8pt 0 10pt; font-family: Arial, sans-serif; font-size: 10.5pt; }
   #amt-print-sheet .meta span { flex: 1; border-bottom: 1px solid #888; padding-bottom: 2pt; }

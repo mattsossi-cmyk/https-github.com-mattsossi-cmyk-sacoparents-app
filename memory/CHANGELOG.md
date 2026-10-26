@@ -9750,3 +9750,6 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Home shows Assessments row under welcome picture; BIFF Tool nav opens the new on-device builder; Esc-twice Quick Exit everywhere.
 - Builder messages get proper punctuation; no literal [date] left.
 - Privacy Notice v10 re-acceptance.
+
+## 2026-10-26 — Mediation print summary, all-done celebration, favourite templates (iteration 174 passed)
+- Print my summary for mediation (answers optional), celebration with Foundation Statement next step, starred templates on this phone; Quick Exit clears stars.
