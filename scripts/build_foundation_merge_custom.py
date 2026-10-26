@@ -55,6 +55,12 @@ ACT_HEADERS = ["Activity", "Status", "Transportation", "Costs"]
 
 
 # ---------------------------------------------------------------- PDF (HTML) ----------
+def id_box(key: str, value: str) -> str:
+    v = (f'<div class="v"><span class="orig">{html.escape(value)}</span></div>' if value
+         else f'<div class="v fx" data-k="t" data-tip="{html.escape(key.title())}"></div>')
+    return f'<div class="idbox"><div class="k">{html.escape(key)}</div>{v}</div>'
+
+
 def original_html(doc) -> str:
     out = []
     for child in doc.element.body.iterchildren():
@@ -90,10 +96,7 @@ def original_html(doc) -> str:
             t = Table(child, doc)
             cells = [c for c in t.rows[0].cells]
             if len(cells) == 3:
-                boxes = "".join(
-                    f'<div class="idbox"><div class="k">{html.escape(c.paragraphs[0].text)}</div>'
-                    f'<div class="v"><span class="orig">{html.escape(" ".join(x.text for x in c.paragraphs[1:]).strip())}</span></div></div>'
-                    for c in cells)
+                boxes = "".join(id_box(c.paragraphs[0].text, " ".join(x.text for x in c.paragraphs[1:]).strip()) for c in cells)
                 out.append(f'<div class="idrow">{boxes}</div>')
             else:
                 out.append('<div class="sig">' + "".join(
@@ -142,8 +145,8 @@ activities at a time, so there is still time for rest and family.</p>
 <h1>Supplement: Child Wellness &amp; Growth</h1>
 <p class="tagline">Adds to the Child-Focused Foundation Statement above</p>
 <div class="idrow">
-  <div class="idbox"><div class="k">Parent name</div><div class="v"><span class="orig">{html.escape(parent)}</span></div></div>
-  <div class="idbox"><div class="k">Child</div><div class="v"><span class="orig">{html.escape(child_label)}</span></div></div>
+  {id_box("Parent name", parent)}
+  {id_box("Child", child_label)}
   <div class="idbox"><div class="k">Date</div><div class="v fx" data-k="t" data-tip="Supplement date"></div></div>
 </div>
 {''.join(sec)}
@@ -203,7 +206,7 @@ async def build_pdf(doc, child, child_label, parent, out_pdf):
         w = PdfWriter(clone_from=fields)
         for i, page in enumerate(w.pages):
             page.merge_page(base.pages[i], over=False)
-        w.add_metadata({"/Title": f"Child-Focused Foundation Statement with Supplement - {parent}"})
+        w.add_metadata({"/Title": "Child-Focused Foundation Statement with Supplement" + (f" - {parent}" if parent else "")})
         with open(out_pdf, "wb") as fh:
             w.write(fh)
     return len(base.pages), made
