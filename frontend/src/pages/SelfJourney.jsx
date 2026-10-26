@@ -5,6 +5,8 @@ import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafety
 import startWithSafetyPhoto from '../components/startWithSafety/start-with-safety-photo.jpg';
 import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
 import { useEscQuickExit } from '../lib/useEscQuickExit';
+import { clearPrivateMarks } from '../lib/privateMarks';
+import { JourneyCelebration } from './selfJourney/JourneyCelebration';
 import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
@@ -284,8 +286,12 @@ export function leaveNow() {
   quickExit();
 }
 
+export function isJourneyComplete() {
+  return readJourneyDone().length === STEPS.length;
+}
+
 function quickExit() {
-  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(OLD_LIBRARY_KEY); } catch {}
+  clearPrivateMarks();
   try { window.speechSynthesis?.cancel(); } catch {}
   window.location.replace(EXIT_URL);
 }
@@ -450,9 +456,12 @@ function Hub({ done, nextUnfinished, onClear }) {
           {done.length === 0 ? 'Start' : 'Continue'}: {nextUnfinished.title} →
         </Link>
       ) : (
-        <Link to={`${BASE}/${FINISH_ID}`} style={st.primaryLink} data-testid="sjr-start">
-          🎉 You've finished, see your next steps →
-        </Link>
+        <>
+          <JourneyCelebration testid="sjr-celebration" />
+          <Link to={`${BASE}/${FINISH_ID}`} style={{ display: 'block', textAlign: 'center', color: PURPLE, fontWeight: 700, padding: '10px 0', marginBottom: 12 }} data-testid="sjr-start">
+            See more next steps →
+          </Link>
+        </>
       )}
 
       <p style={{ ...st.note, margin: '0 0 10px' }}>Tap a picture to open that page.</p>
@@ -741,17 +750,20 @@ function FinishPage({ done }) {
         <Link to={BASE} style={st.backLink} data-testid="sjr-finish-back">← My Self Journey</Link>
       </div>
 
-      <div style={st.celebrate} data-testid="sjr-finish" data-all-done={allDone ? 'true' : 'false'}>
-        <div style={{ fontSize: 44, lineHeight: 1 }} aria-hidden="true">{allDone ? '🎉' : '🧭'}</div>
-        <h1 style={{ ...st.h1, margin: '10px 0 6px' }} data-testid="sjr-finish-title">
-          {allDone ? 'You finished your Self Journey' : 'Almost there'}
-        </h1>
+      {allDone ? (
+        <div data-testid="sjr-finish" data-all-done="true">
+          <h1 style={{ ...st.h1, position: 'absolute', left: -9999 }} data-testid="sjr-finish-title">You finished your Self Journey</h1>
+          <JourneyCelebration testid="sjr-finish-celebration" />
+        </div>
+      ) : (
+      <div style={st.celebrate} data-testid="sjr-finish" data-all-done="false">
+        <div style={{ fontSize: 44, lineHeight: 1 }} aria-hidden="true">🧭</div>
+        <h1 style={{ ...st.h1, margin: '10px 0 6px' }} data-testid="sjr-finish-title">Almost there</h1>
         <p style={{ margin: 0 }}>
-          {allDone
-            ? 'That took real courage and care for your child. Here is what you can do next.'
-            : `You have ${remaining.length} page${remaining.length === 1 ? '' : 's'} left. You can finish them now, or look at your next steps first.`}
+          {`You have ${remaining.length} page${remaining.length === 1 ? '' : 's'} left. You can finish them now, or look at your next steps first.`}
         </p>
       </div>
+      )}
 
       {!allDone && (
         <section style={st.section}>

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Disclaimer from '../components/Disclaimer';
-import { markJourneyStepDone } from './SelfJourney';
+import { isJourneyComplete, markJourneyStepDone } from './SelfJourney';
+import { JourneyCelebration } from './selfJourney/JourneyCelebration';
+import { PrintSummary, printSummary } from './assessment/PrintSummary';
+import { clearPrivateMarks } from '../lib/privateMarks';
 import { ASSESSMENTS, SCALES, scoreAssessment } from '../data/assessmentData';
 
 /**
@@ -38,7 +41,7 @@ const EXIT_URL = 'https://www.google.com/search?q=weather';
 const TAP_GUARD_MS = 350;
 
 function quickExit() {
-  try { localStorage.removeItem('sacp_self_journey_done'); } catch {}
+  clearPrivateMarks();
   try { window.speechSynthesis?.cancel(); } catch {}
   window.location.replace(EXIT_URL);
 }
@@ -262,6 +265,8 @@ function Question({ q, index, total, value, onChoose, onBack, onNext, canNext })
 
 function Results({ id, assessment, answers, answered, onRetake }) {
   const results = useMemo(() => scoreAssessment(assessment, answers), [assessment, answers]);
+  const [withAnswers, setWithAnswers] = useState(false);
+  const [allDone] = useState(isJourneyComplete);
   const firstGrow = [...results.grow, ...results.middle].find(
     (r) => r.link && r.link.href !== `/self-journey/${id}`
   );
@@ -286,6 +291,7 @@ function Results({ id, assessment, answers, answered, onRetake }) {
         </p>
       </div>
       {assessment.notice && <div style={st.notice} data-testid="assessment-results-notice">{assessment.notice}</div>}
+      {allDone && <JourneyCelebration testid="assessment-celebration" />}
 
       <ResultGroup testid="assessment-going-well" title="What’s going well" tone="good" rows={results.strengths} field="strong" empty="Keep going. Every step counts." />
       <ResultGroup testid="assessment-on-your-way" title="On your way" tone="mid" rows={middleRows} field="grow" />
@@ -304,11 +310,25 @@ function Results({ id, assessment, answers, answered, onRetake }) {
 
         <SendPanel id={id} assessment={assessment} answers={answers} results={results} />
 
+        <section style={st.sendCard} data-testid="assessment-print-card">
+          <h2 style={st.h2}>Print for mediation</h2>
+          <p style={{ margin: '0 0 10px', fontSize: 15 }}>
+            A clean summary to bring with you. Choose “Save as PDF” in the print screen to keep a copy on your phone.
+          </p>
+          <label style={{ ...st.consent, ...(withAnswers ? st.consentOn : null) }}>
+            <input type="checkbox" checked={withAnswers} onChange={(e) => setWithAnswers(e.target.checked)} style={st.box} data-testid="assessment-print-include-answers" />
+            Also print every question and my answer
+          </label>
+          <p style={{ ...st.note, margin: '6px 0 0' }}>Your answers are personal. Only include them if you want the mediator to see them.</p>
+          <button type="button" onClick={() => printSummary(assessment.title)} style={st.primaryBtn} data-testid="assessment-print">
+            Print my summary
+          </button>
+        </section>
         <div style={st.smallRow}>
-          <button type="button" onClick={() => window.print()} style={st.textBtn} data-testid="assessment-print">Save a PDF for myself</button>
           <button type="button" onClick={onRetake} style={st.textBtn} data-testid="assessment-retake">Retake</button>
         </div>
       </div>
+      <PrintSummary assessment={assessment} answers={answers} results={results} withAnswers={withAnswers} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Disclaimer from '../components/Disclaimer';
+import { FAVOURITES_KEY, clearPrivateMarks } from '../lib/privateMarks';
 /**
  * CommunicationBuilder — SA CoParents
  *
@@ -123,7 +124,7 @@ function fillTemplate(text, values) {
 }
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 function quickExit() {
-  try { localStorage.removeItem('sacp_self_journey_done'); } catch {}
+  clearPrivateMarks();
   try { window.speechSynthesis?.cancel(); } catch {}
   window.location.replace(EXIT_URL);
 }
@@ -275,11 +276,30 @@ function WriteTool({ draft, setDraft }) {
   );
 }
 // ───────────────────────────── 2. TEMPLATES ─────────────────────────────
+const FAV_CAT = '★ Favourites';
+function readFavs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAVOURITES_KEY));
+    return Array.isArray(saved) ? saved.filter((t) => TEMPLATES.some((x) => x.title === t)) : [];
+  } catch {
+    return [];
+  }
+}
 function TemplatesTool({ onUse }) {
-  const cats = [...new Set(TEMPLATES.map((t) => t.cat))];
+  const [favs, setFavs] = useState(readFavs);
+  const cats = [...(favs.length ? [FAV_CAT] : []), ...new Set(TEMPLATES.map((t) => t.cat))];
   const [cat, setCat] = useState(cats[0]);
   const [open, setOpen] = useState(null);
   const [values, setValues] = useState({});
+  useEffect(() => {
+    try {
+      if (favs.length) localStorage.setItem(FAVOURITES_KEY, JSON.stringify(favs));
+      else localStorage.removeItem(FAVOURITES_KEY);
+    } catch {}
+    if (!favs.length && cat === FAV_CAT) setCat(TEMPLATES[0].cat);
+  }, [favs, cat]);
+  const toggleFav = (title) => setFavs((f) => (f.includes(title) ? f.filter((t) => t !== title) : [...f, title]));
+  const inCat = (t) => (cat === FAV_CAT ? favs.includes(t.title) : t.cat === cat);
   const tpl = open !== null ? TEMPLATES[open] : null;
   const filled = tpl ? fillTemplate(tpl.text, values) : '';
   return (
@@ -291,25 +311,40 @@ function TemplatesTool({ onUse }) {
             type="button"
             onClick={() => { setCat(c); setOpen(null); setValues({}); }}
             style={{ ...st.chip, ...(cat === c ? st.chipOn : null) }}
-            data-testid={`cbx-cat-${slug(c)}`}
+            data-testid={c === FAV_CAT ? 'cbx-cat-favourites' : `cbx-cat-${slug(c)}`}
           >
             {c}
           </button>
         ))}
       </div>
+      <p style={st.note} data-testid="cbx-fav-note">
+        Tap ☆ to keep a template in Favourites. Stars stay on this phone only, and Quick Exit clears them.
+      </p>
       {TEMPLATES.map((t, i) =>
-        t.cat !== cat ? null : (
-          <div key={t.title} style={st.card}>
-            <button
-              type="button"
-              onClick={() => { setOpen(open === i ? null : i); setValues({}); }}
-              style={st.cardHead}
-              aria-expanded={open === i}
-              data-testid={`cbx-template-${slug(t.title)}`}
-            >
-              <span>{t.title}</span>
-              <span aria-hidden="true">{open === i ? '−' : '+'}</span>
-            </button>
+        !inCat(t) ? null : (
+          <div key={t.title} style={st.card} data-testid={`cbx-template-card-${slug(t.title)}`}>
+            <div style={{ display: 'flex', alignItems: 'stretch' }}>
+              <button
+                type="button"
+                onClick={() => { setOpen(open === i ? null : i); setValues({}); }}
+                style={{ ...st.cardHead, flex: 1, minWidth: 0 }}
+                aria-expanded={open === i}
+                data-testid={`cbx-template-${slug(t.title)}`}
+              >
+                <span>{t.title}</span>
+                <span aria-hidden="true">{open === i ? '−' : '+'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleFav(t.title)}
+                aria-pressed={favs.includes(t.title)}
+                aria-label={favs.includes(t.title) ? `Remove ${t.title} from favourites` : `Add ${t.title} to favourites`}
+                style={{ ...st.starBtn, ...(favs.includes(t.title) ? st.starOn : null) }}
+                data-testid={`cbx-fav-${slug(t.title)}`}
+              >
+                {favs.includes(t.title) ? '★' : '☆'}
+              </button>
+            </div>
             {open === i && (
               <div style={{ padding: '0 14px 14px' }}>
                 <p style={st.note}>Fill in the blanks. Keep details general: no addresses or school names.</p>
@@ -599,6 +634,8 @@ const st = {
   btnRow: { display: 'flex', gap: 10, marginTop: 12 },
   card: { border: '2px solid #E2DAF0', borderRadius: 12, marginBottom: 10, overflow: 'hidden' },
   cardHead: { width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, background: '#FFFFFF', border: 'none', padding: 14, fontSize: 16, fontWeight: 700, color: PURPLE, cursor: 'pointer', textAlign: 'left', minHeight: 48 },
+  starBtn: { minWidth: 52, border: 'none', borderLeft: '2px solid #E2DAF0', background: '#FFFFFF', color: '#8A8199', fontSize: 24, lineHeight: 1, cursor: 'pointer', transition: 'color .15s ease, background-color .15s ease' },
+  starOn: { color: '#C98A00', background: '#FFF8E6' },
   preview: { background: PURPLE_LIGHT, borderRadius: 10, padding: 12, margin: '6px 0 12px', whiteSpace: 'pre-wrap' },
   list: { paddingLeft: 20, margin: 0, fontSize: 14 },
   dangerBox: { background: RED_LIGHT, border: `2px solid ${RED}`, borderRadius: 12, padding: 14, marginBottom: 12, color: '#1F1A2E' },
