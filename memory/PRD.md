@@ -127,6 +127,7 @@ key · custom JWT auth (`auth.py`).
 - Samples (made-up family E. (9), N. (13), initials): `-v2-sample.pdf` (Parent 1), `-v2-sample-parent2.pdf`, `-v2-merged-sample.pdf` (scripts/build_foundation_merge_sample.py; data in scripts/foundation_v2_sample.py). Foundation now 7 pp (tables flow).
 - Align copies (text logo 'SA CoParents Align', sacoparentsalign.com): sacoparentsalign-foundation-statement-v2(.pdf|-fillable.pdf), sacoparentsalign-commitment-agreement-v2(.pdf|-fillable.pdf). Not listed on /samples.
 - In-app Foundation builder dialog: 'How do I fill this in?' toggle (foundation-help-toggle) shows FillInHelper with 'This statement' topic. child_info label now initials (both foundation_builder_content.json copies).
+- Total Foundation Statement filled-in example (first card on /samples Edition 2, Open/Download PDF + Word button): `/downloads/sacoparents-foundation-statement-filled-example(.pdf|.docx)`, 6 pp, 68 typing boxes. Built with scripts/build_foundation_merge_custom.py (blank parent → typing box). No real names or case details; private family copies deleted 2026-10-26.
 
 ## Test accounts
 See `test_credentials.md`.

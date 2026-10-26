@@ -45,6 +45,12 @@ const CATEGORIES = [
       "Blank versions with the new Child Wellness & Growth sections: emotional wellness, counseling and therapy, paths to growth, activities, and phones. Use your children's initials, not names.",
     samples: [
       {
+        file: "sacoparents-foundation-statement-filled-example.pdf",
+        word: "sacoparents-foundation-statement-filled-example.docx",
+        title: "Total Foundation Statement — Filled-in Example",
+        blurb: "A father's finished statement for one child (A.), followed by the new supplement pages to type in. No real names or case details.",
+      },
+      {
         file: "sacoparents-foundation-statement-with-supplement.pdf",
         title: "Foundation Statement + Child Wellness Supplement",
         blurb: "The original Foundation Statement, unchanged, with the four new sections added as supplement pages.",
@@ -367,6 +373,16 @@ function SampleCard({ sample, tone, DefaultIcon }) {
         >
           <Download size={12} /> Download
         </a>
+        {sample.word && (
+          <a
+            href={`/downloads/${sample.word}`}
+            download
+            data-testid={`sample-download-word-${sample.file}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D6CFE8] text-[#3D1A78] px-3 py-1.5 text-xs font-semibold hover:bg-[#F5F1FB]"
+          >
+            <FileText size={12} /> Word
+          </a>
+        )}
       </div>
     </div>
   );
