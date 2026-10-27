@@ -143,5 +143,9 @@ key · custom JWT auth (`auth.py`).
 ## Test accounts
 See `test_credentials.md`.
 
+## Print-friendly blank statements (2026-10-27)
+- `sacoparents-foundation-statement-mother|father-print.pdf` (8 pp, black & white, grey hand-writing lines, no typing boxes) from `scripts/build_foundation_print_bw.py` (reuses blank_html + supplement_html). Not yet listed on /samples.
+- Approved next (not built): Save and share button on the in-app own card (save -> preview of what is sent -> one tap confirm -> finished + share; sending still OFF), blank Commitment Agreement (one shared form) tile beside the blank Mother/Father tiles. Align joint test: secure card skipped twice.
+
 ## Align case-update (2026-10-27)
 - Contract: memory/drafts/align_case_update_contract.md. Parent enters own Align invitation code (encrypted). Sending OFF. Who-sees: private to the parent on Align until they include it.
