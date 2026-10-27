@@ -145,6 +145,7 @@ See `test_credentials.md`.
 
 ## Print-friendly blank statements (2026-10-27)
 - `sacoparents-foundation-statement-mother|father-print.pdf` (8 pp, black & white, grey hand-writing lines, no typing boxes) from `scripts/build_foundation_print_bw.py` (reuses blank_html + supplement_html). Not yet listed on /samples.
+- Combined `sacoparents-foundation-statements-mother-then-father.pdf` (16 pp: mother blank then father blank, 258 typing boxes, fields renamed mother_/father_ so they don't mirror). Built ad hoc with pypdf from the two blank PDFs; rebuild after regenerating the blanks.
 - Approved next (not built): Save and share button on the in-app own card (save -> preview of what is sent -> one tap confirm -> finished + share; sending still OFF), blank Commitment Agreement (one shared form) tile beside the blank Mother/Father tiles. Align joint test: secure card skipped twice.
 
 ## Align case-update (2026-10-27)
