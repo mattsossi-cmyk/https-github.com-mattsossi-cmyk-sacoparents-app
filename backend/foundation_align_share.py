@@ -128,9 +128,17 @@ async def delete_token(current: UserPublic = Depends(get_current_user), db=Depen
     return JSONResponse({"has_token": False}, headers=NO_STORE)
 
 
+CASE_UPDATE_PATH = "/api/integrations/case-update"
+
+
+def case_update_url() -> str:
+    url = os.environ["ALIGN_CASE_UPDATE_URL"].strip().rstrip("/")
+    return url if url.endswith(CASE_UPDATE_PATH) else url + CASE_UPDATE_PATH
+
+
 async def _post(body: Dict[str, Any]) -> httpx.Response:
     async with httpx.AsyncClient(timeout=15) as client:
-        return await client.post(os.environ["ALIGN_CASE_UPDATE_URL"], json=body,
+        return await client.post(case_update_url(), json=body,
                                  headers={"x-integration-key": os.environ["INTEGRATION_SHARED_SECRET"]})
 
 

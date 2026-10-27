@@ -16,6 +16,7 @@ import { ArrowLeft, User as UserIcon, Shield, Database, FileText } from "lucide-
 import { useAuth } from "../context/AuthContext";
 import MarketingConsentToggle from "../components/account/MarketingConsentToggle";
 import AlignLinkCard from "../components/account/AlignLinkCard";
+import { DownloadMyInfoCard } from "../components/account/DownloadMyInfoCard";
 import RequestedRemindersSwitch from "../components/account/RequestedRemindersSwitch";
 import CompletionAlertsSwitch from "../components/account/CompletionAlertsSwitch";
 import ProfessionalDigestSwitch from "../components/account/ProfessionalDigestSwitch";
@@ -109,6 +110,7 @@ export default function Account() {
 
         <section className="mt-4">
           <AlignLinkCard />
+          <DownloadMyInfoCard />
         </section>
 
         {/* Related settings pages */}

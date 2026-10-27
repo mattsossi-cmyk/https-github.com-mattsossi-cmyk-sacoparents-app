@@ -21,7 +21,7 @@ crons:
     method: POST
     enabled: true
   - name: release-check
-    description: "Daily check that key pages and PDFs work on the live app; emails the admin only if something fails"
+    description: "Daily check that key pages and PDFs work on the live app (emails the admin only if something fails), then deletes guest sandbox data 1 year after first activity"
     cron: "0 14 * * *"
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     endpoint: "{{BASE_URL}}/api/cron/release-check"

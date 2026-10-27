@@ -176,6 +176,12 @@ async def release_check_cron(
             await run_release_check(db, base_url=origin, trigger="daily")
         except Exception as exc:  # noqa: BLE001
             logger.exception("release-check cron run_id=%s failed: %s", run_id, exc)
+        try:
+            from guest_cleanup import purge_expired_guests
+
+            await purge_expired_guests(db)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("guest cleanup run_id=%s failed: %s", run_id, exc)
 
     background.add_task(_run)
     return {"ok": True, "run_id": run_id, "enqueued": "release-check"}

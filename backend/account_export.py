@@ -1,0 +1,63 @@
+"""GET /api/me/information: a full copy of what this parent's account holds, for "Download my information".
+
+Uses the same ownership rules as account deletion (account_purge). Leaves out sign-in secrets, codes, tokens and
+encrypted values, and shared records that also hold the co-parent's information.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Dict
+
+from bson import ObjectId
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
+
+from account_purge import SKIP, _owner_filter
+from auth import get_current_user, get_db
+from models import UserPublic
+from phi_access_routes import record_phi_access
+
+router = APIRouter(prefix="/me", tags=["me"])
+# Technical records with no information about the parent beyond sign-in or delivery plumbing.
+TECHNICAL = {
+    "user_sessions", "magic_links", "gmail_oauth_states", "link_codes", "share_tokens", "safety_webhook_rejects",
+    "safety_webhook_seen", "safety_webhook_tests", "foundation_statement_voice_cache", "reminder_preview_test_sends",
+    "email_events",
+}
+SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_hash", "session_token", "code",
+               "code_hash", "otp", "secret", "access_token", "refresh_token"}
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def _secret(key: str) -> bool:
+    k = key.lower()
+    return k in SECRET_KEYS or k.endswith(("_enc", "_hash", "_token", "_secret"))
+
+
+def clean(v: Any) -> Any:
+    if isinstance(v, dict):
+        return {k: clean(x) for k, x in v.items() if k != "_id" and not _secret(k)}
+    if isinstance(v, list):
+        return [clean(x) for x in v]
+    if isinstance(v, datetime):
+        return v.isoformat()
+    if isinstance(v, ObjectId):
+        return str(v)
+    if isinstance(v, (bytes, bytearray)):
+        return "(file)"
+    return v
+
+
+@router.get("/information")
+async def my_information(request: Request, user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
+    doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0}) or {}
+    sections: Dict[str, Any] = {}
+    for coll in sorted(await db.list_collection_names()):
+        if coll in SKIP or coll in TECHNICAL or coll.startswith("system."):
+            continue
+        rows = await db[coll].find(_owner_filter(coll, user.user_id, (user.email or "").lower())).to_list(500)
+        if rows:
+            sections[coll] = clean(rows)
+    await record_phi_access(db, user_id=user.user_id, action="export", resource_type="account_information", request=request)
+    body = {"exported_at": datetime.now(timezone.utc).isoformat(), "account": clean(doc), "sections": sections}
+    return JSONResponse(body, headers=NO_STORE)

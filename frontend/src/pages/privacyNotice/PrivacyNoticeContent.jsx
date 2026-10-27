@@ -1,6 +1,8 @@
 import React from "react";
 
-const ALIGN_PRIVACY_URL = process.env.REACT_APP_ALIGN_PRIVACY_URL;
+import { alignPrivacyUrl } from "../../lib/alignLinks";
+
+const ALIGN_PRIVACY_URL = alignPrivacyUrl(process.env.REACT_APP_ALIGN_PRIVACY_URL);
 
 const H2 = "font-serif text-2xl sm:text-3xl text-[#1A1330] mb-3";
 
@@ -146,8 +148,9 @@ export function PrivacyNoticeContent() {
           overwritten after a limited period.
         </p>
         <p data-testid="privacy-notice-copy">
-          <strong>Getting a copy.</strong> You can download your reports as PDFs in the app at any time. For a full copy of the information in your
-          account, email our Privacy Officer from the email address on your account, and we will send it within 7 business days.
+          <strong>Getting a copy.</strong> On your Account page, tap &ldquo;Download my information&rdquo; to get a copy of everything your account
+          holds straight away, as a page you can open, print or save as a PDF. You can also download your reports as PDFs, or email our Privacy
+          Officer from the email address on your account and we will send a copy within 7 business days.
         </p>
         <p data-testid="privacy-notice-delete">
           <strong>Deleting your account.</strong> From the menu, choose &ldquo;Delete my account&rdquo; and type DELETE to confirm. It takes

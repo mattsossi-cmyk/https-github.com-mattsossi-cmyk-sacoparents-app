@@ -121,3 +121,11 @@ def test_test_mode_only_lets_test_parents_send_and_marks_everything_test(monkeyp
                             "priorities": ["TEST: Respect", "TEST: Honesty"]}
     plain = fas.case_update_body("tok", "mother", fields, "2026-10-27T15:04:05Z")["foundation_statement"]
     assert not plain["title"].startswith("TEST") and plain["fields"]["child_name"] == "A., 7"
+
+
+def test_case_update_url_accepts_a_base_url(monkeypatch):
+    import foundation_align_share as fas
+
+    for given in ("https://align.example.test", "https://align.example.test/", "https://align.example.test/api/integrations/case-update"):
+        monkeypatch.setenv("ALIGN_CASE_UPDATE_URL", given)
+        assert fas.case_update_url() == "https://align.example.test/api/integrations/case-update"
