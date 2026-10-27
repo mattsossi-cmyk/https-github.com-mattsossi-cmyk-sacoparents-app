@@ -2,6 +2,7 @@
 const OTHER = { Mom: "their dad", Dad: "their mom" };
 
 export const PARENTS = ["Mom", "Dad"];
+export const TITLE = { Mom: "Mother’s Foundation Statement", Dad: "Father’s Foundation Statement" };
 
 export const FIELDS = [
   { key: "child", label: "Child's initials", input: true, max: 80, hint: "Initials only, not full names.", ph: { Mom: "e.g., A. and L.", Dad: "e.g., A. and L." } },
@@ -43,13 +44,13 @@ export function printStatement(parent, text) {
   if (!w) return false;
   const date = new Date().toLocaleDateString();
   w.document.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>${parent}'s Foundation Statement</title>` +
+    `<!doctype html><html><head><meta charset="utf-8"><title>${TITLE[parent]}</title>` +
       "<style>body{font-family:Georgia,serif;max-width:680px;margin:48px auto;padding:0 24px;color:#1E1A2B;line-height:1.7}" +
       "h1{color:#3D1A78;font-size:26px;margin-bottom:4px}.meta{color:#5F5A6E;font-size:14px;margin-bottom:28px}" +
       "blockquote{margin:0;padding:18px 22px;border-left:5px solid #3D1A78;background:#F1ECFA;font-size:18px}" +
       ".sig{margin-top:56px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #999;padding-top:6px;font-size:13px;color:#5F5A6E}" +
       "footer{margin-top:40px;font-size:12px;color:#888}</style></head><body>" +
-      `<h1>${parent}'s Foundation Statement</h1>` +
+      `<h1>${TITLE[parent]}</h1>` +
       `<p class="meta">SA CoParents · sacoparentsapp.online · ${date}</p>` +
       `<blockquote>${escapeHtml(text)}</blockquote>` +
       '<div class="sig"><div>Signature</div><div>Date</div></div>' +

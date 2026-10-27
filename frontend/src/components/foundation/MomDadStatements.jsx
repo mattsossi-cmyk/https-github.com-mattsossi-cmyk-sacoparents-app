@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
 
+import { TITLE } from "../../lib/parentStatement";
 import { useFoundationStatus } from "../../lib/useFoundationStatus";
 import { ParentStatementCard } from "./ParentStatementCard";
 import "./momDadStatements.css";
@@ -57,7 +58,7 @@ export function MomDadStatements() {
     <section className="fs-section" id="foundation-statements" aria-labelledby="fs-title" data-testid="fs-section">
       <header className="fs-header">
         <p className="fs-eyebrow">Step 1 · Start with your child</p>
-        <h2 id="fs-title">{parent ? `${parent}\u2019s Foundation Statement` : "Your Foundation Statement"}</h2>
+        <h2 id="fs-title">{parent ? TITLE[parent] : "Your Foundation Statement"}</h2>
         <p className="fs-intro">
           You write your own foundation statement, separately and privately. It describes what you want for your child and how
           you will show up as a parent, without talking about the other parent&rsquo;s faults. It becomes the starting point

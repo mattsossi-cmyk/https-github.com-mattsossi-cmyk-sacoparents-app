@@ -1,0 +1,31 @@
+{
+  "summary": "Tested Save / Save and share / Clear / Ready reminder on the Mom statement card on a phone screen (390x844), plus the new card backend routes, the Downloads page (phone and desktop), the Privacy Notice and a regression check of the step-by-step builder's share box. Backend: 32 pytest checks passed and 1 was skipped (iter191 extra + iter190 + iter184 + privacy consent). Frontend: every requested flow behaved as specified. No critical bugs. Two minor UX/design issues found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CardSharePreview AlignCodeBox (prefix card)", "issue": "Once a code is saved inside the share dialog, the whole code box disappears, because it only renders when !preview.has_token. The parent gets no 'code saved' confirmation and cannot change the code from the dialog. FinishAndShare keeps the box with a saved/change state.", "selector": "[data-testid='card-foundation-align-code-saved']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Share dialog on mobile", "issues": ["The disabled confirm button (fs-share-confirm-mom) is almost invisible: very faint text on white. The off note explains why, but the button itself is hard to see.", "The dialog runs edge to edge at 390px (left 0 / right 390) with no side margin. It is usable and there is no horizontal overflow."]},
+      {"screen": "Share dialog 'Answers by topic'", "issues": ["The commit answer appears twice, under 'My commitment as a parent' and again under 'Commitments', because card_fields maps commit to both keys. This is accurate (that is what gets sent) but looks repetitive."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter191_card_share_extra.py", "/app/backend/tests/test_iter190_foundation_card_share.py", "/app/test_reports/pytest/iter191.xml"],
+  "action_items": [
+    "Optional: after a code is saved in the card share dialog, show the AlignCodeBox in its saved state (pass hasToken) instead of hiding it",
+    "Optional: give the disabled confirm button in the share dialog more contrast"
+  ],
+  "critical_code_review_comments": [
+    "CardSaveShare: an Align code saved in the dialog updates preview.has_token but not share.has_token in CardSaveShare. Harmless today.",
+    "POST /foundation-card/me/share sets finished_at before deliver(), so it stays set even on 409/400/502. This matches the spec ('confirming marks finished') but means a failed send still marks the card finished.",
+    "PUT /foundation-card/me cuts over-long values down silently instead of rejecting them. Acceptable because the frontend sets maxLength."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter191_card_share_extra.py"],
+  "success_rate": {"backend": "100% (32 passed, 1 skipped)", "frontend": "100% of requested flows (2 minor UX notes)"},
+  "seed_data_creation": "None kept. Cleaned up: DELETE foundation-card/me and foundation-share/align/token for parent1 and parent2; parent1 role set back to null (verified).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified on mobile: only fs-card-mom shows when the role is mother. Save status texts, Save -> 'Saved' (disabled), edits re-enable Save, reverting the edits returns to the saved state, and saved answers load back on reload. Save and share saves first, and the dialog shows title, content, fields, what else is sent, the off note and the card-prefixed code box; confirm stays disabled even with a code saved, Not now closes the dialog, and the privacy link goes to /privacy-notice#foundation-align. Clear confirm text mentions the saved copy; afterwards saved_at is null. The reminder is hidden while sending is off. The ON states were checked with page.context.route(re.compile(r'.*/api/foundation-share/align$')); the page.route glob did NOT intercept. All 4 reminder/shared-note states were correct. /dashboard?open=foundation must be re-navigated with goto; reload loses the query. Samples edition2 order is correct with no duplicate tiles; all 5 PDFs return 200 application/pdf. No privacy re-accept screen appeared for parent1 (already accepted v13).",
+  "rca of the issue": ""
+}

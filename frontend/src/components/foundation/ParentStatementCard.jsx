@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-import { EMPTY, FIELDS, buildStatement, hasInput, printStatement } from "../../lib/parentStatement";
+import { EMPTY, FIELDS, TITLE, buildStatement, hasInput, printStatement } from "../../lib/parentStatement";
 import { addReady } from "../../lib/parentStatementReady";
 import { useSavedCard } from "../../lib/useSavedCard";
 import { CardSaveShare } from "./CardSaveShare";
@@ -72,7 +72,7 @@ export function ParentStatementCard({ parent }) {
     <article className="fs-card" data-parent={parent} data-testid={`fs-card-${id}`} aria-labelledby={`fs-${id}-title`}>
       <div className="fs-card-head">
         <span className={`fs-badge fs-badge-${id}`} aria-hidden="true">{parent[0]}</span>
-        <h3 id={`fs-${id}-title`}>{parent}&rsquo;s Foundation Statement</h3>
+        <h3 id={`fs-${id}-title`}>{TITLE[parent]}</h3>
       </div>
       <form className="fs-form" autoComplete="off" onSubmit={(e) => e.preventDefault()}>
         {FIELDS.map((f) => {

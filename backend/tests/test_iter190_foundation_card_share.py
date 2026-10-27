@@ -79,7 +79,7 @@ def test_preview_is_exactly_what_would_be_sent_without_personal_details(pair):
     assert d["title"].endswith("Mother's Foundation Statement")
     assert "Steady bedtimes" in d["content"] and "relationship with their dad" in d["content"]
     assert set(d["fields"]) <= ALIGN_KEYS
-    assert d["fields"]["needs"][-1].endswith("Steady bedtimes") and len(d["fields"]["commitments"]) == 4
+    assert d["fields"]["needs"][-1].endswith("Steady bedtimes") and len(d["fields"]["commitments"]) == 3
     assert "parent1@test.com" not in r.text and "case_id" not in r.text and "token" not in d
 
 

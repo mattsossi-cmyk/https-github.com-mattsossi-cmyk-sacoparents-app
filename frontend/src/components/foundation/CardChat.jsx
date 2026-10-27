@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { MessageCircle } from "lucide-react";
 
-import { FIELDS } from "../../lib/parentStatement";
+import { FIELDS, TITLE } from "../../lib/parentStatement";
 import { GuideChat } from "../../pages/portal/guide/GuideChat";
 import { useGuideChat } from "../../pages/portal/guide/useGuideChat";
 
@@ -21,7 +21,7 @@ const cardText = (parent, values) =>
 
 function Chat({ parent, values }) {
   const chat = useGuideChat("/journey-guide/foundation-card/chat", {
-    section: `${parent}'s Foundation Statement`,
+    section: TITLE[parent],
     card: cardText(parent, values),
   });
   return (

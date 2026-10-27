@@ -50,7 +50,7 @@ def card_fields(v: Dict[str, str]) -> Dict[str, Any]:
     g = lambda k: (v.get(k) or "").strip()  # noqa: E731
     out = {"child_name": g("child"), "needs": _lines(g("needs")), "priorities": _lines(g("values")),
            "parent_commitment": g("commit"), "wellness_tech": _lines(g("wellness")),
-           "commitments": [x for k in ("commit", "classes", "support", "communicate") for x in _lines(g(k))]}
+           "commitments": [x for k in ("classes", "support", "communicate") for x in _lines(g(k))]}
     return {k: x for k, x in out.items() if x}
 
 

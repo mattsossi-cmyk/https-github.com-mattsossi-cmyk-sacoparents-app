@@ -55,7 +55,7 @@ export function CardSharePreview({ parent, preview, setPreview, onShared }) {
   const label = preview.shared_from === "card" ? "Send again (replaces your earlier one)" : preview.shared_at ? "Share with Align (replaces your step-by-step statement)" : "Share with Align";
   return (
     <Dialog open onOpenChange={(o) => !o && close()}>
-      <DialogContent className="fs-share-dialog max-h-[90vh] overflow-y-auto sm:max-w-lg" data-testid={`fs-share-dialog-${id}`}>
+      <DialogContent className="fs-share-dialog max-h-[90vh] w-[calc(100%-24px)] overflow-y-auto rounded-xl sm:max-w-lg" data-testid={`fs-share-dialog-${id}`}>
         <DialogHeader>
           <DialogTitle>Check what will be sent to SA CoParents Align</DialogTitle>
           <DialogDescription>This is exactly what Align will receive. Nothing is sent until you tap Share with Align.</DialogDescription>
@@ -72,7 +72,7 @@ export function CardSharePreview({ parent, preview, setPreview, onShared }) {
             role, case code or your co-parent&rsquo;s statement. Sharing marks your statement finished.
           </p>
         </section>
-        {!preview.has_token && <AlignCodeBox prefix="card" hasToken={false} onChange={(has) => setPreview({ ...preview, has_token: has })} />}
+        <AlignCodeBox prefix="card" hasToken={preview.has_token} onChange={(has) => setPreview({ ...preview, has_token: has })} />
         {!preview.sending_on && (
           <p role="note" className="fs-share-off" data-testid={`fs-share-off-${id}`}>
             Sharing with Align is switched off right now, so nothing can be sent yet. Your statement is saved in your account.

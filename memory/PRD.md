@@ -150,6 +150,12 @@ See `test_credentials.md`.
   `foundation_cards`; GET/PUT/DELETE /api/foundation-card/me, GET /me/align-preview, POST /me/share), shared `deliver()` in
   foundation_align_share.py records `shared_from` card|builder (last send replaces the other). Frontend: lib/useSavedCard.js,
   CardSaveShare.jsx, CardSharePreview.jsx (dialog), AlignCodeBox `prefix`. Privacy Notice v13 (re-accept). Samples: combined + 2 print tiles.
+- Card titles now "Mother's / Father's Foundation Statement" (lib/parentStatement.js TITLE; testids still mom/dad).
+- PENDING (waiting for user's HTML file, not yet attached; user gave a local C:\ path): rebuild the Father's statement from
+  father-foundation-statement.html. Decisions: fathers get the new statement, mothers keep today's card; sharing with co-parent
+  ALLOWED (parent chooses); keep Save and share with Align; autosave to account; Download my information includes it; 1-5 children;
+  Sign statement step (tick + full name + date/time, edit removes signature); Print/Save as PDF 8-page US Letter, no cut-off text;
+  page 6 "My Commitment"; keep "not itself a legal agreement or court order" note; remove Fill Sample + Mother/Father tabs.
 - Approved next (not built): Save and share button on the in-app own card (save -> preview of what is sent -> one tap confirm -> finished + share; sending still OFF), blank Commitment Agreement (one shared form) tile beside the blank Mother/Father tiles. Align joint test: secure card skipped twice.
 
 ## Align case-update (2026-10-27)
