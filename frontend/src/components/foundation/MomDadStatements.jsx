@@ -41,7 +41,7 @@ function PickRoleFirst({ status, setRole }) {
       </div>
       {status.my_role && (
         <p className="fs-hint" data-testid="fs-pick-change">
-          Your card couldn&rsquo;t be set from your current choice. You can also change it in <Link to="/case-settings">case settings</Link>.
+          Please check your choice above, or change it in <Link to="/case-settings?back=foundation">case settings</Link>.
         </p>
       )}
       {err && <p className="fs-hint" role="alert" data-testid="fs-pick-error">{err}</p>}

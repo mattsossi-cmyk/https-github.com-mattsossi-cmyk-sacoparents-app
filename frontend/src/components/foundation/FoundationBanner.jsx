@@ -46,6 +46,11 @@ export function FoundationBanner({ testid = "sjr-foundation-banner" }) {
         {STATEMENT_BUTTON[status.status]} →
       </Link>
       {status.has_case && !status.my_role && <RolePicker onPick={setRole} testid={testid} />}
+      {status.my_role && status.label === "your" && (
+        <p style={{ ...st.small, marginTop: 10 }} data-testid={`${testid}-check-role`}>
+          Please check your role in your <Link to="/case-settings" style={{ color: PURPLE }} data-testid={`${testid}-check-role-link`}>case settings</Link>.
+        </p>
+      )}
     </section>
   );
 }

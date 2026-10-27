@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from auth import UserPublic, get_current_user, get_db
 from case_safety import safety_step_text, setup_complete_for
 from court_summary import build_summary
+from foundation_builder_routes import statement_status
 from pdf_base import _safe, render_pdf_copyright
 
 router = APIRouter(prefix="/court-path", tags=["court-path"])
@@ -66,13 +67,14 @@ async def assessment_statuses(db: AsyncIOMotorDatabase, uid: str) -> Dict[str, D
     sa = await db.self_assessment_history.find({"user_id": uid}, {"_id": 0, "completed_at": 1}).sort("completed_at", -1).to_list(1)
     cp = await db.cp_report_history.find_one({"_id": uid}, {"snapshots.submitted_at": 1}) or {}
     cn = await db.child_needs_assessments.find_one({"user_id": uid}, {"_id": 0, "completed_at": 1, "answers": 1}) or {}
-    fb = await db.foundation_builder.find_one({"user_id": uid}, {"_id": 0, "updated_at": 1})
+    fb = await db.foundation_builder.find_one({"user_id": uid}, {"_id": 0, "fields": 1, "finished_at": 1})
     pp = await db.parallel_parenting_plans.find_one({"user_id": uid}, {"_id": 0, "completed_at": 1, "answers": 1}) or {}
     snaps = sorted(s["submitted_at"] for s in cp.get("snapshots") or [] if s.get("submitted_at"))
+    fb_st = statement_status(fb)
     out = {
         "coparent": _st(snaps[-1] if snaps else None),
         "self": _st(sa[0]["completed_at"] if sa else None),
-        "foundation": {"status": "done", "finished_at": fb.get("updated_at")} if fb else _st(None),
+        "foundation": _st(fb["finished_at"] if fb_st == "finished" else None, fb_st == "started"),
         "parallel": _st(pp.get("completed_at"), bool(pp.get("answers"))),
     }
     cn_at, cn_ans = cn.get("completed_at") or {}, cn.get("answers") or {}
@@ -109,7 +111,8 @@ async def build_checklist(db: AsyncIOMotorDatabase, user: UserPublic, requested:
     sa = await db.self_assessment_history.find({"user_id": uid}, {"_id": 0, "completed_at": 1}).sort("completed_at", -1).to_list(100)
     cp = await db.cp_report_history.find_one({"_id": uid}, {"snapshots.submitted_at": 1}) or {}
     cn = await db.child_needs_assessments.find_one({"user_id": uid}, {"_id": 0, "completed_at": 1}) or {}
-    fb = await db.foundation_builder.find_one({"user_id": uid}, {"_id": 0, "updated_at": 1})
+    fb = await db.foundation_builder.find_one({"user_id": uid}, {"_id": 0, "fields": 1, "updated_at": 1, "finished_at": 1})
+    fb_st = statement_status(fb)
 
     case = (ps.get("court_key") or "").strip()
     snaps = sorted(s["submitted_at"] for s in cp.get("snapshots") or [] if s.get("submitted_at"))
@@ -136,8 +139,9 @@ async def build_checklist(db: AsyncIOMotorDatabase, user: UserPublic, requested:
               "done" if not cn_left else "in_progress" if cn_done else "todo",
               ", ".join(cn_done) + " done" + (f" · {', '.join(cn_left)} left" if cn_left else "") if cn_done else "",
               "Fill in your child's needs in Self Journey (Card 3)."),
-        _item("card4", "Foundation Statement", "done" if fb else "todo",
-              f"Saved {_day(fb.get('updated_at'))}" if fb and fb.get("updated_at") else "Saved" if fb else "",
+        _item("card4", "Foundation Statement", {"finished": "done", "started": "in_progress"}.get(fb_st, "todo"),
+              f"Finished {_day(fb['finished_at'])}" if fb_st == "finished"
+              else f"Saved {_day(fb.get('updated_at'))} · not marked finished yet".strip() if fb_st == "started" else "",
               "Write your Foundation Statement in Self Journey (Card 4)."),
         _item("biff", "BIFF messages saved", "done" if biff else "todo", f"{len(biff)} saved" if biff else "",
               "Rewrite a message in the Communication Builder and save it."),

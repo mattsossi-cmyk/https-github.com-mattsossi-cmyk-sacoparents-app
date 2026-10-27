@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { useCaseSettings } from "../lib/useCaseSettings";
@@ -17,13 +17,16 @@ function SettingRow({ item, i }) {
 export default function CaseSettingsPage({ rolesOnly = false }) {
   const settings = useCaseSettings();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   if (rolesOnly) {
+    const back = () => (params.get("back") === "foundation" ? navigate("/dashboard?open=foundation") : navigate(-1));
     return (
       <main data-testid="case-settings-page" className="min-h-screen gentle-bg py-8 sm:py-12">
         <div className="max-w-xl mx-auto px-4">
-          <button type="button" onClick={() => navigate(-1)} data-testid="case-settings-back" className="inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-[#3D1A78] mb-6">
+          <button type="button" onClick={back} data-testid="case-settings-back" className="inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-[#3D1A78] mb-6">
             <ArrowLeft size={15} /> Back
           </button>
+          <h1 className="font-sans font-extrabold text-3xl sm:text-4xl text-[#1A1330] tracking-tight" data-testid="case-settings-title">Your case settings</h1>
           <MyCaseRole emptyText="You're not linked to a case yet. Once you are, you can choose your role here." />
         </div>
       </main>

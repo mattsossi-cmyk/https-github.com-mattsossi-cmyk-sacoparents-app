@@ -19,15 +19,21 @@ export function FinishAndShare({ fb }) {
     api.get("/foundation-share/align").then(({ data }) => setShare(data)).catch(() => {});
   }, [user]);
 
-  if (!user) return null;
   const started = Object.values(fb.fields || {}).some((v) => (v || "").trim());
+  // Clearing every answer un-finishes the statement (the server does the same on save).
+  useEffect(() => {
+    if (!started) setFinishedAt(null);
+  }, [started]);
+
+  if (!user) return null;
+  const finished = !!finishedAt && started;
 
   const toggleFinished = async () => {
     setBusy(true);
     setNote("");
     try {
-      if (!finishedAt && !(await fb.save())) throw new Error("save");
-      const { data } = await api.post("/foundation-builder/me/finished", { finished: !finishedAt });
+      if (!finished && !(await fb.save())) throw new Error("save");
+      const { data } = await api.post("/foundation-builder/me/finished", { finished: !finished });
       setFinishedAt(data.finished_at || null);
       setShare((await api.get("/foundation-share/align")).data);
     } catch (e) {
@@ -53,17 +59,17 @@ export function FinishAndShare({ fb }) {
 
   return (
     <div data-testid="foundation-finish-share" className="mt-4 rounded-xl border border-purple-100 bg-purple-50/50 p-3 space-y-2">
-      {finishedAt ? (
+      {finished ? (
         <p data-testid="foundation-finished-badge" className="text-xs font-bold text-emerald-700">
           <i className="fa-solid fa-circle-check mr-1"></i> You marked your statement finished.
         </p>
       ) : (
         <p className="text-xs text-slate-600">When your statement says what you want it to, mark it finished.</p>
       )}
-      <button type="button" data-testid="foundation-mark-finished" disabled={busy || (!finishedAt && !started)} onClick={toggleFinished} className="w-full py-2.5 rounded-full border border-purple-700 text-purple-800 text-xs font-bold hover:bg-white disabled:opacity-50 transition-colors">
-        {finishedAt ? "Mark as not finished" : "Mark as finished"}
+      <button type="button" data-testid="foundation-mark-finished" disabled={busy || (!finished && !started)} onClick={toggleFinished} className="w-full py-2.5 rounded-full border border-purple-700 text-purple-800 text-xs font-bold hover:bg-white disabled:opacity-50 transition-colors">
+        {finished ? "Mark as not finished" : "Mark as finished"}
       </button>
-      {finishedAt && share?.can_share && (
+      {finished && share?.can_share && (
         <div data-testid="foundation-align-share" className="pt-1">
           <button type="button" data-testid="foundation-share-align" disabled={busy} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
             Share with Align

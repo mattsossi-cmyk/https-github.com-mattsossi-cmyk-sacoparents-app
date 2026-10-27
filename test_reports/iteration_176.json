@@ -1,0 +1,34 @@
+{
+  "summary": "Retest of iteration_175 action items at 390x844. Backend: 19/19 pytest pass (iter180 + iter181 + new iter182: clearing answers sets status to not_started with can_share=false and finished_at=None; whitespace-only answers count as empty; an empty statement cannot be marked finished; two parents with the same role both get 'your'; POST share returns 409 'switched off'; 401 when signed out). Frontend: works for null role (fs-pick-role shown, no cards, title 'Your Foundation Statement'), for mother (only fs-card-mom, \"Mom’s\") and for father (only fs-card-dad, \"Dad’s\"). Duplicate role: fs-pick-role + fs-pick-change link to /case-settings, and the other parent's role is not revealed. /case-settings rolesOnly mode works and updates the Foundation card and banner labels. Banner case-settings link works. Tab title is 'Notes' and is restored afterwards. The Court card4 back label is 'Back to Court Page'. Share appears only after finishing, the who-sees sentence is correct, the 409 note shows, and no requests went to sacoparentsalign.com. Quick Exit is present and there is no horizontal overflow. The Downloads Mother Blank tile sits after the Father Blank tile, and all 6 files return 200 with the correct type. One requirement failed: signed-out /case-settings creates a guest session instead of redirecting to login.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "App.js /case-settings route", "issue": "Signed-out visit does NOT redirect to login. ProtectedRoute is used without requireRealUser, so it silently POSTs /api/auth/guest and shows the consent screen, then the guest 'not linked to a case' view. The spec requires a redirect to login.", "selector": "[data-testid=case-settings-page]", "priority": "MEDIUM"},
+      {"component": "FinishAndShare.jsx", "issue": "After clearing every answer in the builder and tapping Save, the backend un-finishes (status not_started) but the UI still shows 'You marked your statement finished', 'Mark as not finished' and the Share with Align button until the page reloads. finishedAt/share are only fetched on mount.", "selector": "[data-testid=foundation-finished-badge], [data-testid=foundation-share-align]", "priority": "LOW"},
+      {"component": "Court page step 4 modal", "issue": "For a parent whose statement was cleared (status not_started), YOUR PROGRESS still shows 'Completed · Saved <date>'. This does not match the banner, which shows 'Start'.", "selector": "[data-testid=court-spot-step-4] modal", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Self Journey banner (duplicate roles)", "issues": ["When both parents chose the same role, the banner shows 'Your Foundation Statement' with no role picker and no case-settings link (the picker shows only when my_role is null). The only way to fix it is the Foundation page."]},
+      {"screen": "/case-settings (rolesOnly)", "issues": ["Back uses navigate(-1). Coming from the Foundation page, it lands on /dashboard home, not the Foundation view, because ?open=foundation was stripped.", "There is no page heading. Only the role card shows on a mostly empty page."]},
+      {"screen": "Foundation page fs-pick-change copy", "issues": ["'Your card couldn’t be set from your current choice' is vague. Consider plainer wording such as 'Please check your choice'. It does not leak the other parent's role, which is good."]},
+      {"screen": "Court step-4 modal", "issues": ["The button is labelled 'Ask Emergent AI'. This vendor branding is visible to parents (pre-existing)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter182_foundation_retest.py", "/app/backend/tests/test_iter181_foundation_extra.py", "/app/backend/tests/test_iter180_foundation_banner_share.py", "/app/test_reports/pytest/iter182_all.xml"],
+  "action_items": [
+    "Add requireRealUser to the /case-settings ProtectedRoute in App.js so signed-out visitors are sent to /login?redirect=/case-settings.",
+    "FinishAndShare: refetch /foundation-builder/me and /foundation-share/align after the builder saves (or derive 'finished' as finishedAt && started), so clearing every answer hides the finished badge and Share button straight away.",
+    "Optional: in the banner, show the case-settings link (or the picker) when my_role is set but label is 'your' (duplicate role). Make the court step-4 progress use statement status, not savedAt."
+  ],
+  "critical_code_review_comments": [
+    "MomDadStatements.jsx: PickRoleFirst re-picking the same duplicate role succeeds silently and nothing changes. There is no feedback that the card still can't be shown.",
+    "The fs-privacy text says 'answers... are never saved'. That is true for the local card, but the builder above on the same page saves to the server, which may confuse parents."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter182_foundation_retest.py"],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "~92% (1 spec item failed: signed-out /case-settings redirect)"},
+  "seed_data_creation": "None. Parent1 fields were snapshotted and restored. `python backend/tests/iter181_state.py restore` was run at the end: both roles are null and nothing is finished.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The browser tool context may hold an auth cookie between runs. To test signed out, clear cookies, then watch for POST /api/auth/guest. On new contexts the legal-ack modal appears on /dashboard: tick legal-ack-checkbox and continue. Court step 4: click court-spot-step-4, then the dialog Start/Review button. Restore state with iter181_state.py restore."
+}

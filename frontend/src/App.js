@@ -311,7 +311,7 @@ function AppRoutes() {
         <Route path="/communication-builder" element={<CommunicationBuilder />} />
         <Route path="/calendar" element={<CalendarPage />} />
         {/* Case settings are not shown to families yet (any limits a case has still apply); only their own role on the case. */}
-        <Route path="/case-settings" element={<ProtectedRoute><CaseSettingsPage rolesOnly /></ProtectedRoute>} />
+        <Route path="/case-settings" element={<ProtectedRoute requireRealUser><CaseSettingsPage rolesOnly /></ProtectedRoute>} />
         <Route path="/plan-options" element={<Navigate to="/" replace />} />
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
