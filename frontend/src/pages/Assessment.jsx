@@ -200,7 +200,7 @@ function Shell({ children }) {
       <div style={st.helpBar} role="note" className="no-print" data-testid="assessment-help-bar">
         In danger? <a href="tel:911" style={st.helpLink}>Call 911</a> · DV{' '}
         <a href="tel:18007997233" style={st.helpLink}>1-800-799-7233</a> · Text START to 88788 ·{' '}
-        <a href="tel:988" style={st.helpLink}>988</a>
+        <a href="tel:988" style={st.helpLink}>988 Suicide &amp; Crisis Lifeline</a>
       </div>
       <main style={st.main}>{children}</main>
       <footer style={st.footer}>

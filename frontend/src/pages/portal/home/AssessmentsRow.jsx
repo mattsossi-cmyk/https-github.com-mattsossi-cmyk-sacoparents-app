@@ -20,7 +20,7 @@ export function AssessmentsRow() {
       <h2 id="pd-assessments-title" className="text-base font-bold text-[#3D1A78]">
         Assessments
       </h2>
-      <p className="mt-0.5 mb-3 text-xs text-[#4B4567]">Private: your answers stay on your screen and are never saved.</p>
+      <p className="mt-0.5 mb-3 text-xs text-[#4B4567]">Private: assessment answers stay on your screen and are never saved.</p>
       <ul className="grid grid-cols-2 gap-2.5">
         {ROW.map(({ id, Icon, name, href, alert }) => (
           <li key={id}>

@@ -371,7 +371,7 @@ export default function SelfJourney() {
       <div style={st.helpBar} role="note" data-testid="sjr-help-bar">
         In danger? <a href="tel:911" style={st.helpLink} data-testid="sjr-call-911">Call 911</a> · DV{' '}
         <a href="tel:18007997233" style={st.helpLink} data-testid="sjr-call-dv">1-800-799-7233</a> · Text START to 88788 ·{' '}
-        <a href="tel:988" style={st.helpLink} data-testid="sjr-call-988">988</a>
+        <a href="tel:988" style={st.helpLink} data-testid="sjr-call-988">988 Suicide &amp; Crisis Lifeline</a>
       </div>
 
       <ProgressBar percent={percent} doneCount={done.length} minutesLeft={minutesLeft} />

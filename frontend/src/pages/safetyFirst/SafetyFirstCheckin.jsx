@@ -69,7 +69,7 @@ export default function SafetyFirstCheckin() {
       </header>
       <div role="note" className="bg-[#FEF3F2] px-4 py-1.5 text-center text-[13px] text-[#B42318]" data-testid="sfc-help-bar">
         In danger? <a href="tel:911" className="font-bold underline">Call 911</a> · DV <a href="tel:18007997233" className="font-bold underline">1-800-799-7233</a> · Text START to 88788 ·{" "}
-        <a href="tel:988" className="font-bold underline">988</a>
+        <a href="tel:988" className="font-bold underline">988 Suicide &amp; Crisis Lifeline</a>
       </div>
       <main className="mx-auto max-w-xl space-y-4 px-4 py-5">
         {result ? (

@@ -1054,69 +1054,35 @@ export function JourneyShell({
   // -----------------------------------------------------------------
   // LANDING — welcome artwork + two doors + goal card.
   // -----------------------------------------------------------------
+  const pathBtn = ({ key, title, line, tag, tint, onClick }) => (
+    <button
+      key={key}
+      type="button"
+      data-testid={`door-${key}`}
+      onClick={onClick}
+      className={`path-btn path-glow-${key} w-full text-left bg-white border-2 rounded-2xl p-4 flex flex-wrap items-center gap-3 ${tint}`}
+    >
+      <span className="path-art shrink-0 w-[4.5rem] h-14">
+        <img src={`/images/path-art-${key}.webp`} alt="" width={72} height={54} data-testid={`door-${key}-art`} className="w-full h-full object-cover" />
+      </span>
+      <div className="min-w-[8rem] flex-1">
+        <div className="text-sm font-bold text-slate-900">{title}</div>
+        <p className="text-[0.6875rem] text-slate-600 mt-0.5 leading-snug">{line}</p>
+        {NEW_HOME_ON && (
+          <span className="pd-vars block mt-1.5" data-testid={`door-tag-${key}`}><PrivacyTag kind={tag} small /></span>
+        )}
+      </div>
+      <i aria-hidden="true" className="ml-auto fa-solid fa-chevron-right text-slate-400"></i>
+    </button>
+  );
   const doorButtons = (
-          <div className="space-y-3">
-            <button
-              type="button"
-              data-testid="door-court"
-              onClick={() => openDoor("court")}
-              className="w-full text-left bg-white hover:bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 path-btn flex flex-wrap items-center gap-3"
-            >
-              <span className="path-art shrink-0 w-14 h-14 border border-indigo-100"><img src="/images/path-court.webp" alt="" width={56} height={56} data-testid="door-court-art" className="w-full h-full object-cover" /></span>
-              <div className="min-w-[8rem] flex-1">
-                <div className="text-sm font-bold text-slate-900">
-                  Court Ordered
-                </div>
-                <p className="text-[0.6875rem] text-indigo-700 mt-0.5 leading-snug">
-                  Referred by a court, mediator, or attorney.
-                </p>
-                {NEW_HOME_ON && (
-                  <span className="pd-vars block mt-1.5" data-testid="door-tag-court"><PrivacyTag kind="you_pro" small /></span>
-                )}
-              </div>
-              <i aria-hidden="true" className="ml-auto fa-solid fa-chevron-right text-indigo-400"></i>
-            </button>
-            <button
-              type="button"
-              data-testid="door-self"
-              onClick={() => navigate("/self-journey")}
-              className="w-full text-left bg-white hover:bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 path-btn flex flex-wrap items-center gap-3"
-            >
-              <span className="path-art shrink-0 w-14 h-14 border border-purple-100"><img src="/images/path-self.webp" alt="" width={56} height={56} data-testid="door-self-art" className="w-full h-full object-cover" /></span>
-              <div className="min-w-[8rem] flex-1">
-                <div className="text-sm font-bold text-slate-900">
-                  Self Journey
-                </div>
-                <p className="text-[0.6875rem] text-purple-700 mt-0.5 leading-snug">
-                  Starting on my own.
-                </p>
-                {NEW_HOME_ON && (
-                  <span className="pd-vars block mt-1.5" data-testid="door-tag-self"><PrivacyTag kind="share_or_link" small /></span>
-                )}
-              </div>
-              <i aria-hidden="true" className="ml-auto fa-solid fa-chevron-right text-purple-400"></i>
-            </button>
-            <button
-              type="button"
-              data-testid="door-comm"
-              onClick={() => onOpenCommBuilder()}
-              className="w-full text-left bg-white hover:bg-sky-50 border border-dashed border-sky-300 rounded-2xl px-4 py-3 path-btn flex flex-wrap items-center gap-3"
-            >
-              <span className="path-art shrink-0 w-14 h-14 border border-sky-100"><img src="/images/path-comm.webp" alt="" width={56} height={56} data-testid="door-comm-art" className="w-full h-full object-cover" /></span>
-              <div className="min-w-[8rem] flex-1">
-                <div className="text-sm font-bold text-slate-900">
-                  Communication Builder
-                </div>
-                <p className="text-[0.6875rem] text-sky-800 mt-0.5 leading-snug">
-                  Not a separate path. A message-writing tool you can open any time, from either path.
-                </p>
-                {NEW_HOME_ON && (
-                  <span className="pd-vars block mt-1.5" data-testid="door-tag-comm"><PrivacyTag kind="only_you_unless" small /></span>
-                )}
-              </div>
-              <i aria-hidden="true" className="ml-auto fa-solid fa-chevron-right text-sky-400"></i>
-            </button>
-          </div>
+    <div className="space-y-3">
+      {[
+        { key: "self", title: "Self Journey", line: "Starting on my own.", tag: "share_or_link", tint: "border-emerald-200 hover:bg-emerald-50/60", onClick: () => navigate("/self-journey") },
+        { key: "court", title: "Court Ordered Path", line: "Referred by a court, mediator, or attorney.", tag: "you_pro", tint: "border-orange-200 hover:bg-orange-50/60", onClick: () => openDoor("court") },
+        { key: "comm", title: "Communication Builder", line: "A message-writing tool you can open any time, from either path.", tag: "only_you_unless", tint: "border-sky-200 hover:bg-sky-50/60", onClick: () => onOpenCommBuilder() },
+      ].map(pathBtn)}
+    </div>
   );
   const welcomeArt = (
     <WelcomeArtwork

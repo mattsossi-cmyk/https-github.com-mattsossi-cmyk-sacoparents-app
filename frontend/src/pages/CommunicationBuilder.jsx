@@ -165,7 +165,7 @@ export default function CommunicationBuilder() {
       <div style={st.helpBar} role="note" data-testid="cbx-help-bar">
         In danger? <a href="tel:911" style={st.helpLink}>Call 911</a> · DV{' '}
         <a href="tel:18007997233" style={st.helpLink}>1-800-799-7233</a> · Text START to 88788 ·{' '}
-        <a href="tel:988" style={st.helpLink}>988</a>
+        <a href="tel:988" style={st.helpLink}>988 Suicide &amp; Crisis Lifeline</a>
       </div>
       <main style={st.main}>
         <h1 style={st.h1} data-testid="cbx-title">Communication Builder</h1>

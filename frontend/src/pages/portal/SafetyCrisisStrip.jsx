@@ -48,7 +48,7 @@ export function SafetyCrisisStrip({ bottom = "bottom-16" }) {
             data-testid="crisis-988"
             className="underline decoration-rose-300 hover:text-white"
           >
-            988
+            988 Suicide &amp; Crisis Lifeline
           </a>
         </div>
       </div>

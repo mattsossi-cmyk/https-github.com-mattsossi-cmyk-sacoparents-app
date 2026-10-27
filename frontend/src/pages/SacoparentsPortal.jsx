@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import JourneyFlow from "./JourneyFlow";
 
@@ -248,6 +249,18 @@ export default function SacoparentsPortal() {
 
   const initialisedRef = useRef(false);
   const printDate = useMemo(() => new Date().toLocaleDateString(), []);
+  // The report header exists only while printing, so page readers never see it on the home page.
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const on = () => flushSync(() => setPrinting(true));
+    const off = () => setPrinting(false);
+    window.addEventListener("beforeprint", on);
+    window.addEventListener("afterprint", off);
+    return () => {
+      window.removeEventListener("beforeprint", on);
+      window.removeEventListener("afterprint", off);
+    };
+  }, []);
 
   // BIFF live-refine state. biffStatus: idle | loading | ai (AI-reviewed wording) | unavailable.
   const [biffLoading, setBiffLoading] = useState(false);
@@ -753,7 +766,7 @@ export default function SacoparentsPortal() {
 
   const saveLegalReport = useCallback(() => {
     writeJson(LEGAL_REPORT_KEY, legalReport);
-    alert("Official Legal Conflict Resolution Report draft saved!");
+    alert("Conflict Resolution Report draft saved!");
   }, [legalReport]);
 
   // BIFF suggested wording: only AI-reviewed text is ever shown; no rule-based placeholder or tone label.
@@ -1619,10 +1632,11 @@ export default function SacoparentsPortal() {
         </div>
       </header>
 
-      {/* PRINT-ONLY LEGAL HEADER */}
+      {/* PRINT-ONLY REPORT HEADER */}
+      {printing && (
       <div className="print-only p-6 border-b-2 border-purple-900">
         <h1 className="text-2xl font-bold text-purple-950">
-          sacoparentsapp.online - Official Legal Conflict Resolution & Alignment Report
+          sacoparentsapp.online - SA CoParents Conflict Resolution & Alignment Report
         </h1>
         <p className="text-xs text-slate-600">
           Created by Matt Sossi, Founder of SA CoParents (San Antonio, Texas)
@@ -1632,6 +1646,7 @@ export default function SacoparentsPortal() {
           {courtKey || "Self-Guided Coparenting Journey"}
         </p>
       </div>
+      )}
 
       {/* MAIN CONTAINER */}
       <main className="max-w-md mx-auto px-4 py-4 flex-1 w-full space-y-4">

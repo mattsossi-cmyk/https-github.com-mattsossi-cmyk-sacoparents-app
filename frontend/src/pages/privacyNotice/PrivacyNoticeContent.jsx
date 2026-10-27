@@ -9,6 +9,7 @@ const H2 = "font-serif text-2xl sm:text-3xl text-[#1A1330] mb-3";
 export function PrivacyNoticeContent() {
   return (
     <div data-testid="privacy-notice-content" className="space-y-10">
+      <p data-testid="privacy-notice-updated" className="text-sm text-[#4B4567]">Last updated: October 27, 2026</p>
       <section id="promise" data-testid="privacy-notice-promise" className="scroll-mt-6">
         <h2 className={H2}>1. Our promise</h2>
         <p>
@@ -108,16 +109,21 @@ export function PrivacyNoticeContent() {
           Journey.
         </p>
         <p data-testid="privacy-notice-comm-builder">
-          The Communication Builder works only on your phone. It does not use AI, and nothing you type there is saved or sent anywhere. You copy the
-          finished message and send it yourself.
+          If you are not signed in, the Communication Builder works only on your phone. It does not use AI, and nothing you type there is saved or sent
+          anywhere. When you are signed in, the full Communication Builder can suggest calmer wording with AI (see section 4) and keeps the messages you
+          save in your account so you can come back to them; only you can see them. Either way, you copy the finished message and send it yourself.
         </p>
       </section>
 
       <section id="ai" data-testid="privacy-notice-ai" className="scroll-mt-6 space-y-4">
         <h2 className={H2}>4. AI tools</h2>
         <p>
-          Some tools use AI, for example the AI Coach, the Journey Guide and the BIFF Coach. When you use one, the text you type is sent to our AI
-          service providers, OpenAI and Anthropic (Claude), to write a reply or a draft.
+          Some tools use AI, for example the AI Coach, the Journey Guide, the BIFF Coach, the signed-in Communication Builder and the Foundation
+          Statement wording helper. When you use one, the text you type is sent to our AI service providers, OpenAI and Anthropic (Claude), to write a
+          reply or a draft. The wording helper also receives the answers on your own statement card with each question, only for that reply.
+        </p>
+        <p data-testid="privacy-notice-ai-chats-saved">
+          Chats with the Journey Guide and the wording helper are saved to your account so you can come back to them. Only you can see them.
         </p>
         <p>A warning appears above every AI input.</p>
         <p>
@@ -131,8 +137,38 @@ export function PrivacyNoticeContent() {
         </p>
       </section>
 
+      <section id="keep" data-testid="privacy-notice-keep" className="scroll-mt-6 space-y-4">
+        <h2 className={H2}>5. Keeping, copying and deleting your information</h2>
+        <p data-testid="privacy-notice-retention">
+          <strong>How long we keep it.</strong> We keep the information saved in your account until you delete your account. We do not delete it
+          automatically after a set time. The assessments on the home page, the Safety First check-in and your Mom or Dad statement card are never
+          saved, so there is nothing to keep. Access you give a professional ends on the date you set. Copies in our hosting provider&apos;s backups are
+          overwritten after a limited period.
+        </p>
+        <p data-testid="privacy-notice-copy">
+          <strong>Getting a copy.</strong> You can download your reports as PDFs in the app at any time. For a full copy of the information in your
+          account, email our Privacy Officer from the email address on your account, and we will send it within 7 business days.
+        </p>
+        <p data-testid="privacy-notice-delete">
+          <strong>Deleting your account.</strong> From the menu, choose &ldquo;Delete my account&rdquo; and type DELETE to confirm. It takes
+          effect straight away and removes your profile, saved assessments and results, Foundation Statement, agreements, journal, goals, AI chats,
+          documents you sent, share links, invitations, your SACOparentsAlign link and your SACOparentsAlign invitation code. In a case or comparison
+          you share with your co-parent or a professional, your part is removed and it shows &ldquo;A parent deleted their account&rdquo;; their own
+          information stays with them. For legal record-keeping we keep access logs and consent records, with your name, email and account replaced by
+          an anonymous code. Copies someone already downloaded, and anything SACOparentsAlign already holds, can&apos;t be recalled from this app. If
+          you can&apos;t sign in, email our Privacy Officer to ask for deletion.
+        </p>
+        <p data-testid="privacy-notice-unlink">
+          <strong>Unlinking from SACOparentsAlign.</strong> On your Account page, choose &ldquo;Unlink Align&rdquo;. SACOparentsAlign straight away
+          stops being able to read your Situation Snapshot, Special Needs summaries and, if you chose to share them, your Communication Style answers.
+          Anything SACOparentsAlign already saved stays there until you remove it on SACOparentsAlign, delete your SACOparentsAlign account, or ask its
+          Privacy Officer in writing. Your SACOparentsAlign invitation code for sharing your Foundation Statement stays in your account until you remove
+          it in the Share area or delete your account.
+        </p>
+      </section>
+
       <section id="contact" data-testid="privacy-notice-contact" className="scroll-mt-6 space-y-4">
-        <h2 className={H2}>5. Questions or complaints</h2>
+        <h2 className={H2}>6. Questions or complaints</h2>
         <p>
           Contact our Privacy Officer, Matt Sossi, at{" "}
           <a href="mailto:mattsossi@bsossi.com" data-testid="privacy-notice-email" className="text-[#3D1A78] font-semibold underline underline-offset-2">

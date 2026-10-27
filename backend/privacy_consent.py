@@ -10,8 +10,8 @@ from fastapi import HTTPException, Request
 
 # The one place the Privacy Notice version lives. Bump it whenever /privacy-notice changes
 # (tests/test_privacy_consent.py fails if the notice text changes without a bump).
-PRIVACY_NOTICE_VERSION = "2026-10-27-v11"
-PRIVACY_NOTICE_TEXT_SHA256 = "7d2ce92611e41d7ecaec269c58ff3f6f681a8d851bbcba532e64e7fc815cb5d3"
+PRIVACY_NOTICE_VERSION = "2026-10-27-v12"
+PRIVACY_NOTICE_TEXT_SHA256 = "9c9ec2b78ff638e7b48318fa956b08b2e7a47795b35245e88add2d8353f70fe5"
 # Version of the first-visit "Just so we're on the same page" pop-up, recorded together with consent.
 LEGAL_ACK_VERSION = "v1"
 
