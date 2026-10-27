@@ -1,4 +1,4 @@
-// Mom & Dad Foundation Statements: prompts and the sentence builder. Nothing here is saved or sent.
+// Mom & Dad Foundation Statements: prompts and the sentence builder (saving lives in useSavedCard.js).
 const OTHER = { Mom: "their dad", Dad: "their mom" };
 
 export const PARENTS = ["Mom", "Dad"];

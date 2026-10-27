@@ -49,7 +49,7 @@ function PickRoleFirst({ status, setRole }) {
   );
 }
 
-// The signed-in parent's own private statement card only: nothing is saved, sent or stored.
+// The signed-in parent's own private statement card only: saved on Save, sent to Align only after they confirm.
 export function MomDadStatements() {
   const { status, setRole } = useFoundationStatus();
   const parent = CARD_FOR[status?.label];
@@ -64,7 +64,7 @@ export function MomDadStatements() {
           for finding shared ground.
         </p>
         <p className="fs-privacy" role="note" data-testid="fs-privacy">
-          <Lock size={14} aria-hidden="true" /> Private: what you type on this card stays on your screen and is never saved. Only the wording helper&rsquo;s chat is saved to your account.
+          <Lock size={14} aria-hidden="true" /> Private: what you type stays on your screen until you tap Save. Your saved copy is kept in your account, only you can see it, and Clear deletes it. Nothing goes to Align unless you check it and confirm.
         </p>
       </header>
       {!status ? null : parent ? (

@@ -52,7 +52,7 @@ export function FinishAndShare({ fb }) {
     setNote("");
     try {
       const { data } = await api.post("/foundation-share/align");
-      setShare((s) => ({ ...s, shared_at: data.shared_at }));
+      setShare((s) => ({ ...s, shared_at: data.shared_at, shared_from: "builder" }));
       setNote("Sent. Align will also email you a short notice.");
     } catch (e) {
       setNote(errText(e, "Couldn't share right now. Nothing was sent."));
@@ -77,7 +77,7 @@ export function FinishAndShare({ fb }) {
         <div data-testid="foundation-align-share" className="pt-1 space-y-2">
           <AlignCodeBox hasToken={share.has_token} onChange={(has) => setShare((s) => ({ ...s, has_token: has }))} />
           <button type="button" data-testid="foundation-share-align" disabled={busy || !share.has_token} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
-            {share.shared_at ? "Send again to Align (replaces your earlier one)" : "Share with Align"}
+            {share.shared_from === "builder" ? "Send again to Align (replaces your earlier one)" : share.shared_at ? "Share with Align (replaces your statement card)" : "Share with Align"}
           </button>
           <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 leading-snug">
             {share.who_sees}{" "}
@@ -85,7 +85,12 @@ export function FinishAndShare({ fb }) {
               How sharing works
             </Link>
           </p>
-          {share.shared_at && (
+          {share.shared_at && share.shared_from === "card" && (
+            <p data-testid="foundation-shared-other" className="text-[0.6875rem] text-slate-600">
+              Align has your statement card from {new Date(share.shared_at).toLocaleDateString([], { dateStyle: "medium" })}. Sending this one replaces it.
+            </p>
+          )}
+          {share.shared_at && share.shared_from !== "card" && (
             <p data-testid="foundation-shared-at" className="text-[0.6875rem] font-semibold text-emerald-700">
               <i className="fa-solid fa-circle-check mr-1"></i>
               Align received it {new Date(share.shared_at).toLocaleDateString([], { dateStyle: "medium" })} at{" "}

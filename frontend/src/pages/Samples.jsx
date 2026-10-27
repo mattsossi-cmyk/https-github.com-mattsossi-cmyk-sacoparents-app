@@ -74,6 +74,21 @@ const CATEGORIES = [
         blurb: "A mother's wording with every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
       },
       {
+        file: "sacoparents-foundation-statements-mother-then-father.pdf",
+        title: "Foundation Statements — Mother's then Father's (One File)",
+        blurb: "Both blank versions in one PDF: the mother's first, then the father's. Each half has its own typing boxes.",
+      },
+      {
+        file: "sacoparents-foundation-statement-mother-print.pdf",
+        title: "Foundation Statement — Mother's Version (Print at home)",
+        blurb: "Black and white with light lines to write on by hand. Easy on printer ink.",
+      },
+      {
+        file: "sacoparents-foundation-statement-father-print.pdf",
+        title: "Foundation Statement — Father's Version (Print at home)",
+        blurb: "Black and white with light lines to write on by hand. Easy on printer ink.",
+      },
+      {
         file: "sacoparents-foundation-statement-with-supplement.pdf",
         title: "Foundation Statement + Child Wellness Supplement",
         blurb: "The original Foundation Statement, unchanged, with the six new sections added as supplement pages.",

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 
 import { EMPTY, FIELDS, buildStatement, hasInput, printStatement } from "../../lib/parentStatement";
 import { addReady } from "../../lib/parentStatementReady";
+import { useSavedCard } from "../../lib/useSavedCard";
+import { CardSaveShare } from "./CardSaveShare";
 import ListenButton from "../../pages/selfJourneyGuide/ListenButton";
 import { CardChat } from "./CardChat";
 import { ReadyAnswers } from "./ReadyAnswers";
@@ -34,9 +36,10 @@ function useFlash() {
   return [flash, show];
 }
 
-// One parent's private statement card. Answers live only in this component's state.
+// One parent's private statement card. Answers are saved to their own account only when they tap Save.
 export function ParentStatementCard({ parent }) {
   const [values, setValues] = useState(EMPTY);
+  const card = useSavedCard(setValues);
   const [flash, show] = useFlash();
   const id = parent.toLowerCase();
   const filled = hasInput(values);
@@ -53,8 +56,16 @@ export function ParentStatementCard({ parent }) {
     if (action === "copy") return show(action, (await copyText(text)) ? "Copied" : "Copy failed");
     if (!printStatement(parent, text)) show(action, "Allow pop-ups to print");
   };
-  const clear = () => {
-    if (!filled || window.confirm("Clear this statement? This cannot be undone.")) setValues(EMPTY);
+  const clear = async () => {
+    const msg = card.hasSaved ? "Clear this statement? Your saved copy will be deleted too. This cannot be undone." : "Clear this statement? This cannot be undone.";
+    if ((filled || card.hasSaved) && !window.confirm(msg)) return;
+    setValues(EMPTY);
+    if (!card.hasSaved) return;
+    try {
+      await card.remove();
+    } catch {
+      show("clear", "Couldn't delete the saved copy");
+    }
   };
 
   return (
@@ -99,9 +110,10 @@ export function ParentStatementCard({ parent }) {
           {flash.print || "Print / Save PDF"}
         </button>
         <button type="button" className="fs-btn fs-btn-ghost" onClick={clear} data-testid={`fs-clear-${id}`}>
-          Clear
+          {flash.clear || "Clear"}
         </button>
       </div>
+      <CardSaveShare parent={parent} values={values} filled={filled} card={card} />
       <CardChat parent={parent} values={values} />
     </article>
   );

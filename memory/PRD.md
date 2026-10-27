@@ -146,6 +146,10 @@ See `test_credentials.md`.
 ## Print-friendly blank statements (2026-10-27)
 - `sacoparents-foundation-statement-mother|father-print.pdf` (8 pp, black & white, grey hand-writing lines, no typing boxes) from `scripts/build_foundation_print_bw.py` (reuses blank_html + supplement_html). Not yet listed on /samples.
 - Combined `sacoparents-foundation-statements-mother-then-father.pdf` (16 pp: mother blank then father blank, 258 typing boxes, fields renamed mother_/father_ so they don't mirror). Built ad hoc with pypdf from the two blank PDFs; rebuild after regenerating the blanks.
+- Save and share (2026-10-27, built, backend tests 21 passed; UI not yet browser-tested): `backend/foundation_card_routes.py` (collection
+  `foundation_cards`; GET/PUT/DELETE /api/foundation-card/me, GET /me/align-preview, POST /me/share), shared `deliver()` in
+  foundation_align_share.py records `shared_from` card|builder (last send replaces the other). Frontend: lib/useSavedCard.js,
+  CardSaveShare.jsx, CardSharePreview.jsx (dialog), AlignCodeBox `prefix`. Privacy Notice v13 (re-accept). Samples: combined + 2 print tiles.
 - Approved next (not built): Save and share button on the in-app own card (save -> preview of what is sent -> one tap confirm -> finished + share; sending still OFF), blank Commitment Agreement (one shared form) tile beside the blank Mother/Father tiles. Align joint test: secure card skipped twice.
 
 ## Align case-update (2026-10-27)

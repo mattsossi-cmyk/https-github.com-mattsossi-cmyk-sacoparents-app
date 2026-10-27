@@ -65,16 +65,21 @@ export function PrivacyNoticeContent() {
           Situation Snapshot and Special Needs summaries. Your four Communication Style answers (your three choices and the message you pasted, with the
           date you answered) are sent to SACOparentsAlign only if you say yes. There they are seen only by the professionals assigned to your case and,
           when needed, SA CoParents administrators. They never go to your co-parent, the court, or any report. You can change your answer at any time on your Account page. Your reflection answers are never sent to
-          SACOparentsAlign, and your Foundation Statement is sent only if you tap &ldquo;Share with Align&rdquo; (see below).
+          SACOparentsAlign, and your Foundation Statement is sent only if you choose to share it (see below).
         </p>
         <p id="foundation-align" data-testid="privacy-notice-foundation-align" className="scroll-mt-6">
           <strong>Sharing your Foundation Statement with SACOparentsAlign.</strong> Your Foundation Statement stays in this app unless you choose to
-          share it. After you mark it finished, a &ldquo;Share with Align&rdquo; button appears, and nothing is sent until you tap it. Each tap sends
-          your statement as it is at that moment and replaces the copy you sent before. To share, you enter the invitation code SACOparentsAlign
-          gave you, once. We keep it encrypted in your account, never show it back, and use it only when you tap &ldquo;Share with Align&rdquo;; you
-          can remove it at any time. We send that code, the date you marked your statement finished, a title such as &ldquo;Mother&apos;s Foundation
+          share it. You can share your statement card or the longer step-by-step statement. What you type on the card stays on your screen until
+          you tap &ldquo;Save&rdquo;; the saved copy is kept in your account, only you can see it, and &ldquo;Clear&rdquo; deletes it. &ldquo;Save and
+          share with Align&rdquo; shows you exactly what will be sent, and nothing is sent until you confirm; confirming marks your card finished. For
+          the longer statement, a &ldquo;Share with Align&rdquo; button appears after you mark it finished, and nothing is sent until you tap it. Each
+          send is your statement as it is at that moment and replaces the copy you sent before, whichever of the two it was. To share, you enter the
+          invitation code SACOparentsAlign gave you, once. We keep it encrypted in your account, never show it back, and use it only when you share;
+          you can remove it at any time. We send that code, the date you finished, a title such as &ldquo;Mother&apos;s Foundation
           Statement&rdquo;, the statement text (up to 5,000 characters) and your answers by topic: your child&apos;s initials and ages, your shared
-          purpose, hopes and goals, your child&apos;s needs, principles and values, and your commitments. Parent names, email addresses, your role and
+          purpose, hopes and goals, your child&apos;s needs, principles and values, your commitments and, from the card, how you will support your
+          child&apos;s emotional wellness, the classes and events you will go to, how you will support their relationship with their other parent and
+          how you will communicate when you disagree. Parent names, email addresses, your role and
           your case code are not sent, and your co-parent&apos;s statement is never sent with yours.
         </p>
         <p data-testid="privacy-notice-foundation-align-keep">
