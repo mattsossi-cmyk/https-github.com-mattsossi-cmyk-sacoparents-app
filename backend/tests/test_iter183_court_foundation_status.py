@@ -3,6 +3,7 @@ import os
 
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 
 load_dotenv("/app/frontend/.env")
@@ -76,6 +77,7 @@ def test_states(s2):
     assert c["status"] == "todo"
 
 
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_share_align_409(s2):
     s = s2
     s.put(f"{BASE}/foundation-builder/me", json={"fields": {"core_goals": "TEST_goal"}}, timeout=20)

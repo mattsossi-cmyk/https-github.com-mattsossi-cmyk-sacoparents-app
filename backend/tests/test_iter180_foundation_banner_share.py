@@ -6,6 +6,7 @@ import os
 
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 
 load_dotenv("/app/backend/.env")
@@ -104,6 +105,7 @@ def test_cannot_open_other_parents_statement_by_changing_the_address(parents):
     assert p1.get(f"{BASE}/foundation-builder/me?user_id={other_id}", timeout=20).json()["fields"]["core_goals"] == "TEST_ITER180 mine"
 
 
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_share_with_align_is_off_and_sends_nothing(parents):
     p1, _ = parents
     p1.put(f"{BASE}/foundation-builder/me", json={"fields": {"core_goals": "TEST_ITER180 share"}}, timeout=20)
@@ -121,11 +123,16 @@ def test_share_with_align_is_off_and_sends_nothing(parents):
 def test_switch_stays_off_and_body_matches_align_contract(monkeypatch):
     import foundation_align_share as fas
 
-    assert fas.sending_on() is False
-    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "true")
-    assert fas.sending_on() is False  # still off: WEBHOOKS_ENABLED is not "true"
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "false")
     monkeypatch.setenv("WEBHOOKS_ENABLED", "true")
+    assert fas.sending_on() is False  # the Foundation switch alone decides; the old webhook switch doesn't turn it on
+    monkeypatch.delenv("WEBHOOKS_ENABLED")
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "true")
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_URL", "https://align.example.test/api/integrations/case-update")
+    monkeypatch.setenv("INTEGRATION_SHARED_SECRET", "unit-test-only")
     assert fas.sending_on() is True
+    monkeypatch.delenv("INTEGRATION_SHARED_SECRET")
+    assert fas.sending_on() is False
     fields = {"parent_names": "PRIVATE NAME", "child_info": "A., 7", "statement": "Our purpose",
               "core_goals": "- Feel safe\n- Do well at school", "child_needs": "Routine", "commitments": "Be on time"}
     body = fas.case_update_body("tok-123", "mother", fields, "2026-10-27T15:04:05Z")

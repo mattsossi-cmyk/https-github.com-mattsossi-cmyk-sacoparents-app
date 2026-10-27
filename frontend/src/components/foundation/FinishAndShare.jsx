@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../lib/api";
@@ -78,7 +79,12 @@ export function FinishAndShare({ fb }) {
           <button type="button" data-testid="foundation-share-align" disabled={busy || !share.has_token} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
             {share.shared_at ? "Send again to Align (replaces your earlier one)" : "Share with Align"}
           </button>
-          <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 leading-snug">{share.who_sees}</p>
+          <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 leading-snug">
+            {share.who_sees}{" "}
+            <Link to="/privacy-notice#foundation-align" data-testid="foundation-share-privacy-link" className="font-bold text-purple-800 underline">
+              How sharing works
+            </Link>
+          </p>
           {share.shared_at && <p data-testid="foundation-shared-at" className="text-[0.6875rem] text-emerald-700">Shared {new Date(share.shared_at).toLocaleDateString()}</p>}
         </div>
       )}

@@ -3,6 +3,7 @@ import os
 
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 
 load_dotenv("/app/frontend/.env")
@@ -90,6 +91,7 @@ def test_distinct_roles_labels(p):
 
 
 # Share POST stays off: 409 even when finished
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_share_post_409_when_finished(p):
     p1, _ = p
     p1.put(f"{BASE}/foundation-builder/me", json={"fields": {"core_goals": "TEST_ITER182"}}, timeout=20)

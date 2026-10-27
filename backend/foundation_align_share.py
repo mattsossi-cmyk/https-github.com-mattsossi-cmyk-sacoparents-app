@@ -7,7 +7,8 @@ POST   /api/foundation-share/align         one case-update per tap; 409 while se
 
 Align contract (memory/drafts/align_case_update_contract.md): POST ALIGN_CASE_UPDATE_URL, header x-integration-key =
 INTEGRATION_SHARED_SECRET, body {token, status: "foundation", foundation_statement{completed_at, title, content, fields}}.
-Sending is OFF unless WEBHOOKS_ENABLED=true and ALIGN_CASE_UPDATE_ENABLED=true. Never logs content or tokens.
+Sending is OFF unless ALIGN_CASE_UPDATE_ENABLED=true (its own switch; the old WEBHOOKS_ENABLED switch is not needed and
+doesn't turn it on). Never logs content or tokens.
 """
 from __future__ import annotations
 
@@ -26,14 +27,13 @@ from auth import UserPublic, get_current_user, get_db
 from case_safety import decrypt, encrypt
 from foundation_builder_routes import CONTENT, statement_status
 from foundation_status_routes import my_case, role_label
-from webhook_switch import webhooks_on
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["integrations"])
 _COLL = "foundation_align_shares"
 NO_STORE = {"Cache-Control": "no-store"}
 WHO_SEES = ("Only you will see it on SA CoParents Align until you choose to include it in your case there; "
-            "your professional and your co-parent won't see it before then.")
+            "the professionals on your case and your co-parent won't see it before then.")
 OFF = "Sharing with Align is switched off right now. Nothing was sent."
 MAX_CONTENT = 5000
 LABELS = {f["key"]: f["label"] for f in CONTENT["fields"]}
@@ -72,7 +72,7 @@ def case_update_body(token: str, label: str, fields: Dict[str, str], finished_at
 
 
 def sending_on() -> bool:
-    return (webhooks_on() and os.environ.get("ALIGN_CASE_UPDATE_ENABLED") == "true"
+    return (os.environ.get("ALIGN_CASE_UPDATE_ENABLED") == "true"
             and bool(os.environ.get("ALIGN_CASE_UPDATE_URL")) and bool(os.environ.get("INTEGRATION_SHARED_SECRET")))
 
 

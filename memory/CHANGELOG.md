@@ -9782,3 +9782,11 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Who-sees sentence changed to match Align's contract: "Only you will see it on SA CoParents Align until you choose to include it in your case there; your professional and your co-parent won't see it before then." Privacy draft updated (still unpublished).
 - Card helper Talk: autoSend — recording stops ~1.5s after the parent stops talking and the words are sent (VoiceTypeButton watchSilence, GuideChat voiceAutoSend). Other chats keep check-first.
 - Contract saved: memory/drafts/align_case_update_contract.md. ALIGN_CASE_UPDATE_URL test slot still points at production; set it to the Align preview URL before the coordinated test.
+
+## 2026-10-27 — Privacy Notice v11 (Foundation sharing with Align), Foundation-only switch (PREVIEW ONLY)
+- Privacy Notice 2026-10-27-v11 (every parent re-accepts): new paragraphs privacy-notice-foundation-align (#foundation-align) + privacy-notice-foundation-align-keep, using Align's confirmed retention/removal facts (kept until removed / Align account deleted / written request to Align's Privacy Officer within 30 days; held-not-included stays private, replaced on re-send; no time-based deletion; backups overwritten; court/downloaded copies can't be recalled). Old line "Foundation Statement answers are never sent" corrected. Draft file updated to match.
+- Share area links "How sharing works" -> /privacy-notice#foundation-align. Who-sees: "...the professionals on your case and your co-parent won't see it before then."
+- sending_on() now = ALIGN_CASE_UPDATE_ENABLED=="true" + URL + INTEGRATION_SHARED_SECRET (old WEBHOOKS_ENABLED switch no longer needed; other Align connections untouched).
+- Preview key probe against Align preview: invalid token -> 404 (key accepted). Off-only tests skip themselves when sending is on (tests/foundation_share_env.py).
+- Waiting on: user to set ALIGN_CASE_UPDATE_URL (preview) to Align's preview address + ALIGN_CASE_UPDATE_ENABLED=true (preview) via secure card; Align's Mother/Father test codes.
+- Align-side gaps reported by Align (not this app): account deletion doesn't clear held foundation_imports; no one-click withdraw.

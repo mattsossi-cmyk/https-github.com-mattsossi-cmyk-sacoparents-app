@@ -4,6 +4,7 @@ import os
 
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
 
@@ -12,7 +13,7 @@ load_dotenv("/app/frontend/.env")
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
 CODE = "TESTALIGNtok_179-xyz"
 WHO = ("Only you will see it on SA CoParents Align until you choose to include it in your case there; "
-       "your professional and your co-parent won't see it before then.")
+       "the professionals on your case and your co-parent won't see it before then.")
 FORBIDDEN = {"parent", "role", "author", "parent_email", "case_id"}
 ALIGN_KEYS = {"child_name", "shared_purpose", "vision", "strengths", "child_may_need", "future", "parent_commitment",
               "priorities", "needs", "concerns", "wellness_tech", "commitments", "goals"}
@@ -52,6 +53,7 @@ def test_auth_required(method, path):
 
 
 # Status shape + wording
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_status_shape_and_who_sees(p1):
     r = p1.get(f"{BASE}/foundation-share/align", timeout=20)
     assert r.status_code == 200 and "no-store" in r.headers.get("cache-control", "")
@@ -78,6 +80,7 @@ def test_token_validation(p1, tok, code):
 
 
 # Finished + code -> 409 off, shared_at null, raw code nowhere
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_finished_with_code_409_and_never_returned(p1):
     p1.put(f"{BASE}/foundation-builder/me", json={"fields": {"core_goals": "TEST_ITER179 goals"}}, timeout=20)
     assert p1.post(f"{BASE}/foundation-builder/me/finished", json={"finished": True}, timeout=20).status_code == 200

@@ -3,7 +3,7 @@
 - Preview (test first): POST https://align-report.preview.emergentagent.com/api/integrations/case-update
 - Production (only when Align says so): POST https://sacoparentsalign.com/api/integrations/case-update
 - Headers: `x-integration-key: <INTEGRATION_SHARED_SECRET>` (preview and production values differ), `Content-Type: application/json`
-- No `/api/integrations/import`. Sending stays OFF behind ALIGN_CASE_UPDATE_ENABLED + WEBHOOKS_ENABLED until Align confirms.
+- No `/api/integrations/import`. Sending is switched by ALIGN_CASE_UPDATE_ENABLED alone (WEBHOOKS_ENABLED not used). Preview key checked 2026-10-27: invalid token -> 404 (key accepted), no key -> 401.
 
 Body, one request per parent with that parent's own Align invitation token:
 {"token": "...", "status": "foundation", "foundation_statement": {"completed_at": "ISO", "title": "Mother's Foundation Statement",

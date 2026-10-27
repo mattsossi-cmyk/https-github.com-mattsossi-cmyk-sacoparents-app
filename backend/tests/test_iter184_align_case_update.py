@@ -5,6 +5,7 @@ import os
 import httpx
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
 
@@ -43,6 +44,7 @@ def p1():
     s.post(f"{BASE}/foundation-builder/me/finished", json={"finished": False}, timeout=20)
 
 
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_code_is_saved_encrypted_never_returned_and_sending_stays_off(p1):
     uid = p1.get(f"{BASE}/auth/me", timeout=20).json().get("user_id")
     p1.delete(f"{BASE}/foundation-share/align/token", timeout=20)

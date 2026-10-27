@@ -61,8 +61,28 @@ export function PrivacyNoticeContent() {
           <strong>Sharing with SACOparentsAlign.</strong> If you link your account to SACOparentsAlign with a link code, SACOparentsAlign can read your
           Situation Snapshot and Special Needs summaries. Your four Communication Style answers (your three choices and the message you pasted, with the
           date you answered) are sent to SACOparentsAlign only if you say yes. There they are seen only by the professionals assigned to your case and,
-          when needed, SA CoParents administrators. They never go to your co-parent, the court, or any report. You can change your answer at any time on your Account page. Your reflection and Foundation Statement answers are never sent to
-          SACOparentsAlign.
+          when needed, SA CoParents administrators. They never go to your co-parent, the court, or any report. You can change your answer at any time on your Account page. Your reflection answers are never sent to
+          SACOparentsAlign, and your Foundation Statement is sent only if you tap &ldquo;Share with Align&rdquo; (see below).
+        </p>
+        <p id="foundation-align" data-testid="privacy-notice-foundation-align" className="scroll-mt-6">
+          <strong>Sharing your Foundation Statement with SACOparentsAlign.</strong> Your Foundation Statement stays in this app unless you choose to
+          share it. After you mark it finished, a &ldquo;Share with Align&rdquo; button appears, and nothing is sent until you tap it. Each tap sends
+          your statement as it is at that moment and replaces the copy you sent before. To share, you enter the invitation code SACOparentsAlign
+          gave you, once. We keep it encrypted in your account, never show it back, and use it only when you tap &ldquo;Share with Align&rdquo;; you
+          can remove it at any time. We send that code, the date you marked your statement finished, a title such as &ldquo;Mother&apos;s Foundation
+          Statement&rdquo;, the statement text (up to 5,000 characters) and your answers by topic: your child&apos;s initials and ages, your shared
+          purpose, hopes and goals, your child&apos;s needs, principles and values, and your commitments. Parent names, email addresses, your role and
+          your case code are not sent, and your co-parent&apos;s statement is never sent with yours.
+        </p>
+        <p data-testid="privacy-notice-foundation-align-keep">
+          <strong>What SACOparentsAlign does with it.</strong> SACOparentsAlign holds it privately for you only. The professionals assigned to your case,
+          your co-parent, the court and SACOparentsAlign&apos;s AI tools see nothing until you choose to include it in your case there, and SACOparentsAlign emails you
+          a short notice, without your statement, when it arrives. SACOparentsAlign keeps a statement you include until you remove it, delete your
+          SACOparentsAlign account, or ask its Privacy Officer in writing (it acts within 30 days). Until you include it, it stays on hold for you
+          only: sending again replaces it, and you can ask the Privacy Officer to remove it. SACOparentsAlign does not delete case information
+          automatically after a set time, and copies in its hosting provider&apos;s backups are overwritten after a limited period. Copies already in
+          a court submission, or downloaded or printed by others, cannot be recalled. If you have safety concerns, you don&apos;t have to share, and
+          you can use Quick Exit at any time.
         </p>
       </section>
 

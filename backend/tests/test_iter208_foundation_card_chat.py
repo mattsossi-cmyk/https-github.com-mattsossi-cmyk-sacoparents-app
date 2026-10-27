@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 import requests
+from foundation_share_env import OFF_ONLY, SENDING_ON
 from dotenv import load_dotenv
 from pymongo import MongoClient
 
@@ -151,6 +152,7 @@ def test_downloads(name):
 
 
 # Regression: Share with Align 409 switched off after finished
+@pytest.mark.skipif(SENDING_ON, reason=OFF_ONLY)
 def test_share_still_off(p):
     p1, _ = p
     fb = p1.get(f"{BASE}/foundation-builder/me", timeout=20).json()
