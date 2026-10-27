@@ -92,6 +92,7 @@ import ProgressPage from "@/pages/Progress";
 import AdminDashboard from "@/pages/AdminDashboard";
 import AdminUsers from "@/pages/AdminUsers";
 import AdminAccountCounts from "@/pages/AdminAccountCounts";
+import AdminAlignTestLog from "@/pages/AdminAlignTestLog";
 import AdminConsentCounts from "@/pages/AdminConsentCounts";
 import AdminConsentTrend from "@/pages/AdminConsentTrend";
 import AdminSurveys from "@/pages/AdminSurveys";
@@ -633,6 +634,14 @@ function AppRoutes() {
           element={
             <ProtectedRoute>
               <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/align-test-log"
+          element={
+            <ProtectedRoute requireRealUser>
+              <AdminAlignTestLog />
             </ProtectedRoute>
           }
         />

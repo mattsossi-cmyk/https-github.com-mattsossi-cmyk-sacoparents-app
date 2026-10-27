@@ -9797,3 +9797,10 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Signed-in: Communication tile, BIFF Tool nav, Self Journey step 6 and every /communication-builder link open the earlier full-screen dashboard builder (CommunicationBuilderView: picture, Write→Suggest→Copy or Save, AI wording, history). /communication-builder → CommunicationBuilderRoute: signed-in → /dashboard?open=comm-builder; signed-out → simple on-device page (CommunicationBuilder.jsx).
 - Home (NEW_HOME door view): welcome picture removed; starts with "Pick your path" (door-landing) + three buttons door-court / door-self / door-comm, then Assessments.
 - Still open from before: hourly live-site check, Align test codes, Test Send Log (user hasn't answered; sacoparentsalign.com 503 at 13:38 UTC).
+
+## 2026-10-27 — Hourly Align live check, owner-only Align test send log, path button photos
+- Cron `align-live-check` (hourly, replaced the stopped sj-weekly-note entry; still 5 crons) → POST /api/cron/align-live-check → align_live_check.run_check: one connection check to https://sacoparentsalign.com/api/integrations/case-update with a made-up code, no family data. First non-5xx answer → one email to OPERATOR_EMAIL (404 = key accepted, 401 = key rejected). State in collection align_live_check (_id "state": last_checked_at, last_status, up, back_at, notified_at). Was 503 at 13:54 UTC.
+- Test send log: every test-mode send (ALIGN_CASE_UPDATE_ENABLED="test") stores {at, sender "Test mother"/"Test father", http_status, reply{ok, case_status, detail}} in foundation_align_send_log; never statement text or codes. Page /admin/align-test-log (admin only, ADMIN_EMAILS) + link on /admin. API GET /api/analytics/admin/align-test-log.
+- Home path buttons now show photos cropped from the old welcome image: /images/path-court.webp, path-self.webp, path-comm.webp.
+- Tests: tests/test_iter185_align_live_check.py (5) + related suites, 21 passed.
+- A deploy was started by the user before these changes; the new cron/page reach production only on the next deploy.

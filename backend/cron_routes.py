@@ -181,6 +181,31 @@ async def release_check_cron(
     return {"ok": True, "run_id": run_id, "enqueued": "release-check"}
 
 
+@router.post("/align-live-check")
+async def align_live_check_cron(
+    background: BackgroundTasks,
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+    db=Depends(get_db),
+) -> Dict[str, Any]:
+    """Hourly: is sacoparentsalign.com answering again? Emails the owner once, the first time it is.
+
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    """
+    _verify_cron_auth(authorization)
+    run_id = request.headers.get("X-Webhook-Id") or "manual"
+    from align_live_check import run_check
+
+    async def _run() -> None:
+        try:
+            await run_check(db)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("align-live-check cron run_id=%s failed: %s", run_id, exc)
+
+    background.add_task(_run)
+    return {"ok": True, "run_id": run_id, "enqueued": "align-live-check"}
+
+
 @router.post("/self-journey-weekly-note")
 async def self_journey_weekly_note_cron(
     background: BackgroundTasks,

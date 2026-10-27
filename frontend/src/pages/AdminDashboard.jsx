@@ -809,6 +809,13 @@ export default function AdminDashboard() {
               >
                 Manage all users →
               </Link>
+              <Link
+                to="/admin/align-test-log"
+                className="text-xs font-medium text-[#3D1A78] hover:underline"
+                data-testid="admin-align-test-log-link"
+              >
+                Align test sends →
+              </Link>
             </div>
           </div>
           {recentUsers.length === 0 ? (

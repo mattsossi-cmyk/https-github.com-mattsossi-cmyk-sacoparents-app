@@ -1062,9 +1062,7 @@ export function JourneyShell({
               onClick={() => openDoor("court")}
               className="w-full text-left bg-white hover:bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 transition-colors flex flex-wrap items-center gap-3"
             >
-              <div className="shrink-0 w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                <i className="fa-solid fa-gavel text-xl"></i>
-              </div>
+              <img src="/images/path-court.webp" alt="" width={56} height={56} data-testid="door-court-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-indigo-100" />
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Court Ordered
@@ -1084,9 +1082,7 @@ export function JourneyShell({
               onClick={() => navigate("/self-journey")}
               className="w-full text-left bg-white hover:bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 transition-colors flex flex-wrap items-center gap-3"
             >
-              <div className="shrink-0 w-12 h-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
-                <i className="fa-solid fa-door-open text-xl"></i>
-              </div>
+              <img src="/images/path-self.webp" alt="" width={56} height={56} data-testid="door-self-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-purple-100" />
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Self Journey
@@ -1106,9 +1102,7 @@ export function JourneyShell({
               onClick={() => onOpenCommBuilder()}
               className="w-full text-left bg-white hover:bg-sky-50 border border-dashed border-sky-300 rounded-2xl px-4 py-3 transition-colors flex flex-wrap items-center gap-3"
             >
-              <div className="shrink-0 w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
-                <i className="fa-solid fa-comments text-lg"></i>
-              </div>
+              <img src="/images/path-comm.webp" alt="" width={56} height={56} data-testid="door-comm-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-sky-100" />
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Communication Builder

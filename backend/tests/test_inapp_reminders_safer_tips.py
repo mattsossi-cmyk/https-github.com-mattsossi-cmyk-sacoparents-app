@@ -85,7 +85,7 @@ def test_retake_and_weekly_emails_are_off():
     src = open(os.path.join(os.path.dirname(__file__), "..", "cron_routes.py")).read()
     assert "send_reassess_reminders" not in src and "send_weekly_notes" not in src
     crons = yaml.safe_load(open("/app/.emergent/crons.yml"))["crons"]
-    assert next(c for c in crons if c["name"] == "sj-weekly-note")["enabled"] is False
+    assert all(c["enabled"] is False for c in crons if c["name"] == "sj-weekly-note")  # stopped; entry may be removed
     assert next(c for c in crons if c["name"] == "sa-reassess-reminder")["enabled"] is True
 
 

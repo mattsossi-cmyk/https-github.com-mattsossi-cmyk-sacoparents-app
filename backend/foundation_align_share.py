@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from auth import UserPublic, get_current_user, get_db
 from case_safety import decrypt, encrypt
 from foundation_builder_routes import CONTENT, statement_status
+from align_live_check import log_test_send
 from foundation_status_routes import my_case, role_label
 
 log = logging.getLogger(__name__)
@@ -40,7 +41,8 @@ MAX_CONTENT = 5000
 LABELS = {f["key"]: f["label"] for f in CONTENT["fields"]}
 TITLES = {"mother": "Mother's Foundation Statement", "father": "Father's Foundation Statement"}
 # In "test" mode only these clearly marked test parents can send (test mother, test father).
-TEST_SENDERS = {"parent1@test.com", "parent2@test.com"}
+TEST_SENDER_NAMES = {"parent1@test.com": "Test mother", "parent2@test.com": "Test father"}
+TEST_SENDERS = set(TEST_SENDER_NAMES)
 # Parent names are never sent: Align's token alone decides whose statement it is.
 CONTENT_KEYS = ("child_info", "statement", "core_goals", "child_needs", "co_values", "commitments")
 
@@ -143,12 +145,18 @@ async def share_with_align(current: UserPublic = Depends(get_current_user), db=D
         raise HTTPException(400, "Add your Align invitation code first.")
     _, label = role_label(s["case"], current.user_id)
     token = decrypt(s["share"]["align_token_enc"])["token"]
-    body = case_update_body(token, label, s["doc"].get("fields") or {}, s["doc"]["finished_at"], test=send_mode() == "test")
+    test = send_mode() == "test"
+    body = case_update_body(token, label, s["doc"].get("fields") or {}, s["doc"]["finished_at"], test=test)
+    sender = TEST_SENDER_NAMES.get(current.email.strip().lower(), "Test parent")
     try:
         r = await _post(body)
     except httpx.HTTPError as exc:
         log.warning("Foundation Statement share to Align failed: %s", type(exc).__name__)
+        if test:
+            await log_test_send(db, sender=sender, status=type(exc).__name__, reply={"detail": "No answer from Align"})
         raise HTTPException(502, "Align couldn't be reached. Nothing was shared. Please try again later.")
+    if test:
+        await log_test_send(db, sender=sender, status=r.status_code, reply=_reply(r))
     if r.status_code == 404:
         raise HTTPException(400, "Align didn't recognise your invitation code. Please check it and try again.")
     if r.status_code != 200:
@@ -157,3 +165,11 @@ async def share_with_align(current: UserPublic = Depends(get_current_user), db=D
     at = datetime.now(timezone.utc).isoformat()
     await db[_COLL].update_one({"user_id": current.user_id}, {"$set": {"shared_at": at, "case_id": s["case"]["case_id"]}})
     return JSONResponse({"shared_at": at}, headers=NO_STORE)
+
+
+def _reply(r: httpx.Response) -> Dict[str, Any]:
+    try:
+        data = r.json()
+    except ValueError:
+        return {"detail": r.text[:200]}
+    return data if isinstance(data, dict) else {"detail": str(data)[:200]}
