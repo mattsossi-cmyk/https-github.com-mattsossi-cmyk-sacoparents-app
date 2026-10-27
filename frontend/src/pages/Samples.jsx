@@ -74,6 +74,11 @@ const CATEGORIES = [
         blurb: "A mother's wording with every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
       },
       {
+        file: "coparent-commitment-agreement-v2-fillable.pdf",
+        title: "Commitment Agreement — Blank (Fill-in)",
+        blurb: "One shared form both parents sign, to go with your Foundation Statements. Type on your phone or computer; signatures are section 22.",
+      },
+      {
         file: "sacoparents-foundation-statements-mother-then-father.pdf",
         title: "Foundation Statements — Mother's then Father's (One File)",
         blurb: "Both blank versions in one PDF: the mother's first, then the father's. Each half has its own typing boxes.",
@@ -87,6 +92,11 @@ const CATEGORIES = [
         file: "sacoparents-foundation-statement-father-print.pdf",
         title: "Foundation Statement — Father's Version (Print at home)",
         blurb: "Black and white with light lines to write on by hand. Easy on printer ink.",
+      },
+      {
+        file: "coparent-commitment-agreement-v2.pdf",
+        title: "Commitment Agreement — Blank (Print at home)",
+        blurb: "The same shared agreement, with lines to write on by hand.",
       },
       {
         file: "sacoparents-foundation-statement-with-supplement.pdf",
@@ -117,16 +127,6 @@ const CATEGORIES = [
         file: "sacoparents-foundation-statement-v2.pdf",
         title: "Foundation Statement — Edition 2 (Print)",
         blurb: "Each parent fills in their own by hand. Adds emotional wellness, therapy and counselor, growth, activities, classes and events, and phones.",
-      },
-      {
-        file: "coparent-commitment-agreement-v2-fillable.pdf",
-        title: "Commitment Agreement — Edition 2 (Fill-in)",
-        blurb: "Type on your phone or computer. New sections 15–21; signatures are section 22.",
-      },
-      {
-        file: "coparent-commitment-agreement-v2.pdf",
-        title: "Commitment Agreement — Edition 2 (Print)",
-        blurb: "Same wording as the fill-in version, with lines to write on by hand.",
       },
     ],
   },

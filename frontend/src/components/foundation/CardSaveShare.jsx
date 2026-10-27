@@ -1,23 +1,10 @@
 import React, { useEffect, useState } from "react";
 
 import { api } from "../../lib/api";
+import { ReadyReminder, SharedNote, when } from "./CardShareNotes";
 import { CardSharePreview } from "./CardSharePreview";
 
-const when = (iso) =>
-  `${new Date(iso).toLocaleDateString([], { dateStyle: "medium" })} at ${new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
 const errText = (e, fallback) => e?.response?.data?.detail || fallback;
-
-function SharedNote({ id, share }) {
-  if (!share?.shared_at) return null;
-  if (share.shared_from === "card") {
-    return <p className="fs-shared" data-testid={`fs-shared-at-${id}`}>Align received this statement {when(share.shared_at)}.</p>;
-  }
-  return (
-    <p className="fs-hint" data-testid={`fs-shared-other-${id}`}>
-      Align has your step-by-step statement from {when(share.shared_at)}. Sharing this card replaces it.
-    </p>
-  );
-}
 
 // Save the card to the parent's own account, or save it and check exactly what Align would receive first.
 export function CardSaveShare({ parent, values, filled, card }) {
@@ -77,6 +64,7 @@ export function CardSaveShare({ parent, values, filled, card }) {
       </div>
       {note && <p role="status" className="fs-hint" data-testid={`fs-save-note-${id}`}>{note}</p>}
       <SharedNote id={id} share={share} />
+      <ReadyReminder id={id} share={share} savedAt={card.saved?.saved_at} saved={saved} />
       {preview && (
         <CardSharePreview
           parent={parent}
