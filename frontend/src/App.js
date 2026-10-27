@@ -125,7 +125,7 @@ import GetHelp from "@/pages/GetHelp";
 import StartWithSafetyPage from "@/pages/StartWithSafetyPage";
 import SafetyFirstCheckin from "@/pages/safetyFirst/SafetyFirstCheckin";
 import Assessment from "@/pages/Assessment";
-import CommunicationBuilder from "@/pages/CommunicationBuilder";
+import CommunicationBuilderRoute from "@/pages/CommunicationBuilderRoute";
 import CalendarPage from "@/pages/CalendarPage";
 import CaseSettingsPage from "@/pages/CaseSettings";
 import AdminHelpServices from "@/pages/AdminHelpServices";
@@ -308,7 +308,7 @@ function AppRoutes() {
         <Route path="/safety-first" element={<SafetyFirstCheckin />} />
         {/* Assessments and the Communication Builder work only on the parent's screen; nothing is saved. */}
         <Route path="/assessment/:id" element={<Assessment />} />
-        <Route path="/communication-builder" element={<CommunicationBuilder />} />
+        <Route path="/communication-builder" element={<CommunicationBuilderRoute />} />
         <Route path="/calendar" element={<CalendarPage />} />
         {/* Case settings are not shown to families yet (any limits a case has still apply); only their own role on the case. */}
         <Route path="/case-settings" element={<ProtectedRoute requireRealUser><CaseSettingsPage rolesOnly /></ProtectedRoute>} />

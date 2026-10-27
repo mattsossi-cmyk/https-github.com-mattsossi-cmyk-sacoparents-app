@@ -9792,3 +9792,8 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Align-side gaps reported by Align (not this app): account deletion doesn't clear held foundation_imports; no one-click withdraw.
 - 2026-10-27: Share area badge now "Align received it <date> at <time>" (shared_at = time of Align's 200). Joint test plan: parent1 = test mother, parent2 = test father (set roles + made-up TEST answers at test time). Align codes not sent yet.
 - 2026-10-27: Test mode for Align sending. ALIGN_CASE_UPDATE_ENABLED="test" lets only parent1@test.com / parent2@test.com send, with title "TEST — …", content "TEST CASE — not a real family." and every field value prefixed "TEST: ". "true" = live for all; anything else = off. URL already = production in both slots (user: test calls reach production). Production probe still 503. ENABLED still false in preview and live.
+
+## 2026-10-27 — Earlier Communication Builder back; home starts with "Pick your path" (PREVIEW ONLY)
+- Signed-in: Communication tile, BIFF Tool nav, Self Journey step 6 and every /communication-builder link open the earlier full-screen dashboard builder (CommunicationBuilderView: picture, Write→Suggest→Copy or Save, AI wording, history). /communication-builder → CommunicationBuilderRoute: signed-in → /dashboard?open=comm-builder; signed-out → simple on-device page (CommunicationBuilder.jsx).
+- Home (NEW_HOME door view): welcome picture removed; starts with "Pick your path" (door-landing) + three buttons door-court / door-self / door-comm, then Assessments.
+- Still open from before: hourly live-site check, Align test codes, Test Send Log (user hasn't answered; sacoparentsalign.com 503 at 13:38 UTC).

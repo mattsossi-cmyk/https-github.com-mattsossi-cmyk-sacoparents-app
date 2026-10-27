@@ -1149,10 +1149,23 @@ export function JourneyShell({
     />
   );
 
+  const pathPicker = (
+    <section data-testid="door-landing" className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+      <div className="text-center space-y-1 pb-3">
+        <div className="text-[0.625rem] uppercase font-bold tracking-wider text-purple-700">
+          {greetingName ? `Welcome, ${greetingName}` : "Welcome"}
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">Pick your path</h1>
+        <p className="text-xs text-slate-600">Two ways in. The Communication Builder works with either one.</p>
+      </div>
+      {doorButtons}
+    </section>
+  );
+
   if (view === "door" && NEW_HOME_ON) {
     return (
       <div data-testid="journey-shell" className={`space-y-4 pb-32${calm ? " calm-mode" : ""}`}>
-        {welcomeArt}
+        {pathPicker}
         <AssessmentsRow />
         <CommShareReask />
       </div>
@@ -1184,23 +1197,7 @@ export function JourneyShell({
             openPp("welcome");
           }}
         />
-        <section
-          data-testid="door-landing"
-          className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm"
-        >
-          <div className="text-center space-y-1 pb-3">
-            <div className="text-[0.625rem] uppercase font-bold tracking-wider text-purple-700">
-              {greetingName ? `Welcome, ${greetingName}` : "Welcome"}
-            </div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Pick your path
-            </h1>
-            <p className="text-xs text-slate-600">
-              Two ways in. The Communication Builder works with either one.
-            </p>
-          </div>
-          {doorButtons}
-        </section>
+        {pathPicker}
 
         {welcomeArt}
 

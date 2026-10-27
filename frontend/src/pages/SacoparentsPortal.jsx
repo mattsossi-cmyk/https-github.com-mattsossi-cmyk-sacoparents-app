@@ -87,6 +87,11 @@ export default function SacoparentsPortal() {
   // Modal drawer state (iter248).
   const [biffDrawerOpen, setBiffDrawerOpen] = useState(false);
   const [commBuilderOpen, setCommBuilderOpen] = useState(false);
+  const [commBuilderFocus, setCommBuilderFocus] = useState(null);
+  const openCommBuilder = (focus) => {
+    setCommBuilderFocus(focus === "history" ? "history" : null);
+    setCommBuilderOpen(true);
+  };
   const [courtRequest, setCourtRequest] = useState(0);
   const [recordsDrawerOpen, setRecordsDrawerOpen] = useState(false);
   const [foundationDrawerOpen, setFoundationDrawerOpen] = useState(false);
@@ -1021,8 +1026,8 @@ export default function SacoparentsPortal() {
         return;
       }
       if (key === "communication") {
-        // Communication opens the on-device Communication Builder (replaced the AI BIFF drawer).
-        navigate("/communication-builder");
+        // Communication opens the full-screen Communication Builder.
+        openCommBuilder();
         return;
       }
       // The remaining four (coparenting, educational, medical,
@@ -1664,9 +1669,9 @@ export default function SacoparentsPortal() {
               shareLegalOpen ||
               shareCompleteOpen
             }
-            onOpenBiffCoach={() => navigate("/communication-builder")}
+            onOpenBiffCoach={() => openCommBuilder()}
             biffCoachOpen={biffDrawerOpen}
-            onOpenCommBuilder={() => navigate("/communication-builder")}
+            onOpenCommBuilder={openCommBuilder}
             onOpenIntroGuide={() => setIntroOpen(true)}
             onOpenReport={() => setFoundationDrawerOpen(true)}
             progressByTopic={progressByTopic}
@@ -1734,8 +1739,8 @@ export default function SacoparentsPortal() {
         <button
           data-testid="nav-biff"
           onClick={() => {
-            // "BIFF Tool" opens the on-device Communication Builder.
-            navigate("/communication-builder");
+            // "BIFF Tool" opens the full-screen Communication Builder.
+            openCommBuilder();
           }}
           className={
             biffDrawerOpen
@@ -1799,7 +1804,7 @@ export default function SacoparentsPortal() {
       {commBuilderOpen && (
         <CommunicationBuilderView
           open
-          focus={null}
+          focus={commBuilderFocus}
           onClose={() => setCommBuilderOpen(false)}
           onQuickExit={quickExitAction}
           greyRock={safetyFlagged}
