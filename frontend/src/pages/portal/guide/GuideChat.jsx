@@ -63,7 +63,7 @@ function Starters({ tp, starters, busy, onAsk }) {
 }
 
 // Shared Guide chat box (Parallel Parenting Guide, Court Assistant). Testids are prefixed with `tp`.
-export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false, listen = false }) {
+export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false, listen = false, compact = false }) {
   const [text, setText] = useState("");
   const guard = useAiGuard("guide_chat", text);
   const listRef = useRef(null);
@@ -123,7 +123,7 @@ export function GuideChat({ chat, tp, title, greeting, suggestions = [], starter
       </div>
       {chat.error && <p data-testid={`${tp}-chat-error`} className="px-4 pt-2 text-[0.6875rem] text-rose-700">{chat.error}</p>}
       {starters && <Starters key={starters.label} tp={tp} starters={starters} busy={chat.busy} onAsk={submit} />}
-      <AiGuardFrame tp={`${tp}-chat`} guard={guard} className="px-3 pt-3 border-t border-purple-100">
+      <AiGuardFrame tp={`${tp}-chat`} guard={guard} compact={compact} className="px-3 pt-3 border-t border-purple-100">
       <form
         onSubmit={(e) => {
           e.preventDefault();

@@ -131,7 +131,7 @@ key · custom JWT auth (`auth.py`).
 - New Foundation sections everywhere (v2 print/fill/samples/Align, supplement, examples): "Therapy and School Counselor" (after Emotional Wellness) and "Classes, Support Groups and Events for Parents" (after Activities). v2 now 8 pp, 233 fields.
 - Commitment Agreement example: `coparent-commitment-agreement-v2-example.pdf` (23 pp) = build_example() in build_commitment_agreement_v2.py with scripts/agreement_v2_example.py (father = Parent 1, mother = Parent 2; overnights, calls, school = To be decided). Print/fill-in agreement unchanged (24 pp, 365 fields).
 - Mom & Dad Foundation Statements section (user-supplied design, fs- CSS) inside the in-app Foundation Statement step (FoundationStatementView → components/foundation/MomDadStatements.jsx, ParentStatementCard.jsx, lib/parentStatement.js). Initials, 8 questions (adds wellness/therapy + classes/events), preview, Copy, Print/Save PDF, Clear; nothing saved.
-- PENDING: per-card chat boxes (tap-a-question + AI chat, audio). Storage choice unclear (user picked both "Nothing saved" and "Keep in account").
+- Card helper built 2026-10-27: ready answers, wording helper chat (saved to own account; topic foundation-card), Listen + Talk (check first). Align Downloads section on /samples.
 
 ## Own Foundation Statement + finish/share (2026-10-27, PREVIEW ONLY)
 - Banners on /self-journey + /self-journey/complete (FoundationBanner, useFoundationStatus; GET /api/foundation-status/me, PUT /api/case-role/me). Labels from own role only; same role as co-parent -> "your".

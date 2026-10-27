@@ -544,7 +544,8 @@ export default function Samples() {
               aria-hidden
             />
             <input
-              type="search"
+              type="text"
+              inputMode="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search samples — try 'medical', 'agreement', 'foundation'…"

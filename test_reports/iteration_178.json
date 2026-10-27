@@ -1,0 +1,27 @@
+{
+  "summary": "Iteration 178: tested the Foundation card wording helper chat (backend + UI), ready answers, Listen/Talk buttons, the Align Downloads section and the Share-with-Align-OFF regression. Backend 11/11 pytest passed: 401 without login, 428 when the AI notice isn't accepted (fresh TEST user, deleted afterwards), 422 when card is longer than 4000 characters, 404 for an unknown topic, and one real AI turn whose reply used the card's 'stability' answer. Mongo foundation_card_guide_chats holds only {user_id, session_id, messages[{role,text,at}], created_at, updated_at}; the card marker text was not stored anywhere. Parent2 cannot see parent1's chat, 'New chat' comes back empty, and all 6 Foundation PDF and .docx downloads return 200 with the right content type and real file bytes. The share POST still returns 409 'switched off' after Mark as finished. UI: as mother only fs-card-mom shows, and the privacy line text is exact. The 7 ready-answer toggles each show 3 chips; a chip fills an empty field or appends ', text', the preview updates, and maxLength 400 is enforced. Mom's support chips say 'him/their dad' and Dad's say 'her/their mom'. fs-listen-mom appears once the card has answers. The helper toggle shows the privacy hint, the chat, the Talk mic, starters and suggestions; a real AI reply arrived and was still there after reload with a listen button under it, and 'New chat' cleared it. As father only fs-card-dad shows with dad testids, and parent2's helper shows no parent1 messages. Tab title is 'Notes' and there is no horizontal overflow at 390x844. On /samples the Align section has 4 cards, each with Open/Download/Word links, the Edition 2 father and mother blanks are still there, and searching 'Align' finds 8 samples. State restored with iter181_state.py restore.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/samples search box", "issues": ["Two clear 'x' icons show side by side (the browser's own search clear button plus the custom one). Hide the browser one with input[type=search]::-webkit-search-cancel-button { display:none } or use type=text."]},
+      {"screen": "Card wording helper (mobile 390)", "issues": ["The same starters appear twice: the 3 suggestion chips repeat the first 3 'Quick questions' chips.", "The large yellow privacy reminder plus the fixed 'In danger?' banner and bottom nav leave little room for the input on mobile, so you have to scroll to reach it."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter208_foundation_card_chat.py", "/app/test_reports/pytest/iter208.xml"],
+  "action_items": [
+    "Optional: remove the duplicate clear (x) icon in the /samples search box",
+    "Optional: remove the duplicate starter chips in CardChat (suggestions vs starters)"
+  ],
+  "critical_code_review_comments": [
+    "CardChat.cardText calls values[f.key].trim() and would throw if any FIELDS key is missing from values; use (values[f.key] || '').trim().",
+    "The 'Talk' (speech recognition) mic could not be tested with real audio in headless Chromium. The code puts spoken text into the input with setText(addSpoken(...)) and does not send it automatically, which matches the requirement."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter208_foundation_card_chat.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "A few foundation_card_guide_chats sessions for parent1 (2 AI turns, both in older sessions; the current latest session is empty) and an empty session for parent2. The temporary TEST registration user was deleted. Both parents had the AI notice acked through the API.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use test_iter208_foundation_card_chat.py for regression; it makes 1 real AI call. Roles are set with PUT /api/case-role/me, and state is restored with `python backend/tests/iter181_state.py restore` (both roles are now null and parent1 is un-finished). ?open=foundation is dropped from the URL after opening, so page.reload() lands on the dashboard; navigate to it again instead. Align sending remains OFF (409)."
+}

@@ -9767,3 +9767,10 @@ dashboard for sharing SELECTED completed reports with any professional.
 - "Finished" = parent marked finished AND statement not empty. Clearing every answer un-finishes (server + UI). Court checklist card4 and assessment_statuses use the same rule (in progress / Finished <date>).
 - Share with Align: shown only after finished, with who-sees sentence; POST returns 409 "switched off" (CONFIRMED_BODY=None). Privacy wording drafted only: memory/drafts/privacy_notice_foundation_align_share.md (not published).
 - PDFs: generated sacoparents + sacoparentsalign mother-blank / father-blank (8 pages, 129 typing boxes each); Mother's Blank tile added after Father's Blank on Downloads. All examples/blanks scanned: no names or case details. Private family tmp-share copy confirmed gone (URL serves the app, not the file).
+
+## 2026-10-27 — Card wording helper, ready answers, Listen/Talk, Align Downloads (iteration 178 passed; PREVIEW ONLY)
+- Mom/Dad card: "Ready answers" under each question (3 tap-to-add chips; lib/parentStatementReady.js, ReadyAnswers.jsx); "Listen to my statement" (device voice) under the preview.
+- "Get help with wording" (CardChat.jsx) = GuideChat on /api/journey-guide/foundation-card/chat (TOPICS['foundation-card'], collection foundation_card_guide_chats). Chat saved to the parent's account; card answers sent as `card` context per message, never stored. Talk mic fills the box to check first; Listen under each reply (GuideChat `listen` prop); compact AI privacy reminder (`compact` prop).
+- Card privacy line updated: card answers never saved; only the helper's chat is saved.
+- /samples: new "SA CoParents Align copies: Foundation Statements" section (father/mother filled-in + blank, PDF + Word). Search box no longer shows two clear icons.
+- Align case-update sending still OFF: user has not supplied the confirmed request fields.

@@ -30,10 +30,10 @@ function Chat({ parent, values }) {
       tp={`fs-chat-${parent.toLowerCase()}`}
       title="Wording helper"
       greeting="Hi! I can explain any question on your card and suggest wording you can copy in. I only see this card's answers."
-      suggestions={STARTERS.slice(0, 3)}
       starters={{ label: "Your statement", items: STARTERS }}
       voice
       listen
+      compact
     />
   );
 }

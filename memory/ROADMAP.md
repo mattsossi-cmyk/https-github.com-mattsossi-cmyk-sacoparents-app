@@ -16,7 +16,7 @@
 - Private family files were deleted at the user's request (2026-10-26). Never store real family names in repo files or memory notes. Script for any future merge: scripts/build_foundation_merge_custom.py IN.docx OUT child label parent (put private outputs only in gitignored frontend/public/tmp-share/<token>/).
 - Pending: test helpers (court-help-*, pp-help-*), build filled-in sample Commitment Agreement (sections 15-21 + section 4 + Reconciled Summary from merged sample), then publish.
 - Helpers beside each Court-Ordered 'Areas of Difference' row and each Parallel Parenting builder step (user approved; not built yet).
-- Card chat boxes on the Mom/Dad card (ready answers, AI explain/suggest wording, Listen + Talk). Not built. User answered both "Nothing saved" and "Keep the chat in their account" — confirm one before building; use integration_expert.
+- Talk in the card helper: user picked both "check first" and "send when they stop talking"; built as check-first. Offer auto-send only if they confirm.
 - Swap Align text logo for real logo when user attaches it.
 - Align outbound import (`push_to_align`): OFF until the exact import URL + key are provided (secure secret card).
 - Align to confirm the `cr_*` field meanings, header name and how to remove data after a "no"
