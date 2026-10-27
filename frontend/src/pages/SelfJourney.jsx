@@ -7,6 +7,7 @@ import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
 import { useEscQuickExit } from '../lib/useEscQuickExit';
 import { clearPrivateMarks } from '../lib/privateMarks';
 import { JourneyCelebration } from './selfJourney/JourneyCelebration';
+import { FoundationBanner } from '../components/foundation/FoundationBanner';
 import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
@@ -318,6 +319,13 @@ export default function SelfJourney() {
   useEscQuickExit(quickExit);
 
   useEffect(() => {
+    const prev = document.title;
+    document.title = 'Notes';
+    return () => {
+      document.title = prev;
+    };
+  }, []);
+  useEffect(() => {
     try {
       if (done.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
       else localStorage.removeItem(STORAGE_KEY);
@@ -519,11 +527,14 @@ function Hub({ done, nextUnfinished, onClear }) {
           Open the guided Self Journey →
         </Link>
       </section>
+
+      <FoundationBanner testid="sjr-foundation-banner" />
+      <Link to={`${BASE}/safety-first`} style={st.primaryLink} data-testid="sjr-hub-safety">
+        Go to Safety First →
+      </Link>
     </>
   );
 }
-
-// Intro video: YouTube and Vimeo links use privacy-friendly players; anything
 // else is treated as a video file (the path's picture shows until it plays). Never autoplays.
 function IntroVideo({ step }) {
   const v = step.video;
@@ -807,6 +818,8 @@ function FinishPage({ done }) {
           );
         })}
       </ul>
+
+      <FoundationBanner testid="sjr-finish-foundation-banner" />
 
       <section style={st.sectionAlert}>
         <h2 style={{ ...st.h2, color: RED }}>If safety becomes a concern</h2>

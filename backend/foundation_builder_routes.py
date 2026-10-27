@@ -41,6 +41,20 @@ class FBFields(BaseModel):
 
 class FBState(FBFields):
     updated_at: Optional[str] = None
+    finished_at: Optional[str] = None
+
+
+class FBFinished(BaseModel):
+    finished: bool
+
+
+def statement_status(doc: Optional[Dict[str, Any]]) -> str:
+    """not_started | started | finished, from this parent's own saved statement."""
+    if not doc:
+        return "not_started"
+    if doc.get("finished_at"):
+        return "finished"
+    return "started" if any((v or "").strip() for v in (doc.get("fields") or {}).values()) else "not_started"
 
 
 @router.get("/me", response_model=FBState)
@@ -59,12 +73,32 @@ async def save_my_statement(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ) -> FBState:
     saved = FBState(fields=body.fields, updated_at=datetime.now(timezone.utc).isoformat())
-    await db.foundation_builder.update_one(
-        {"user_id": user.user_id}, {"$set": {**saved.model_dump(), "user_id": user.user_id}}, upsert=True
+    doc = await db.foundation_builder.find_one_and_update(
+        {"user_id": user.user_id},
+        {"$set": {**saved.model_dump(exclude={"finished_at"}), "user_id": user.user_id}},
+        upsert=True, return_document=True, projection={"_id": 0, "user_id": 0},
     )
     from completion_alerts import schedule_completion_check
     schedule_completion_check(db, user.user_id)
-    return saved
+    return FBState(**doc)
+
+
+@router.post("/me/finished", response_model=FBState)
+async def mark_my_statement_finished(
+    body: FBFinished,
+    user: UserPublic = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+) -> FBState:
+    """The parent marks their own statement finished (or not finished)."""
+    doc = await db.foundation_builder.find_one({"user_id": user.user_id}, {"_id": 0, "user_id": 0})
+    if body.finished and statement_status(doc) == "not_started":
+        raise HTTPException(400, "Write at least one part of your statement first.")
+    value = datetime.now(timezone.utc).isoformat() if body.finished else None
+    doc = await db.foundation_builder.find_one_and_update(
+        {"user_id": user.user_id}, {"$set": {"finished_at": value}},
+        upsert=True, return_document=True, projection={"_id": 0, "user_id": 0},
+    )
+    return FBState(**doc)
 
 
 def _safe_filename(name: str) -> str:

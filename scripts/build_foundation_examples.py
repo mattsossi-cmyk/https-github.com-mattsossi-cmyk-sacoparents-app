@@ -4,7 +4,7 @@ Writes to /app/frontend/public/downloads/:
     sacoparents[align]-foundation-statement-example-father.pdf / .docx   father's version, supplement left to type in
     sacoparents[align]-foundation-statement-example-mother.pdf / .docx   mother's version: mostly agrees; differs on
                                                                         overnight pace, call frequency and school location
-    sacoparents-foundation-statement-father-blank.pdf / .docx            father's wording, every answer left blank
+    sacoparents[align]-foundation-statement-father|mother-blank.pdf / .docx  a father's or mother's wording, all blank
 Run:  python3 /app/scripts/build_foundation_examples.py
 """
 from __future__ import annotations
@@ -76,35 +76,56 @@ MOTHER = {
          "patience, commitment, and putting a child first, into his own family one day."),
 }
 
-# Blank father's version: (heading, father's sentence starter, hint, writing lines).
-FATHER_BLANK = [
-    ("Our Shared Purpose",
-     "My child deserves a father who is present, engaged, and guided by my child's best interests rather than by conflict.",
-     "In your own words: what this statement is for, and the kind of father you want to be.", 3),
-    ("My Vision for My Child",
-     "I want my child to grow up knowing that I am their father, present for the everyday moments as well as the important ones.",
-     "What you want your child to feel, know and become.", 4),
-    ("My Parenting Priorities", "The following priorities will guide my parenting decisions:",
-     "For example: consistent time together, being part of daily routines, school, family connections, health care, "
-     "saving for the future, activities, faith and values.", 5),
-    ("My Child's Current Needs", "Based on my observations, my child currently benefits from:",
-     "For example: unhurried time with each parent, predictable routines, calm exchanges, open communication about "
-     "health and care.", 4),
-    ("Areas of Concern", "The greatest challenges currently affecting my child include:",
-     "Write what you have seen, and how a parenting plan could help.", 4),
-    ("Commitments I Am Making", "I commit to:",
-     "For example: showing up consistently, finishing a parenting program for fathers, communicating respectfully with "
-     "my child's mother.", 5),
-    ("Goals for the Next 12 Months", "Over the next year, I hope we can:",
-     "For example: a consistent parenting schedule, a growing bond, time with extended family, better communication "
-     "about health and care.", 4),
-    ("My Child's Future",
-     "When my child looks back on this time, I want them to know that their father showed up and put them first.",
-     "What you hope your child will carry with them.", 3),
-]
-BLANK_TAGLINE = "A father's commitment to his child's well-being"
+# Blank versions in a father's or a mother's words: (heading, sentence starter, hint, writing lines).
+ROLES = {
+    "father": {"noun": "father", "other": "mother", "Title": "Father", "his": "his",
+               "program": "a parenting program for fathers"},
+    "mother": {"noun": "mother", "other": "father", "Title": "Mother", "his": "her",
+               "program": "a co-parenting class"},
+}
+
+
+def blank_sections(r):
+    return [
+        ("Our Shared Purpose",
+         f"My child deserves a {r['noun']} who is present, engaged, and guided by my child's best interests rather "
+         "than by conflict.",
+         f"In your own words: what this statement is for, and the kind of {r['noun']} you want to be.", 3),
+        ("My Vision for My Child",
+         f"I want my child to grow up knowing that I am their {r['noun']}, present for the everyday moments as well as "
+         "the important ones.",
+         "What you want your child to feel, know and become.", 4),
+        ("My Parenting Priorities", "The following priorities will guide my parenting decisions:",
+         "For example: consistent time together, being part of daily routines, school, family connections, health "
+         "care, saving for the future, activities, faith and values.", 5),
+        ("My Child's Current Needs", "Based on my observations, my child currently benefits from:",
+         "For example: unhurried time with each parent, predictable routines, calm exchanges, open communication about "
+         "health and care.", 4),
+        ("Areas of Concern", "The greatest challenges currently affecting my child include:",
+         "Write what you have seen, and how a parenting plan could help.", 4),
+        ("Commitments I Am Making", "I commit to:",
+         f"For example: showing up consistently, finishing {r['program']}, communicating respectfully with my child's "
+         f"{r['other']}.", 5),
+        ("Goals for the Next 12 Months", "Over the next year, I hope we can:",
+         "For example: a consistent parenting schedule, a growing bond, time with extended family, better "
+         "communication about health and care.", 4),
+        ("My Child's Future",
+         f"When my child looks back on this time, I want them to know that their {r['noun']} showed up and put them "
+         "first.",
+         "What you hope your child will carry with them.", 3),
+    ]
+
+
+def tagline(r):
+    return f"A {r['noun']}'s commitment to {r['his']} child's well-being"
+
+
 BLANK_NOTE = ("This Foundation Statement reflects the personal goals, values, and commitments of the parent named above. "
               "It is not itself a legal agreement or court order.")
+BLANK_PRIVACY = ("Use your child's initials, not their full name. The sentence starters are there to help; change them "
+                 "however you like, and leave anything blank you are not ready to answer.")
+BLANK_KICKERS = {"sacoparents": "CHILD-FOCUSED FOUNDATION STATEMENT &middot; {ROLE}&rsquo;S VERSION",
+                 "align": "COMPARE &bull; UNDERSTAND &bull; ALIGN &middot; FOUNDATION STATEMENT &middot; {ROLE}&rsquo;S VERSION"}
 
 
 def mother_doc():
@@ -117,16 +138,15 @@ def mother_doc():
     return d
 
 
-def father_blank_html() -> str:
+def blank_html(r) -> str:
     e = html.escape
     parts = [f"""<p class="kick">CHILD-FOCUSED FOUNDATION STATEMENT</p>
-<p class="sub">Father&rsquo;s version &middot; write in your own words</p>
+<p class="sub">{r['Title']}&rsquo;s version &middot; write in your own words</p>
 <h1>Child-Focused Foundation Statement</h1>
-<p class="tagline">{e(BLANK_TAGLINE)}</p>
+<p class="tagline">{e(tagline(r))}</p>
 <div class="idrow">{id_box("Parent name", "")}{id_box("Child (initials & age)", "")}{id_box("Date", "")}</div>
-<p class="note">Use your child&rsquo;s initials, not their full name. The sentence starters are there to help; change them
-however you like, and leave anything blank you are not ready to answer.</p>"""]
-    for title, starter, hint, n in FATHER_BLANK:
+<p class="note">{e(BLANK_PRIVACY)}</p>"""]
+    for title, starter, hint, n in blank_sections(r):
         parts.append(f'<div class="keep"><h2>{e(title)}</h2><p>{e(starter)}</p><p class="hint">{e(hint)}</p>'
                      f"{lines(n, title)}</div>")
     parts.append(f"""<div class="keep"><div class="sig"><div class="col"><div class="sigfill fx" data-k="t" data-tip="Statement signature"></div><div class="siglab">PARENT SIGNATURE</div></div>
@@ -135,18 +155,17 @@ however you like, and leave anything blank you are not ready to answer.</p>"""]
     return "".join(parts)
 
 
-def father_blank_doc():
+def blank_doc(r):
     d = new_letter_doc()
     x = DocxWriter(d)
     x.para("CHILD-FOCUSED FOUNDATION STATEMENT", size=9, color="2E8C82", bold=True, after=40)
-    p = x.para("Father's version · write in your own words", size=9, color="666666", after=300)
+    p = x.para(f"{r['Title']}'s version · write in your own words", size=9, color="666666", after=300)
     _bottom_border(p, "3D2B6B", "6")
     x.para("Child-Focused Foundation Statement", font="Georgia", size=20, color="3D2B6B", bold=True, after=60)
-    x.para(BLANK_TAGLINE, font="Georgia", size=11, color="2E8C82", italic=True, after=200)
+    x.para(tagline(r), font="Georgia", size=11, color="2E8C82", italic=True, after=200)
     x.table(["PARENT NAME", "CHILD (INITIALS & AGE)", "DATE"], [["", "", ""]], label_first=False)
-    x.hint("Use your child's initials, not their full name. The sentence starters are there to help; change them "
-           "however you like, and leave anything blank you are not ready to answer.")
-    for title, starter, hint, n in FATHER_BLANK:
+    x.hint(BLANK_PRIVACY)
+    for title, starter, hint, n in blank_sections(r):
         x.heading(title)
         x.para(starter, after=80)
         x.hint(hint)
@@ -169,16 +188,19 @@ async def main():
             pages, fields = await build_pdf(original_html(make()), w, f"{out}.pdf", brand, KICKERS[brand], title)
             print(f"{out}: {pages} pages, {fields} typing boxes")
 
-    w = Who(child="my child", label="", parent="", other="their mother", grid="My child", he="they", his="their", him="them")
-    out = f"{DOWNLOADS}/{PREFIX['sacoparents']}-father-blank"
-    title = "Child-Focused Foundation Statement - Father's version (blank)"
-    d = father_blank_doc()
-    supplement_docx(d, w)
-    brand_docx(d, "sacoparents", title)
-    d.save(f"{out}.docx")
-    pages, fields = await build_pdf(father_blank_html(), w, f"{out}.pdf", "sacoparents",
-                                    "CHILD-FOCUSED FOUNDATION STATEMENT &middot; FATHER&rsquo;S VERSION", title)
-    print(f"{out}: {pages} pages, {fields} typing boxes")
+    for role, r in ROLES.items():
+        w = Who(child="my child", label="", parent="", other=f"their {r['other']}", grid="My child", he="they",
+                his="their", him="them")
+        for brand in ("sacoparents", "align"):
+            out = f"{DOWNLOADS}/{PREFIX[brand]}-{role}-blank"
+            title = f"Child-Focused Foundation Statement - {r['Title']}'s version (blank)"
+            d = blank_doc(r)
+            supplement_docx(d, w)
+            brand_docx(d, brand, title)
+            d.save(f"{out}.docx")
+            pages, fields = await build_pdf(blank_html(r), w, f"{out}.pdf", brand,
+                                            BLANK_KICKERS[brand].format(ROLE=r["Title"].upper()), title)
+            print(f"{out}: {pages} pages, {fields} typing boxes")
 
 
 if __name__ == "__main__":

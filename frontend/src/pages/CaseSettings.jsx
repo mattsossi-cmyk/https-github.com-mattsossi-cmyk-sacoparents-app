@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 import { useCaseSettings } from "../lib/useCaseSettings";
+import { MyCaseRole } from "../components/caseSettings/MyCaseRole";
 
 function SettingRow({ item, i }) {
   return (
@@ -40,6 +41,7 @@ export default function CaseSettingsPage() {
             </ul>
           )}
         </div>
+        <MyCaseRole />
         <p className="text-xs text-[#6E6787] mt-5">
           Questions about these settings? Ask your professional. <Link to="/help" className="underline">Get help</Link>
         </p>

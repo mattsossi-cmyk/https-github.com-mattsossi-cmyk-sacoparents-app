@@ -1,0 +1,78 @@
+import React, { useEffect, useState } from "react";
+
+import { useAuth } from "../../context/AuthContext";
+import { api } from "../../lib/api";
+
+const errText = (e, fallback) => e?.response?.data?.detail || fallback;
+
+// "Mark as finished" for the parent's own statement, then a "Share with Align" button that sends only on tap.
+export function FinishAndShare({ fb }) {
+  const { user } = useAuth();
+  const [finishedAt, setFinishedAt] = useState(null);
+  const [share, setShare] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    api.get("/foundation-builder/me").then(({ data }) => setFinishedAt(data.finished_at || null)).catch(() => {});
+    api.get("/foundation-share/align").then(({ data }) => setShare(data)).catch(() => {});
+  }, [user]);
+
+  if (!user) return null;
+  const started = Object.values(fb.fields || {}).some((v) => (v || "").trim());
+
+  const toggleFinished = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      if (!finishedAt && !(await fb.save())) throw new Error("save");
+      const { data } = await api.post("/foundation-builder/me/finished", { finished: !finishedAt });
+      setFinishedAt(data.finished_at || null);
+      setShare((await api.get("/foundation-share/align")).data);
+    } catch (e) {
+      setNote(errText(e, "Couldn't save that. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendToAlign = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const { data } = await api.post("/foundation-share/align");
+      setShare((s) => ({ ...s, shared_at: data.shared_at }));
+      setNote("Shared with Align.");
+    } catch (e) {
+      setNote(errText(e, "Couldn't share right now. Nothing was sent."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div data-testid="foundation-finish-share" className="mt-4 rounded-xl border border-purple-100 bg-purple-50/50 p-3 space-y-2">
+      {finishedAt ? (
+        <p data-testid="foundation-finished-badge" className="text-xs font-bold text-emerald-700">
+          <i className="fa-solid fa-circle-check mr-1"></i> You marked your statement finished.
+        </p>
+      ) : (
+        <p className="text-xs text-slate-600">When your statement says what you want it to, mark it finished.</p>
+      )}
+      <button type="button" data-testid="foundation-mark-finished" disabled={busy || (!finishedAt && !started)} onClick={toggleFinished} className="w-full py-2.5 rounded-full border border-purple-700 text-purple-800 text-xs font-bold hover:bg-white disabled:opacity-50 transition-colors">
+        {finishedAt ? "Mark as not finished" : "Mark as finished"}
+      </button>
+      {finishedAt && share?.can_share && (
+        <div data-testid="foundation-align-share" className="pt-1">
+          <button type="button" data-testid="foundation-share-align" disabled={busy} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
+            Share with Align
+          </button>
+          <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 mt-1.5 leading-snug">{share.who_sees}</p>
+          {share.shared_at && <p data-testid="foundation-shared-at" className="text-[0.6875rem] text-emerald-700 mt-1">Shared {new Date(share.shared_at).toLocaleDateString()}</p>}
+        </div>
+      )}
+      {note && <p role="status" data-testid="foundation-share-note" className="text-[0.6875rem] font-semibold text-slate-700">{note}</p>}
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import {
 } from "../../components/ui/dialog";
 import { ESignField, esignValue } from "../../components/ESignField";
 import { FillInHelper } from "../../components/FillInHelper";
+import { FinishAndShare } from "../../components/foundation/FinishAndShare";
 import { MomDadStatements } from "../../components/foundation/MomDadStatements";
 import CONTENT from "./foundationBuilderContent.json";
 
@@ -148,6 +149,7 @@ export function FoundationStatementView({ onBack = () => {}, backLabel = "Back t
               </>
             )}
           </button>
+          <FinishAndShare fb={fb} />
           <div data-testid="foundation-sub-banner" className="mt-4 text-center bg-purple-50 border border-dashed border-purple-200 rounded-xl p-3">
             <div className="italic text-purple-800 font-bold text-base" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
               {CONTENT.footer_title}

@@ -932,6 +932,8 @@ export function JourneyShell({
     else openChildNeeds("self", k);
   };
   const [fbStartOpen, setFbStartOpen] = useState(false);
+  // Set when the Self Journey banner opened the Foundation Statement, so Back returns there.
+  const [fbBackTo, setFbBackTo] = useState(null);
   const openFoundation = (from, startOpen = false) => {
     setSubFrom(from);
     setFbStartOpen(startOpen);
@@ -952,6 +954,9 @@ export function JourneyShell({
     const keys = ["self-assessment", "parallel-builder", "parallel-builder-steps", "court", "comm-builder", "coparenting-assessment", "child-needs", "foundation"];
     if (!keys.includes(open)) return;
     params.delete("open");
+    const back = params.get("back");
+    params.delete("back");
+    if (open === "foundation" && /^\/self-journey(\/[\w-]+)?$/.test(back || "")) setFbBackTo(back);
     const qs = params.toString();
     window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : ""));
     if (open === "court") openDoor("court");
@@ -1316,8 +1321,8 @@ export function JourneyShell({
     );
     return (
       <FoundationStatementView
-        onBack={() => setView(subFrom)}
-        backLabel={subFrom === "court" ? "Back to Court Page" : "Back to Self Journey"}
+        onBack={() => (fbBackTo ? navigate(fbBackTo) : setView(subFrom))}
+        backLabel={subFrom === "court" && !fbBackTo ? "Back to Court Page" : "Back to Self Journey"}
         startOpen={fbStartOpen}
         parentName={greetingName}
         QuickExit={quickExitChip}
