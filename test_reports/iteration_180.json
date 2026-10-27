@@ -1,0 +1,34 @@
+{
+  "summary": "Home 'Pick your path' doors, 'Official Legal' removed, print header not in DOM on screen, assessments privacy line, 988 labels, title tagline, Privacy Notice v12 content and re-acceptance tested at 390x844 and 1920x800 for a guest and for parent1. Everything passed except one item: og:image and twitter:image are still relative URLs in the served HTML.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "frontend/public/index.html meta tags", "issue": "og:image (both tags) and twitter:image use content=\"%PUBLIC_URL%/screenshots/...\". PUBLIC_URL is not set (no homepage in package.json, no PUBLIC_URL in .env), so the served HTML has content=\"/screenshots/joint-composite-og.png\", which is relative. The absolute-URL requirement fails. Only og:image:secure_url is absolute.", "selector": "meta[property='og:image'], meta[name='twitter:image']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In frontend/public/index.html, set the two og:image tags and twitter:image to the hard-coded absolute URLs https://sacoparentsapp.online/screenshots/joint-composite-og.png and https://sacoparentsapp.online/screenshots/joint-composite.png, replacing %PUBLIC_URL%. Then check with curl / | grep og:image."
+  ],
+  "critical_code_review_comments": [
+    "In the meta tags, %PUBLIC_URL% expands to an empty string in this setup, so it can never produce an absolute URL. The og:image:secure_url tags are already hard-coded absolute URLs; do the same for og:image and twitter:image."
+  ],
+  "verified_passing": [
+    "Guest and parent1, 390 and 1920: door-landing has the heading 'Pick your path'; buttons are in the order door-self, door-court, door-comm with the correct titles; the 3 images /images/path-art-*.webp load with naturalWidth 192; the img's parent span has animation-name path-glow; on hover the button gets translateY(-3px) and the img scale(1.12); no horizontal overflow",
+    "door-self goes to /self-journey; door-court opens the Court-Ordered Path view; door-comm opens #cb-page (visible) for parent1",
+    "'Official Legal' is not in innerText or innerHTML; the print header text is not in the DOM on screen",
+    "Assessments line text is exact",
+    "crisis-988 on the dashboard, plus the help bars on /assessment/self-assessment, /safety-first, /self-journey (sjr-call-988) and the signed-out /communication-builder: all read '988 Suicide & Crisis Lifeline' with href tel:988",
+    "document.title is correct",
+    "/privacy-notice: updated date, section 5 with retention/copy/delete/unlink, '6. Questions or complaints', comm-builder text and ai-chats-saved are all present",
+    "GET /api/privacy-consent/version returns 2026-10-27-v12; /api/auth/me returned consent_current=false for parent1; the consent screen appeared at login; after ticking both boxes and Continue the dashboard loaded; at the next login no consent screen appeared"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "95% (1 failed check of about 20)"},
+  "seed_data_creation": "parent1 accepted Privacy Notice v12 through the UI (this is the expected state).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Only the og:image/twitter:image absolute-URL item is still open. The print-only header shows only on the beforeprint event; this was not exercised. The GET consent endpoint is /api/privacy-consent/version; /api/privacy-consent supports POST only."
+}
