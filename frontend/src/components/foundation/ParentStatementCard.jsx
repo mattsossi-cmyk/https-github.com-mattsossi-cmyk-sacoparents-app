@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 
 import { EMPTY, FIELDS, buildStatement, hasInput, printStatement } from "../../lib/parentStatement";
+import { addReady } from "../../lib/parentStatementReady";
+import ListenButton from "../../pages/selfJourneyGuide/ListenButton";
+import { CardChat } from "./CardChat";
+import { ReadyAnswers } from "./ReadyAnswers";
 
 const label = (f, parent) => (typeof f.label === "string" ? f.label : f.label[parent]);
 
@@ -69,11 +73,14 @@ export function ParentStatementCard({ parent }) {
             "data-testid": `fs-field-${id}-${f.key}`,
           };
           return (
-            <label key={f.key}>
-              {label(f, parent)}
-              {f.input ? <input type="text" {...props} /> : <textarea rows={2} {...props} />}
-              {f.hint && <span className="fs-hint">{f.hint}</span>}
-            </label>
+            <div key={f.key} className="fs-field">
+              <label>
+                {label(f, parent)}
+                {f.input ? <input type="text" {...props} /> : <textarea rows={2} {...props} />}
+                {f.hint && <span className="fs-hint">{f.hint}</span>}
+              </label>
+              <ReadyAnswers field={f.key} parent={parent} onAdd={(t) => setValues((v) => ({ ...v, [f.key]: addReady(v[f.key], t, f.max || 400) }))} />
+            </div>
           );
         })}
       </form>
@@ -82,6 +89,7 @@ export function ParentStatementCard({ parent }) {
         <blockquote className={`fs-output ${filled ? "" : "fs-empty"}`} data-testid={`fs-preview-${id}`}>
           {filled ? text : "Start answering the prompts above and your statement will appear here."}
         </blockquote>
+        {filled && <ListenButton text={text} testid={`fs-listen-${id}`} label="Listen to my statement" ariaLabel="Listen to your statement" className="fs-btn fs-listen" />}
       </div>
       <div className="fs-actions">
         <button type="button" className="fs-btn fs-btn-primary" onClick={() => act("copy")} data-testid={`fs-copy-${id}`}>
@@ -94,6 +102,7 @@ export function ParentStatementCard({ parent }) {
           Clear
         </button>
       </div>
+      <CardChat parent={parent} values={values} />
     </article>
   );
 }

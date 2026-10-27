@@ -53,3 +53,13 @@
 .fs-pick { background: var(--fs-card); border: 1px dashed var(--fs-border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .fs-pick-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .fs-pick-row .fs-btn { flex: 1; min-height: 44px; }
+.fs-field { display: flex; flex-direction: column; gap: 6px; }
+.fs-ready { display: flex; flex-direction: column; gap: 6px; }
+.fs-ready-toggle { align-self: flex-start; font: inherit; font-size: 13px; font-weight: 600; color: var(--fs-purple); background: none; border: 0; padding: 4px 0; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.fs-ready-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fs-chip { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; color: var(--fs-purple); background: var(--fs-purple-soft); border: 1px solid var(--fs-border); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; text-align: left; transition: background-color .15s ease, transform .1s ease; }
+.fs-chip:hover { background: #fff; }
+.fs-chip:active { transform: scale(.97); }
+.fs-listen { display: inline-flex; align-items: center; gap: 6px; }
+.fs-chat { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.fs-chat-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

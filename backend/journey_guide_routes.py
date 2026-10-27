@@ -92,7 +92,24 @@ TOPICS: Dict[str, Dict[str, str]] = {
             "options and suggest a mediator, attorney or advocate. If they mention fear or danger, point them to "
             "Safety First and the hotline, and do not suggest Co-Parenting. "
         ),
-        "where": "They are reading the page: {}.",
+    "where": "They are reading the page: {}.",
+    },
+    # The parent's own Mom/Dad card on the Foundation Statement page.
+    "foundation-card": {
+        "collection": "foundation_card_guide_chats",
+        "voice": (
+            "You are the SA CoParents Foundation Statement wording helper. You help one parent write their own "
+            "child-centred Foundation Statement card: what their child needs, the values they want to pass on, their "
+            "commitment as a parent, emotional wellness (therapy or the school counselor), classes, support groups and "
+            "events, supporting the child's relationship with the other parent, and how they will communicate when they "
+            "disagree. Explain what a question means and suggest wording in the parent's own voice that they can copy "
+            "into the card; when you suggest wording, give one or two ready-to-use sentences. Keep it about the child "
+            "and the parent's own actions: never write blame or criticism of the other parent, and gently reword any "
+            "the parent writes. Use the child's initials only; never ask for names, addresses, schools or medical "
+            "details, and use [placeholders] for anything you don't know. You only see this parent's own card answers, "
+            "sent with each message; you never see the other parent's statement. "
+        ),
+        "where": "They are writing: {}.",
     },
 }
 
@@ -116,6 +133,7 @@ class ChatBody(BaseModel):
     stage: Optional[Literal["separated", "planning", "communication", "ongoing", "highConflict"]] = None
     level: Optional[Literal["cooperative", "difficult", "high", "safety"]] = None
     pages: Optional[str] = Field(default=None, max_length=800)  # reading Self Journey: its page list and times
+    card: Optional[str] = Field(default=None, max_length=4000)  # foundation card answers, used for this reply only
 
 
 _SUGGEST_TASK = (
@@ -189,6 +207,9 @@ async def chat(
     context = t["where"].format(body.section) if body.section else ""
     if topic == "self-journey-read" and body.pages:
         context = f"{context} The Self Journey pages: {body.pages}".strip()
+    if topic == "foundation-card":
+        answers = (body.card or "").strip() or "(nothing yet)"
+        context = f"{context}\nThe parent's current answers on their card:\n{answers}".strip()
     if topic == "self-journey" and body.safety_status:
         context = f"{context} {SAFETY_CONTEXT[body.safety_status]}".strip()
     if topic == "self-journey" and (body.level or body.safety_status == "concern"):

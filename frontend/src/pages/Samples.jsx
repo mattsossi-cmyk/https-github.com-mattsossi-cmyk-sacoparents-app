@@ -116,6 +116,40 @@ const CATEGORIES = [
     ],
   },
   {
+    id: "align",
+    label: "SA CoParents Align copies: Foundation Statements",
+    icon: Users,
+    tone: "purple",
+    blurb:
+      "The same father's and mother's statements with SA CoParents Align branding (sacoparentsalign.com). Use these if your professional works with you on SA CoParents Align.",
+    samples: [
+      {
+        file: "sacoparentsalign-foundation-statement-example-father.pdf",
+        word: "sacoparentsalign-foundation-statement-example-father.docx",
+        title: "Align — Father's Version (Filled-in Example)",
+        blurb: "A father's finished statement for one child (A.), then the supplement pages to type in. No real names or case details.",
+      },
+      {
+        file: "sacoparentsalign-foundation-statement-example-mother.pdf",
+        word: "sacoparentsalign-foundation-statement-example-mother.docx",
+        title: "Align — Mother's Version (Filled-in Example)",
+        blurb: "The mother's statement for the same child, agreeing on most points.",
+      },
+      {
+        file: "sacoparentsalign-foundation-statement-father-blank.pdf",
+        word: "sacoparentsalign-foundation-statement-father-blank.docx",
+        title: "Align — Father's Version (Blank)",
+        blurb: "Every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
+      },
+      {
+        file: "sacoparentsalign-foundation-statement-mother-blank.pdf",
+        word: "sacoparentsalign-foundation-statement-mother-blank.docx",
+        title: "Align — Mother's Version (Blank)",
+        blurb: "Every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
+      },
+    ],
+  },
+  {
     id: "joint",
     label: "Co-Parenting Agreements",
     icon: Handshake,

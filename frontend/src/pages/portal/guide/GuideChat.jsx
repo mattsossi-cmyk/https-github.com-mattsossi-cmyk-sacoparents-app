@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { AiGuardFrame, useAiGuard } from "../../../components/aiNotice/AiGuard";
 import { VoiceTypeButton, addSpoken } from "../../../components/voice/VoiceTypeButton";
+import ListenButton from "../../selfJourneyGuide/ListenButton";
 
-function Bubble({ m, tp }) {
+function Bubble({ m, tp, listen, i }) {
   const mine = m.role === "user";
   return (
-    <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+    <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
       <p
         data-testid={mine ? `${tp}-chat-msg-user` : `${tp}-chat-msg-guide`}
         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words ${
@@ -15,6 +16,13 @@ function Bubble({ m, tp }) {
       >
         {m.text}
       </p>
+      {listen && !mine && (
+        <ListenButton
+          text={m.text}
+          testid={`${tp}-chat-listen-${i}`}
+          className="mt-1 text-[0.6875rem] font-semibold text-[#4a2574] bg-white border border-purple-200 rounded-full px-2.5 py-1 min-h-[28px]"
+        />
+      )}
     </div>
   );
 }
@@ -55,7 +63,7 @@ function Starters({ tp, starters, busy, onAsk }) {
 }
 
 // Shared Guide chat box (Parallel Parenting Guide, Court Assistant). Testids are prefixed with `tp`.
-export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false }) {
+export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false, listen = false }) {
   const [text, setText] = useState("");
   const guard = useAiGuard("guide_chat", text);
   const listRef = useRef(null);
@@ -109,7 +117,7 @@ export function GuideChat({ chat, tp, title, greeting, suggestions = [], starter
           </div>
         )}
         {chat.messages.map((m, i) => (
-          <Bubble key={i} m={m} tp={tp} />
+          <Bubble key={i} m={m} tp={tp} listen={listen} i={i} />
         ))}
         {chat.busy && <Typing tp={tp} />}
       </div>
