@@ -1060,9 +1060,9 @@ export function JourneyShell({
               type="button"
               data-testid="door-court"
               onClick={() => openDoor("court")}
-              className="w-full text-left bg-white hover:bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 transition-colors flex flex-wrap items-center gap-3"
+              className="w-full text-left bg-white hover:bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-4 path-btn flex flex-wrap items-center gap-3"
             >
-              <img src="/images/path-court.webp" alt="" width={56} height={56} data-testid="door-court-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-indigo-100" />
+              <span className="path-art shrink-0 w-14 h-14 border border-indigo-100"><img src="/images/path-court.webp" alt="" width={56} height={56} data-testid="door-court-art" className="w-full h-full object-cover" /></span>
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Court Ordered
@@ -1080,9 +1080,9 @@ export function JourneyShell({
               type="button"
               data-testid="door-self"
               onClick={() => navigate("/self-journey")}
-              className="w-full text-left bg-white hover:bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 transition-colors flex flex-wrap items-center gap-3"
+              className="w-full text-left bg-white hover:bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 path-btn flex flex-wrap items-center gap-3"
             >
-              <img src="/images/path-self.webp" alt="" width={56} height={56} data-testid="door-self-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-purple-100" />
+              <span className="path-art shrink-0 w-14 h-14 border border-purple-100"><img src="/images/path-self.webp" alt="" width={56} height={56} data-testid="door-self-art" className="w-full h-full object-cover" /></span>
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Self Journey
@@ -1100,9 +1100,9 @@ export function JourneyShell({
               type="button"
               data-testid="door-comm"
               onClick={() => onOpenCommBuilder()}
-              className="w-full text-left bg-white hover:bg-sky-50 border border-dashed border-sky-300 rounded-2xl px-4 py-3 transition-colors flex flex-wrap items-center gap-3"
+              className="w-full text-left bg-white hover:bg-sky-50 border border-dashed border-sky-300 rounded-2xl px-4 py-3 path-btn flex flex-wrap items-center gap-3"
             >
-              <img src="/images/path-comm.webp" alt="" width={56} height={56} data-testid="door-comm-art" className="shrink-0 w-14 h-14 rounded-xl object-cover border border-sky-100" />
+              <span className="path-art shrink-0 w-14 h-14 border border-sky-100"><img src="/images/path-comm.webp" alt="" width={56} height={56} data-testid="door-comm-art" className="w-full h-full object-cover" /></span>
               <div className="min-w-[8rem] flex-1">
                 <div className="text-sm font-bold text-slate-900">
                   Communication Builder

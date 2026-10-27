@@ -9804,3 +9804,4 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Home path buttons now show photos cropped from the old welcome image: /images/path-court.webp, path-self.webp, path-comm.webp.
 - Tests: tests/test_iter185_align_live_check.py (5) + related suites, 21 passed.
 - A deploy was started by the user before these changes; the new cron/page reach production only on the next deploy.
+- 2026-10-27: Path buttons (door-court/self/comm) lift 3px with a soft shadow and the photo zooms 1.12x on hover, keyboard focus or tap (.path-btn/.path-art in index.css; off for reduced motion). Align test codes still not sent by Align.
