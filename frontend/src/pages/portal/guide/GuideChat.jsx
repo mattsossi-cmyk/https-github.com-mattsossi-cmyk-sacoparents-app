@@ -63,7 +63,7 @@ function Starters({ tp, starters, busy, onAsk }) {
 }
 
 // Shared Guide chat box (Parallel Parenting Guide, Court Assistant). Testids are prefixed with `tp`.
-export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false, listen = false, compact = false }) {
+export function GuideChat({ chat, tp, title, greeting, suggestions = [], starters, icon = "fa-comments", headerStyle = { background: "#2d1548" }, voice = false, listen = false, compact = false, voiceAutoSend = false }) {
   const [text, setText] = useState("");
   const guard = useAiGuard("guide_chat", text);
   const listRef = useRef(null);
@@ -141,7 +141,15 @@ export function GuideChat({ chat, tp, title, greeting, suggestions = [], starter
           aria-label={`Message your ${title}`}
           className="flex-1 min-w-0 rounded-xl border border-purple-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#8251b8]"
         />
-        {voice && <VoiceTypeButton guard={guard} onText={(t) => setText((v) => addSpoken(v, t, 1000))} disabled={chat.busy} testid={`${tp}-chat-voice`} />}
+        {voice && (
+          <VoiceTypeButton
+            guard={guard}
+            autoSend={voiceAutoSend}
+            onText={(t) => (voiceAutoSend ? submit(addSpoken(text, t, 1000)) : setText((v) => addSpoken(v, t, 1000)))}
+            disabled={chat.busy}
+            testid={`${tp}-chat-voice`}
+          />
+        )}
         <button
           type="submit"
           data-testid={`${tp}-chat-send`}

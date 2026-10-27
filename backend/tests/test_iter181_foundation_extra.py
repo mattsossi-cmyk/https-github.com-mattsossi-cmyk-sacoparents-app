@@ -49,7 +49,7 @@ def test_other_parent_finished_does_not_leak(p):
     st = p2.get(f"{BASE}/foundation-status/me", timeout=20).json()
     assert set(st) == {"label", "my_role", "has_case", "status"}
     sh = p2.get(f"{BASE}/foundation-share/align", timeout=20).json()
-    assert set(sh) == {"can_share", "sending_on", "shared_at", "who_sees"}
+    assert set(sh) == {"can_share", "sending_on", "shared_at", "has_token", "who_sees"}
 
 
 # Edge: clearing every answer after "Mark as finished" -> status should not stay "finished" with an empty statement

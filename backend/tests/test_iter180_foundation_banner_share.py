@@ -112,22 +112,30 @@ def test_share_with_align_is_off_and_sends_nothing(parents):
     p1.post(f"{BASE}/foundation-builder/me/finished", json={"finished": True}, timeout=20)
     st = p1.get(f"{BASE}/foundation-share/align", timeout=20).json()
     assert st["can_share"] is True and st["sending_on"] is False
-    assert st["who_sees"].startswith("Your assigned professional on SA CoParents Align")
+    assert st["who_sees"].startswith("Only you will see it on SA CoParents Align")
     r = p1.post(f"{BASE}/foundation-share/align", timeout=20)
     assert r.status_code == 409 and "Nothing was sent" in r.json()["detail"]
     assert p1.get(f"{BASE}/foundation-share/align", timeout=20).json()["shared_at"] is None
 
 
-def test_switch_and_body_stay_off_until_align_confirms(monkeypatch):
+def test_switch_stays_off_and_body_matches_align_contract(monkeypatch):
     import foundation_align_share as fas
 
     assert fas.sending_on() is False
-    with pytest.raises(RuntimeError):
-        fas.case_update_body("SA-X", "u1", {"core_goals": "x"}, "2026-10-27")
-    monkeypatch.setenv("WEBHOOKS_ENABLED", "true")
     monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "true")
-    monkeypatch.setenv("ALIGN_CASE_UPDATE_KEY", "test-only")
-    assert fas.sending_on() is False  # still off: Align's confirmed body is not in the app
-    monkeypatch.setattr(fas, "CONFIRMED_BODY", {"caseId": "case_id", "statement": "foundation_statement"})
+    assert fas.sending_on() is False  # still off: WEBHOOKS_ENABLED is not "true"
+    monkeypatch.setenv("WEBHOOKS_ENABLED", "true")
     assert fas.sending_on() is True
-    assert fas.case_update_body("SA-X", "u1", {"core_goals": "x"}, "2026-10-27") == {"caseId": "SA-X", "statement": {"core_goals": "x"}}
+    fields = {"parent_names": "PRIVATE NAME", "child_info": "A., 7", "statement": "Our purpose",
+              "core_goals": "- Feel safe\n- Do well at school", "child_needs": "Routine", "commitments": "Be on time"}
+    body = fas.case_update_body("tok-123", "mother", fields, "2026-10-27T15:04:05Z")
+    assert body["token"] == "tok-123" and body["status"] == "foundation"
+    fs = body["foundation_statement"]
+    assert fs["title"] == "Mother's Foundation Statement" and fs["completed_at"] == "2026-10-27T15:04:05Z"
+    assert fs["fields"] == {"child_name": "A., 7", "shared_purpose": "Our purpose", "vision": "- Feel safe\n- Do well at school",
+                            "goals": ["Feel safe", "Do well at school"], "needs": ["Routine"],
+                            "parent_commitment": "Be on time", "commitments": ["Be on time"]}
+    assert "PRIVATE NAME" not in str(body) and len(fs["content"]) <= 5000
+    assert not {"parent", "role", "author", "parent_email", "case_id"} & set(body)
+    assert fas.case_update_body("t", "your", {"statement": "x" * 9000}, "d")["foundation_statement"]["title"] == "Foundation Statement"
+    assert len(fas.case_update_body("t", "your", {"statement": "x" * 9000}, "d")["foundation_statement"]["content"]) == 5000

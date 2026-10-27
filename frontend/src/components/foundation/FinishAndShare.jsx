@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../lib/api";
+import { AlignCodeBox } from "./AlignCodeBox";
 
 const errText = (e, fallback) => e?.response?.data?.detail || fallback;
 
@@ -51,7 +52,7 @@ export function FinishAndShare({ fb }) {
     try {
       const { data } = await api.post("/foundation-share/align");
       setShare((s) => ({ ...s, shared_at: data.shared_at }));
-      setNote("Shared with Align.");
+      setNote("Sent to Align. They'll email you when it arrives.");
     } catch (e) {
       setNote(errText(e, "Couldn't share right now. Nothing was sent."));
     } finally {
@@ -72,12 +73,13 @@ export function FinishAndShare({ fb }) {
         {finished ? "Mark as not finished" : "Mark as finished"}
       </button>
       {finished && share?.can_share && (
-        <div data-testid="foundation-align-share" className="pt-1">
-          <button type="button" data-testid="foundation-share-align" disabled={busy} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
-            Share with Align
+        <div data-testid="foundation-align-share" className="pt-1 space-y-2">
+          <AlignCodeBox hasToken={share.has_token} onChange={(has) => setShare((s) => ({ ...s, has_token: has }))} />
+          <button type="button" data-testid="foundation-share-align" disabled={busy || !share.has_token} onClick={sendToAlign} className="w-full py-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white text-xs font-bold transition-colors">
+            {share.shared_at ? "Send again to Align (replaces your earlier one)" : "Share with Align"}
           </button>
-          <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 mt-1.5 leading-snug">{share.who_sees}</p>
-          {share.shared_at && <p data-testid="foundation-shared-at" className="text-[0.6875rem] text-emerald-700 mt-1">Shared {new Date(share.shared_at).toLocaleDateString()}</p>}
+          <p data-testid="foundation-share-who" className="text-[0.6875rem] text-slate-600 leading-snug">{share.who_sees}</p>
+          {share.shared_at && <p data-testid="foundation-shared-at" className="text-[0.6875rem] text-emerald-700">Shared {new Date(share.shared_at).toLocaleDateString()}</p>}
         </div>
       )}
       {note && <p role="status" data-testid="foundation-share-note" className="text-[0.6875rem] font-semibold text-slate-700">{note}</p>}

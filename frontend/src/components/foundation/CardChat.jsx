@@ -32,6 +32,7 @@ function Chat({ parent, values }) {
       greeting="Hi! I can explain any question on your card and suggest wording you can copy in. I only see this card's answers."
       starters={{ label: "Your statement", items: STARTERS }}
       voice
+      voiceAutoSend
       listen
       compact
     />
@@ -50,7 +51,7 @@ export function CardChat({ parent, values }) {
       {open && (
         <>
           <p className="fs-hint" data-testid={`fs-chat-privacy-${id}`}>
-            Your card answers are sent with each question so the helper can suggest wording; they aren&rsquo;t saved. The chat is saved to your account and only you can see it.
+            Your card answers are sent with each question so the helper can suggest wording; they aren&rsquo;t saved. The chat is saved to your account and only you can see it. With Talk, your words are sent as soon as you stop talking.
           </p>
           <Chat parent={parent} values={values} />
         </>

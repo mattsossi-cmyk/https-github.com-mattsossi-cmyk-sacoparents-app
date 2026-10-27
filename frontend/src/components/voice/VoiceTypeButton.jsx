@@ -26,13 +26,45 @@ export const addSpoken = (prev, text, max) => (prev.trim() ? `${prev.trim()} ${t
 
 function release(r) {
   if (!r) return;
+  r.unwatch?.();
   if (r.recorder.state !== "inactive") r.recorder.stop();
   r.stream.getTracks().forEach((t) => t.stop());
 }
 
+// Calls onSilence once the parent has spoken and then stayed quiet for QUIET_MS.
+const QUIET_MS = 1500;
+function watchSilence(stream, onSilence) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return () => {};
+  const ctx = new Ctx();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Uint8Array(analyser.fftSize);
+  let heard = false;
+  let quietSince = null;
+  const id = setInterval(() => {
+    analyser.getByteTimeDomainData(buf);
+    const rms = Math.sqrt(buf.reduce((sum, v) => sum + ((v - 128) / 128) ** 2, 0) / buf.length);
+    const now = Date.now();
+    if (rms > 0.04) {
+      heard = true;
+      quietSince = null;
+    } else if (heard) {
+      quietSince = quietSince ?? now;
+      if (now - quietSince > QUIET_MS) onSilence();
+    }
+  }, 100);
+  return () => {
+    clearInterval(id);
+    ctx.close().catch(() => {});
+  };
+}
+
 // Voice typing: records a short clip, turns it into words and puts them in the box to check before sending.
+// With `autoSend`, recording stops when the parent stops talking and the words are sent straight away.
 // The recording is sent only for transcription and is never saved.
-export function VoiceTypeButton({ guard, onText, testid, disabled = false, size = "md", label = "", className = "" }) {
+export function VoiceTypeButton({ guard, onText, testid, disabled = false, size = "md", label = "", className = "", autoSend = false }) {
   const [state, setState] = useState("idle");
   const [seconds, setSeconds] = useState(0);
   const rec = useRef(null);
@@ -74,7 +106,7 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
       const { data } = await api.post("/voice/transcribe", form);
       if (data.text) {
         onTextRef.current(data.text);
-        toast("Check the words, then send when you're ready.", TOP);
+        if (!autoSend) toast("Check the words, then send when you're ready.", TOP);
       } else {
         toast("We didn't catch any words. Please try again.", TOP);
       }
@@ -103,6 +135,7 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
     const parts = [];
     recorder.ondataavailable = (ev) => ev.data.size && parts.push(ev.data);
     recorder.onstop = () => {
+      rec.current?.unwatch?.();
       stream.getTracks().forEach((t) => t.stop());
       rec.current = null;
       if (dropped.current) return;
@@ -110,7 +143,8 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
       upload(new Blob(parts, { type: kind }), kind);
     };
     dropped.current = false;
-    rec.current = { recorder, stream };
+    const unwatch = autoSend ? watchSilence(stream, () => recorder.state === "recording" && recorder.stop()) : null;
+    rec.current = { recorder, stream, unwatch };
     recorder.start();
     setSeconds(0);
     setState("recording");
@@ -145,7 +179,7 @@ export function VoiceTypeButton({ guard, onText, testid, disabled = false, size 
         label && <span>{state === "working" ? "Listening…" : label}</span>
       )}
       <span className="sr-only" role="status">
-        {recording ? "Recording. Tap again to stop." : state === "working" ? "Turning your words into text." : ""}
+        {recording ? (autoSend ? "Recording. Stop talking to send, or tap to stop." : "Recording. Tap again to stop.") : state === "working" ? "Turning your words into text." : ""}
       </span>
     </button>
   );
