@@ -1,0 +1,29 @@
+{
+  "summary": "Retest of iteration_176 action items at 390x844, plus backend checks. All requested items PASS. (1) Signed-out /case-settings redirects to /login?redirect=%2Fcase-settings and makes no POST /api/auth/guest. After login it lands on /case-settings with heading 'Your case settings'. (2) FinishAndShare: Mark as finished shows the badge and Share button; Share with Align shows the 409 note 'Sharing with Align is switched off right now. Nothing was sent.' Clearing every answer in the builder autosaves (status=saved) and, with no reload, removes the badge and Share button; the button reads 'Mark as finished' and is disabled. Adding an answer back shows 'Mark as finished' (enabled, not finished). The server agrees: finished_at=None. (3) Court step 4 dialog: started -> 'In progress' / 'Saved Oct 27, 2026 · not marked finished yet' / Continue; finished -> 'Completed' / 'Finished Oct 27, 2026' / Review; empty -> 'Not started' / Start. Backend card4 matches each state. (4) Duplicate role (both parents mother): both get label 'your'. The /self-journey banner shows sjr-foundation-banner-check-role with a link to /case-settings. /self-journey/complete shows the same banner with prefix sjr-finish-foundation-banner, link to /case-settings. Neither shows a role picker or the other parent's role. Foundation page shows fs-pick-role with no Mom/Dad card, and fs-pick-change reads 'Please check your choice above, or change it in case settings.' Its link goes to /case-settings?back=foundation, and Back returns to the Foundation view (door-view-foundation). (5) Regression: null role -> fs-pick-role only; mother -> fs-card-mom only; father -> fs-card-dad only; picking a role in the UI works; the /self-journey tab title is 'Notes'; sjr-quick-exit is present; scrollWidth is 390 (no horizontal overflow).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Foundation view, after clearing all answers", "issues": [
+        "The earlier note 'Sharing with Align is switched off...' [data-testid=foundation-share-note] stays on screen after the statement is cleared and un-finished. Consider clearing the note when 'finished' becomes false.",
+        "foundation-access still reads 'Saved ✓ · Edit' when the statement is empty. Consider 'Start' when nothing is filled in.",
+        "The fs-section privacy note says 'your answers stay on your screen and are never saved'. On the same page the builder autosaves to the account, which may confuse users. Pre-existing; check the wording."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter183_court_foundation_status.py", "/app/backend/tests/iter183_roles.py", "/app/test_reports/pytest/iter183.xml"],
+  "action_items": [
+    "Optional polish: clear the foundation-share-note when the statement goes back to not finished, and show a 'Start' label on foundation-access when the statement is empty."
+  ],
+  "critical_code_review_comments": [
+    "FinishAndShare: share state is only fetched on mount or toggle. That is fine because the Share button is gated on 'finished', but share.can_share may be stale after clearing. It does no harm.",
+    "foundation_status_routes.role_label: a duplicate role is detected symmetrically. Both parents see 'your' once both have saved, and the other parent's role is never returned."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter183_court_foundation_status.py", "/app/backend/tests/iter183_roles.py"],
+  "success_rate": {"backend": "100% (2/2 new tests)", "frontend": "100%"},
+  "seed_data_creation": "None. State was restored with iter181_state.py restore: both roles null, parent1 not finished. parent1 core_goals now holds 'TEST goal again' (status 'started', the same as before).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Server date is Oct 2026. /dashboard?open=foundation strips the param (replaceState), so reloading does not reopen the Foundation view; navigate again instead. Use backend/tests/iter183_roles.py <role1|none> <role2|none> to set roles, and run it twice when setting a duplicate (the first call's response is from before the second parent is set). Court step 4: /dashboard?open=court, then court-spot-step-4."
+}

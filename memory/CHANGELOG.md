@@ -9759,3 +9759,11 @@ dashboard for sharing SELECTED completed reports with any professional.
 - 2026-10-26: Merged Foundation Statements sample + Parent 1/2 filled samples; Align-branded copies of 4 Edition 2 PDFs; Foundation 8->7 pages.
 - 2026-10-26: Total Foundation Statement filled-in example on Downloads (downloads/sacoparents-foundation-statement-filled-example.pdf + .docx): user's original statement first with names removed (parent blank box, child "A."), case details swapped for general wording, date blank, then supplement typing boxes. 6 pages, 68 typing boxes. All private family copies deleted from preview (tmp-share emptied, working files removed).
 
+
+## 2026-10-27 — Own Foundation Statement only, finish/share (sending OFF), blank Mom/Dad PDFs (iterations 175-177 passed; PREVIEW ONLY, not deployed)
+- Self Journey banners (hub + My next steps): own label (Mother's/Father's/Your), Start -> Continue -> View; role picker once; duplicate role shows a "check your role" link to /case-settings.
+- Foundation page shows ONLY the parent's own card (Mom or Dad). No role / same role as co-parent -> "pick first", no card. Tab title "Notes". Court card4 resets stale Back target.
+- /case-settings routed (signed-in real users only, rolesOnly mode, ?back=foundation returns to the Foundation view).
+- "Finished" = parent marked finished AND statement not empty. Clearing every answer un-finishes (server + UI). Court checklist card4 and assessment_statuses use the same rule (in progress / Finished <date>).
+- Share with Align: shown only after finished, with who-sees sentence; POST returns 409 "switched off" (CONFIRMED_BODY=None). Privacy wording drafted only: memory/drafts/privacy_notice_foundation_align_share.md (not published).
+- PDFs: generated sacoparents + sacoparentsalign mother-blank / father-blank (8 pages, 129 typing boxes each); Mother's Blank tile added after Father's Blank on Downloads. All examples/blanks scanned: no names or case details. Private family tmp-share copy confirmed gone (URL serves the app, not the file).

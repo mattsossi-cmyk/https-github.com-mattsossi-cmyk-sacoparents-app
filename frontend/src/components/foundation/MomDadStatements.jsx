@@ -64,7 +64,7 @@ export function MomDadStatements() {
           for finding shared ground.
         </p>
         <p className="fs-privacy" role="note" data-testid="fs-privacy">
-          <Lock size={14} aria-hidden="true" /> Private: your answers stay on your screen and are never saved.
+          <Lock size={14} aria-hidden="true" /> Private: what you type on this card stays on your screen and is never saved.
         </p>
       </header>
       {!status ? null : parent ? (

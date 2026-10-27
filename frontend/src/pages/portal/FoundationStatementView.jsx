@@ -145,7 +145,7 @@ export function FoundationStatementView({ onBack = () => {}, backLabel = "Back t
           <p className="text-xs text-slate-600 mt-1.5 leading-snug">{CONTENT.intro}</p>
           <Pillars />
           <button type="button" data-testid="foundation-access" onClick={() => setBuilderOpen(true)} className="mt-4 w-full py-3 rounded-full bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold shadow-md transition-colors flex items-center justify-center gap-2">
-            {fb.savedAt ? (
+            {fb.savedAt && Object.values(fb.fields || {}).some((v) => (v || "").trim()) ? (
               <span data-testid="foundation-access-saved">
                 Saved <i className="fa-solid fa-check mx-1"></i> · Edit
               </span>

@@ -22,7 +22,9 @@ export function FinishAndShare({ fb }) {
   const started = Object.values(fb.fields || {}).some((v) => (v || "").trim());
   // Clearing every answer un-finishes the statement (the server does the same on save).
   useEffect(() => {
-    if (!started) setFinishedAt(null);
+    if (started) return;
+    setFinishedAt(null);
+    setNote("");
   }, [started]);
 
   if (!user) return null;
