@@ -17,7 +17,7 @@ import logging
 import os
 import re
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -76,7 +76,10 @@ def _mark(v: Any) -> Any:
 
 def case_update_body(token: str, label: str, fields: Dict[str, str], finished_at: str, test: bool = False) -> Dict[str, Any]:
     title = TITLES.get(label, "Foundation Statement")
-    content, out = align_content(title, fields), align_fields(fields)
+    return wrap_body(token, title, align_content(title, fields), align_fields(fields), finished_at, test)
+
+
+def wrap_body(token: str, title: str, content: str, out: Dict[str, Any], finished_at: str, test: bool) -> Dict[str, Any]:
     if test:
         title = f"TEST \u2014 {title}"
         content = f"TEST CASE \u2014 not a real family.\n\n{content}"[:MAX_CONTENT]
@@ -99,7 +102,7 @@ def sending_on(email: str = "") -> bool:
 async def _state(db, user_id: str) -> Dict[str, Any]:
     doc = await db.foundation_builder.find_one({"user_id": user_id}, {"_id": 0, "user_id": 0}) or {}
     case = await my_case(db, user_id)
-    share = await db[_COLL].find_one({"user_id": user_id}, {"_id": 0, "shared_at": 1, "align_token_enc": 1}) or {}
+    share = await db[_COLL].find_one({"user_id": user_id}, {"_id": 0, "shared_at": 1, "shared_from": 1, "align_token_enc": 1}) or {}
     return {"doc": doc, "case": case, "share": share, "has_token": bool(share.get("align_token_enc")),
             "can_share": statement_status(doc) == "finished" and bool(case)}
 
@@ -108,6 +111,7 @@ async def _state(db, user_id: str) -> Dict[str, Any]:
 async def share_status(current: UserPublic = Depends(get_current_user), db=Depends(get_db)):
     s = await _state(db, current.user_id)
     body = {"can_share": s["can_share"], "sending_on": sending_on(current.email), "shared_at": s["share"].get("shared_at"),
+            "shared_from": s["share"].get("shared_from") or ("builder" if s["share"].get("shared_at") else None),
             "has_token": s["has_token"], "who_sees": WHO_SEES}
     return JSONResponse(body, headers=NO_STORE)
 
@@ -147,14 +151,23 @@ async def share_with_align(current: UserPublic = Depends(get_current_user), db=D
     s = await _state(db, current.user_id)
     if not s["can_share"]:
         raise HTTPException(400, "Mark your Foundation Statement as finished first.")
+    fields, finished_at = s["doc"].get("fields") or {}, s["doc"]["finished_at"]
+    at = await deliver(db, current, s["case"], s["share"], "builder",
+                       lambda token, label, test: case_update_body(token, label, fields, finished_at, test=test))
+    return JSONResponse({"shared_at": at}, headers=NO_STORE)
+
+
+async def deliver(db, current: UserPublic, case: Dict[str, Any], share: Dict[str, Any], source: str,
+                  make_body: Callable[[str, str, bool], Dict[str, Any]]) -> str:
+    """One case-update for this parent; each send replaces the earlier one on Align, whichever statement it came from."""
     if not sending_on(current.email):
         raise HTTPException(409, OFF)
-    if not s["has_token"]:
+    if not share.get("align_token_enc"):
         raise HTTPException(400, "Add your Align invitation code first.")
-    _, label = role_label(s["case"], current.user_id)
-    token = decrypt(s["share"]["align_token_enc"])["token"]
+    _, label = role_label(case, current.user_id)
+    token = decrypt(share["align_token_enc"])["token"]
     test = send_mode() == "test"
-    body = case_update_body(token, label, s["doc"].get("fields") or {}, s["doc"]["finished_at"], test=test)
+    body = make_body(token, label, test)
     sender = TEST_SENDER_NAMES.get(current.email.strip().lower(), "Test parent")
     try:
         r = await _post(body)
@@ -171,8 +184,9 @@ async def share_with_align(current: UserPublic = Depends(get_current_user), db=D
         log.warning("Foundation Statement share to Align returned %s", r.status_code)
         raise HTTPException(502, "Align couldn't accept it right now. Nothing was shared. Please try again later.")
     at = datetime.now(timezone.utc).isoformat()
-    await db[_COLL].update_one({"user_id": current.user_id}, {"$set": {"shared_at": at, "case_id": s["case"]["case_id"]}})
-    return JSONResponse({"shared_at": at}, headers=NO_STORE)
+    await db[_COLL].update_one({"user_id": current.user_id},
+                               {"$set": {"shared_at": at, "shared_from": source, "case_id": case["case_id"]}})
+    return at
 
 
 def _reply(r: httpx.Response) -> Dict[str, Any]:
