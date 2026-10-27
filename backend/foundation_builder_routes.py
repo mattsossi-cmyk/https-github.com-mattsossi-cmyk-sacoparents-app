@@ -49,12 +49,10 @@ class FBFinished(BaseModel):
 
 
 def statement_status(doc: Optional[Dict[str, Any]]) -> str:
-    """not_started | started | finished, from this parent's own saved statement."""
-    if not doc:
+    """not_started | started | finished, from this parent's own saved statement (an empty one is never finished)."""
+    if not doc or not any((v or "").strip() for v in (doc.get("fields") or {}).values()):
         return "not_started"
-    if doc.get("finished_at"):
-        return "finished"
-    return "started" if any((v or "").strip() for v in (doc.get("fields") or {}).values()) else "not_started"
+    return "finished" if doc.get("finished_at") else "started"
 
 
 @router.get("/me", response_model=FBState)
@@ -73,9 +71,11 @@ async def save_my_statement(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ) -> FBState:
     saved = FBState(fields=body.fields, updated_at=datetime.now(timezone.utc).isoformat())
+    update: Dict[str, Any] = {"$set": {**saved.model_dump(exclude={"finished_at"}), "user_id": user.user_id}}
+    if not any(v.strip() for v in body.fields.values()):
+        update["$set"]["finished_at"] = None  # clearing every answer un-finishes the statement
     doc = await db.foundation_builder.find_one_and_update(
-        {"user_id": user.user_id},
-        {"$set": {**saved.model_dump(exclude={"finished_at"}), "user_id": user.user_id}},
+        {"user_id": user.user_id}, update,
         upsert=True, return_document=True, projection={"_id": 0, "user_id": 0},
     )
     from completion_alerts import schedule_completion_check

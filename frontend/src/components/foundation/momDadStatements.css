@@ -50,3 +50,6 @@
 .fs-btn-ghost { border-color: transparent; color: var(--fs-muted); }
 .fs-btn:focus-visible { outline: 3px solid rgba(61, 26, 120, .35); outline-offset: 2px; }
 .fs-footnote { text-align: center; color: var(--fs-muted); font-size: 14px; margin: 24px 0 0; }
+.fs-pick { background: var(--fs-card); border: 1px dashed var(--fs-border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.fs-pick-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.fs-pick-row .fs-btn { flex: 1; min-height: 44px; }

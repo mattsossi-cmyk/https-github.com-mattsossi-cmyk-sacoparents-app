@@ -25,7 +25,7 @@ function RolePicker({ onPick, testid }) {
           </button>
         ))}
       </div>
-      <p style={{ ...st.small, marginTop: 8 }}>You can change this later in your case settings.</p>
+      <p style={{ ...st.small, marginTop: 8 }}>You can change this later in your <Link to="/case-settings" style={{ color: PURPLE }} data-testid={`${testid}-case-settings-link`}>case settings</Link>.</p>
     </div>
   );
 }

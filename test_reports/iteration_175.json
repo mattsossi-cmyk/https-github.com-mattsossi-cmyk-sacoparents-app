@@ -1,0 +1,37 @@
+{
+  "summary": "Backend + frontend (390x844) testing of the Self Journey Foundation Statement banner, role labels, Mark as finished and Share with Align (sending off). Almost everything works. Signed out: no banners, tab title 'Notes', Quick Exit present. Signed in: the hub banner sits directly above sjr-hub-safety, after the 'Want a guided version?' box. The complete-page banner sits directly above 'If safety becomes a concern'. The heading, sentence and buttons are correct, and the button moves Start -> Continue -> View -> Continue (after un-marking). The role picker sets the Mother's (parent1) and Father's (parent2) labels and then hides itself. When both parents are 'mother', both see 'Your Foundation Statement'. Back returns to the exact page the parent came from. Back links to https://evil.example and //evil.example are ignored. ?user_id= is ignored. Safety First links work for not-started and finished statements. Share with Align appears only after finishing, shows the correct who-sees sentence, and only a POST to our own /api is made. That POST returns 409 and the 'switched off' note shows, with shared_at null and sending_on false. There is no horizontal overflow (scrollWidth 390) on either Self Journey page, the Foundation page or the dashboard. Two problems found: (1) /case-settings is still routed to <Navigate to='/' /> in App.js, so the case-role card is unreachable. (2) Clearing all answers after 'Mark as finished' leaves the status 'finished' and can_share true.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/foundation-builder/me + statement_status()", "issue": "If a parent clears all answers after Mark as finished, finished_at stays set. Status is still 'finished' (banner says 'View my Foundation Statement'), and GET /api/foundation-share/align returns can_share=true for an empty statement. Fix: clear finished_at in save_my_statement when every field is blank, or check for non-empty fields before 'finished' in statement_status. Reproduced by test_iter181_foundation_extra.py::test_cleared_statement_not_finished."},
+      {"endpoint": "backend/tests/test_iter180_foundation_banner_share.py::test_button_progress_not_started_started_finished", "issue": "This test depends on starting state. It fails if parent1's statement is already finished when the suite starts, because PUT fields={} keeps finished_at (the same root cause as above). It passed 7/7 when parent1 started unfinished."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "App.js route /case-settings", "issue": "The route is `<Navigate to=\"/\" replace />` ('Case settings are not shown to families yet'). pages/CaseSettings.jsx (which renders MyCaseRole) is never imported or routed, so case-role-card, case-role-mother, case-role-father and case-role-none cannot be reached. The banner's 'You can change this later in your case settings' therefore leads nowhere. After a role is picked, or if both parents pick the same role, the parent has no UI to change it.", "selector": "[data-testid=case-role-card]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Foundation page (/dashboard?open=foundation)", "issues": ["The tab title is the app default 'SA CoParents — With Reflection...', not neutral like 'Notes' on the Self Journey. Consider a neutral title here too, since the banner sends parents to this page.", "The page below FinishAndShare still shows the MomDadStatements section with both 'Mom's Foundation Statement' and 'Dad's' cards. These are on-screen only and nothing is saved, so nothing leaks, but a father opening 'his own' statement sees a Mom's card. Consider showing only the parent's own card when their role is known."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter180_foundation_banner_share.py", "/app/backend/tests/test_iter181_foundation_extra.py", "/app/backend/tests/iter181_state.py", "/app/test_reports/pytest/iter181.xml"],
+  "action_items": [
+    "Route /case-settings to pages/CaseSettings.jsx (MyCaseRole), at least for signed-in parents, or remove the 'change this later in your case settings' text and offer another way to change the role.",
+    "Clear finished_at when a saved statement becomes empty, or treat an empty statement as not finished in statement_status and can_share.",
+    "Optional: neutral tab title on the Foundation page; show only the parent's own Mom's or Dad's card when their role is known; reset fbBackTo when Foundation is opened from inside the dashboard (for example from Court card4), so Back and its label are not stale (low risk, since navigating to /self-journey unmounts the shell)."
+  ],
+  "critical_code_review_comments": [
+    "JourneyShell: fbBackTo is set once from ?back= and never cleared. If the parent later opens Foundation from Court without a remount, the label and Back still point to the Self Journey.",
+    "The back regex /^\\/self-journey(\\/[\\w-]+)?$/ correctly rejects absolute and protocol-relative URLs (verified).",
+    "foundation_status_routes.role_label: a role belonging to the other parent is used only for the 'your' fallback, and no fields about the other parent are returned (verified for keys).",
+    "Share sending is gated by CONFIRMED_BODY=None plus env switches. Verified there were no requests to sacoparentsalign.com from the browser and that the POST returned 409."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter181_foundation_extra.py", "/app/backend/tests/iter181_state.py"],
+  "success_rate": {"backend": "10/11 (iter180 7/7 from a clean state; iter181 3/4, the failure is the empty-but-finished bug)", "frontend": "~95% (all banner, label, button, back, Safety First, share and overflow checks pass; /case-settings is unreachable)"},
+  "seed_data_creation": "None. Data restored at the end: both parents' role = null; parent1's statement left with its prior saved answer (core_goals) and NOT finished; parent2 not started.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login gates: legal-ack-checkbox + legal-ack-continue-button. parent1 = user_5ce04f1049a4 and parent2 = user_b27f8b7813cb on SA-DEMO01. Run `python backend/tests/iter181_state.py` to print state or `... restore` to reset roles and un-finish. Run iter180 tests only when parent1 is not finished. Once /case-settings is routed, retest the case-role-* buttons."
+}

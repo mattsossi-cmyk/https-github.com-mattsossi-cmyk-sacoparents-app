@@ -33,7 +33,8 @@ def parents():
         saved.append((s, fb, s.get(f"{BASE}/foundation-status/me", timeout=20).json()["my_role"]))
     yield p1, p2
     for s, fb, role in saved:
-        s.put(f"{BASE}/foundation-builder/me", json={"fields": fb["fields"]}, timeout=20)
+        if fb.get("updated_at") or any((v or "").strip() for v in fb["fields"].values()):
+            s.put(f"{BASE}/foundation-builder/me", json={"fields": fb["fields"]}, timeout=20)
         if fb["fields"] and any(v.strip() for v in fb["fields"].values()):
             s.post(f"{BASE}/foundation-builder/me/finished", json={"finished": bool(fb.get("finished_at"))}, timeout=20)
         s.put(f"{BASE}/case-role/me", json={"role": role}, timeout=20)

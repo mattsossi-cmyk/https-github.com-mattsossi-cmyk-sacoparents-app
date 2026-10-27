@@ -944,7 +944,10 @@ export function JourneyShell({
     if (key === "card1") openAssess(false);
     else if (key === "card2") setCpAssessOpen(true);
     else if (key === "card3") openChildNeeds("court");
-    else if (key === "card4") openFoundation("court", builder);
+    else if (key === "card4") {
+      setFbBackTo(null);
+      openFoundation("court", builder);
+    }
   };
 
   // Deep links: /dashboard?open=self-assessment | parallel-builder | parallel-builder-steps | court | comm-builder | coparenting-assessment | child-needs | foundation

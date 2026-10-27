@@ -68,6 +68,12 @@ const CATEGORIES = [
         blurb: "A father's wording with every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
       },
       {
+        file: "sacoparents-foundation-statement-mother-blank.pdf",
+        word: "sacoparents-foundation-statement-mother-blank.docx",
+        title: "Foundation Statement — Mother's Version (Blank)",
+        blurb: "A mother's wording with every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
+      },
+      {
         file: "sacoparents-foundation-statement-with-supplement.pdf",
         title: "Foundation Statement + Child Wellness Supplement",
         blurb: "The original Foundation Statement, unchanged, with the six new sections added as supplement pages.",

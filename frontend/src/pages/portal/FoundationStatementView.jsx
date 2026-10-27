@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   Dialog,
@@ -116,6 +116,13 @@ function BuilderDialog({ open, onOpenChange, fb, parentName }) {
 
 export function FoundationStatementView({ onBack = () => {}, backLabel = "Back to Self Journey", startOpen = false, parentName = null, QuickExit = null, fb }) {
   const [builderOpen, setBuilderOpen] = useState(startOpen);
+  useEffect(() => {
+    const prev = document.title;
+    document.title = "Notes";
+    return () => {
+      document.title = prev;
+    };
+  }, []);
   return (
     <div data-testid="journey-shell" className="space-y-4">
       <section data-testid="door-view-foundation" className="space-y-4">

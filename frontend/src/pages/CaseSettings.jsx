@@ -14,9 +14,21 @@ function SettingRow({ item, i }) {
   );
 }
 
-export default function CaseSettingsPage() {
+export default function CaseSettingsPage({ rolesOnly = false }) {
   const settings = useCaseSettings();
   const navigate = useNavigate();
+  if (rolesOnly) {
+    return (
+      <main data-testid="case-settings-page" className="min-h-screen gentle-bg py-8 sm:py-12">
+        <div className="max-w-xl mx-auto px-4">
+          <button type="button" onClick={() => navigate(-1)} data-testid="case-settings-back" className="inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-[#3D1A78] mb-6">
+            <ArrowLeft size={15} /> Back
+          </button>
+          <MyCaseRole emptyText="You're not linked to a case yet. Once you are, you can choose your role here." />
+        </div>
+      </main>
+    );
+  }
   return (
     <main data-testid="case-settings-page" className="min-h-screen gentle-bg py-8 sm:py-12">
       <div className="max-w-xl mx-auto px-4">

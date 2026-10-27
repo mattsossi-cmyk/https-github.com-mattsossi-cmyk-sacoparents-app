@@ -9,9 +9,12 @@ const OPTIONS = [
 ];
 
 // This parent's own role on the case (used only for their own Foundation Statement title).
-export function MyCaseRole() {
+export function MyCaseRole({ emptyText = "" }) {
   const { status, setRole } = useFoundationStatus();
   const [busy, setBusy] = useState(false);
+  if (status && !status.has_case && emptyText) {
+    return <p className="card-soft mt-6 p-5 text-sm text-[#4B4567]" data-testid="case-role-none-linked">{emptyText}</p>;
+  }
   if (!status?.has_case) return null;
   const pick = async (role) => {
     setBusy(true);

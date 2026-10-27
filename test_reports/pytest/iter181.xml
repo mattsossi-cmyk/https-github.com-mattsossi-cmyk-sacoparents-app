@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="3.073" timestamp="2026-10-27T01:30:34.468711+00:00" hostname="agent-env-780dad87-85de-49b1-ae14-87b6580a22a1"><testcase classname="tests.test_iter181_foundation_extra" name="test_invalid_role_rejected" time="1.678" /><testcase classname="tests.test_iter181_foundation_extra" name="test_role_none_shows_your_and_null" time="0.283" /><testcase classname="tests.test_iter181_foundation_extra" name="test_other_parent_finished_does_not_leak" time="0.212" /><testcase classname="tests.test_iter181_foundation_extra" name="test_cleared_statement_not_finished" time="0.836"><failure message="AssertionError: empty statement still 'finished', can_share=True&#10;assert 'finished' != 'finished'">p = (&lt;requests.sessions.Session object at 0xf982ddb10590&gt;, &lt;requests.sessions.Session object at 0xf982e00f64d0&gt;)
+
+    def test_cleared_statement_not_finished(p):
+        p1, _ = p
+        p1.put(f"{BASE}/foundation-builder/me", json={"fields": {"core_goals": "TEST_ITER181"}}, timeout=20)
+        assert p1.post(f"{BASE}/foundation-builder/me/finished", json={"finished": True}, timeout=20).status_code == 200
+        p1.put(f"{BASE}/foundation-builder/me", json={"fields": {}}, timeout=20)
+        st = p1.get(f"{BASE}/foundation-status/me", timeout=20).json()["status"]
+        share = p1.get(f"{BASE}/foundation-share/align", timeout=20).json()
+&gt;       assert st != "finished", f"empty statement still '{st}', can_share={share['can_share']}"
+E       AssertionError: empty statement still 'finished', can_share=True
+E       assert 'finished' != 'finished'
+
+tests/test_iter181_foundation_extra.py:63: AssertionError</failure></testcase></testsuite></testsuites>

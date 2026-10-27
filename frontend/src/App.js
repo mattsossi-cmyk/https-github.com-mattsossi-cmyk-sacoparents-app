@@ -127,6 +127,7 @@ import SafetyFirstCheckin from "@/pages/safetyFirst/SafetyFirstCheckin";
 import Assessment from "@/pages/Assessment";
 import CommunicationBuilder from "@/pages/CommunicationBuilder";
 import CalendarPage from "@/pages/CalendarPage";
+import CaseSettingsPage from "@/pages/CaseSettings";
 import AdminHelpServices from "@/pages/AdminHelpServices";
 import AdminAuditLog from "@/pages/AdminAuditLog";
 import ProblemSolvingWorksheet from "@/pages/ProblemSolvingWorksheet";
@@ -309,8 +310,8 @@ function AppRoutes() {
         <Route path="/assessment/:id" element={<Assessment />} />
         <Route path="/communication-builder" element={<CommunicationBuilder />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        {/* Case settings are not shown to families yet (any limits a case has still apply). */}
-        <Route path="/case-settings" element={<Navigate to="/" replace />} />
+        {/* Case settings are not shown to families yet (any limits a case has still apply); only their own role on the case. */}
+        <Route path="/case-settings" element={<ProtectedRoute><CaseSettingsPage rolesOnly /></ProtectedRoute>} />
         <Route path="/plan-options" element={<Navigate to="/" replace />} />
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
