@@ -9774,3 +9774,11 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Card privacy line updated: card answers never saved; only the helper's chat is saved.
 - /samples: new "SA CoParents Align copies: Foundation Statements" section (father/mother filled-in + blank, PDF + Word). Search box no longer shows two clear icons.
 - Align case-update sending still OFF: user has not supplied the confirmed request fields.
+
+## 2026-10-27 — Align case-update contract wired (sending OFF), Talk auto-send in card helper (iteration 179 passed; PREVIEW ONLY)
+- foundation_align_share.py now builds Align's confirmed body: {token, status:"foundation", foundation_statement{completed_at, title, content<=5000, fields}}; header x-integration-key = INTEGRATION_SHARED_SECRET; POST ALIGN_CASE_UPDATE_URL. Never sends parent names/role/email/case_id. 404 -> "Align didn't recognise your invitation code"; other non-200 -> 502, nothing marked shared.
+- Parent's own Align invitation code: AlignCodeBox in the Share area (PUT/DELETE /api/foundation-share/align/token), stored encrypted (case_safety.encrypt) as align_token_enc, never returned. Share button needs a code; re-send replaces ("Send again to Align").
+- OFF unless WEBHOOKS_ENABLED=true AND ALIGN_CASE_UPDATE_ENABLED=true (both not true in preview). Off is checked before the code.
+- Who-sees sentence changed to match Align's contract: "Only you will see it on SA CoParents Align until you choose to include it in your case there; your professional and your co-parent won't see it before then." Privacy draft updated (still unpublished).
+- Card helper Talk: autoSend — recording stops ~1.5s after the parent stops talking and the words are sent (VoiceTypeButton watchSilence, GuideChat voiceAutoSend). Other chats keep check-first.
+- Contract saved: memory/drafts/align_case_update_contract.md. ALIGN_CASE_UPDATE_URL test slot still points at production; set it to the Align preview URL before the coordinated test.

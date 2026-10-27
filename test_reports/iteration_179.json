@@ -1,0 +1,20 @@
+{
+  "summary": "Tested the Foundation->Align share (code storage, OFF switch, wording) and Talk auto-send in the card wording helper. Backend: 29/29 tests passed (new test_iter179_align_share_extra.py + iter184 + iter208). Frontend at 390x844 (parent1, role mother): all share flows passed. Talk auto-send was tested end to end by replacing getUserMedia with a fake audio stream (1s tone, then silence) and returning canned words from /api/voice/transcribe. The mic went to 'recording', stopped by itself about 2.75s after the tap (1s of sound + 1.5s of quiet), made one transcribe call, and sent the words without filling the box. With nonstop sound it kept recording until tapped again. Typed chat added exactly one AI reply. Only the own card showed, the tab title was 'Notes', scrollWidth was 390 (no horizontal overflow). No bugs found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter179_align_share_extra.py", "/app/backend/tests/test_iter184_align_case_update.py", "/app/backend/tests/test_iter208_foundation_card_chat.py", "/app/test_reports/pytest/iter179.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "VoiceTypeButton watchSilence: AudioContext is created after `await getUserMedia`, outside the user tap. On iOS Safari it may start 'suspended', so the analyser only reads silence and auto-send never fires (the parent has to tap to stop). Suggest calling ctx.resume() and/or creating the context in the tap handler.",
+    "watchSilence has no timeout for 'never heard speech'. If the room is quiet or the mic level is below 0.04 RMS, recording runs until the 120s limit unless tapped. Consider a 'no speech after ~8s' stop/hint.",
+    "The 0.04 RMS threshold is fixed. Background noise above it (TV, car) means silence is never detected. Consider adapting to the noise level measured in the first ~300ms.",
+    "GuideChat auto-send runs through guard.confirmSend. If the privacy guard asks for confirmation, the words go nowhere if the parent cancels (they never reach the box). Consider putting the words in the box when confirmSend returns false.",
+    "Only CardChat passes voiceAutoSend. Other GuideChat users keep the check-first flow (confirmed by grep)."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter179_align_share_extra.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None kept. Align codes deleted for parent1/parent2, the TEST_ITER179 statement answer cleared, iter181_state.py restore run (roles back to null, unfinished). The parent1 card chat was reset with 'New chat'.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Talk auto-send can be tested headless: use add_init_script to replace navigator.mediaDevices.getUserMedia with an OscillatorNode -> MediaStreamDestination stream (set gain to 0 after 1s for silence), and page.route('**/api/voice/transcribe') to return {text}. Mic testid: fs-chat-mom-chat-voice. After reload, /dashboard drops ?open=foundation, so navigate there again. The Align code-saved state appears about 1-2s after the page loads because the status is fetched async."
+}
