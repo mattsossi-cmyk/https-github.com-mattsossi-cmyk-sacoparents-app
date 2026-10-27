@@ -53,7 +53,7 @@ export function FinishAndShare({ fb }) {
     try {
       const { data } = await api.post("/foundation-share/align");
       setShare((s) => ({ ...s, shared_at: data.shared_at }));
-      setNote("Sent to Align. They'll email you when it arrives.");
+      setNote("Sent. Align will also email you a short notice.");
     } catch (e) {
       setNote(errText(e, "Couldn't share right now. Nothing was sent."));
     } finally {
@@ -85,7 +85,13 @@ export function FinishAndShare({ fb }) {
               How sharing works
             </Link>
           </p>
-          {share.shared_at && <p data-testid="foundation-shared-at" className="text-[0.6875rem] text-emerald-700">Shared {new Date(share.shared_at).toLocaleDateString()}</p>}
+          {share.shared_at && (
+            <p data-testid="foundation-shared-at" className="text-[0.6875rem] font-semibold text-emerald-700">
+              <i className="fa-solid fa-circle-check mr-1"></i>
+              Align received it {new Date(share.shared_at).toLocaleDateString([], { dateStyle: "medium" })} at{" "}
+              {new Date(share.shared_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            </p>
+          )}
         </div>
       )}
       {note && <p role="status" data-testid="foundation-share-note" className="text-[0.6875rem] font-semibold text-slate-700">{note}</p>}

@@ -93,3 +93,31 @@ def test_request_goes_to_case_update_with_integration_key_header(monkeypatch):
     assert set(body["foundation_statement"]["fields"]) <= ALIGN_KEYS
     assert body["foundation_statement"]["fields"]["priorities"] == ["Respect", "Honesty"]
     assert body["foundation_statement"]["title"] == "Father's Foundation Statement"
+
+
+def test_test_mode_only_lets_test_parents_send_and_marks_everything_test(monkeypatch):
+    import foundation_align_share as fas
+
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_URL", "https://align.example.test/api/integrations/case-update")
+    monkeypatch.setenv("INTEGRATION_SHARED_SECRET", "unit-test-only")
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "test")
+    assert fas.send_mode() == "test"
+    assert fas.sending_on("parent1@test.com") and fas.sending_on("Parent2@Test.com ")
+    assert not fas.sending_on("real.parent@example.com") and not fas.sending_on("")
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "true")
+    assert fas.sending_on("real.parent@example.com")
+    for off in ("false", "", "yes", "TRUE-ish"):
+        monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", off)
+        assert fas.send_mode() == "off" and not fas.sending_on("parent1@test.com")
+    monkeypatch.setenv("ALIGN_CASE_UPDATE_ENABLED", "test")
+    monkeypatch.delenv("INTEGRATION_SHARED_SECRET")
+    assert not fas.sending_on("parent1@test.com")
+
+    fields = {"child_info": "A., 7", "statement": "Our purpose", "co_values": "Respect\nHonesty"}
+    body = fas.case_update_body("tok", "mother", fields, "2026-10-27T15:04:05Z", test=True)
+    fs = body["foundation_statement"]
+    assert fs["title"].startswith("TEST") and fs["content"].startswith("TEST CASE") and len(fs["content"]) <= 5000
+    assert fs["fields"] == {"child_name": "TEST: A., 7", "shared_purpose": "TEST: Our purpose",
+                            "priorities": ["TEST: Respect", "TEST: Honesty"]}
+    plain = fas.case_update_body("tok", "mother", fields, "2026-10-27T15:04:05Z")["foundation_statement"]
+    assert not plain["title"].startswith("TEST") and plain["fields"]["child_name"] == "A., 7"

@@ -7,8 +7,9 @@ POST   /api/foundation-share/align         one case-update per tap; 409 while se
 
 Align contract (memory/drafts/align_case_update_contract.md): POST ALIGN_CASE_UPDATE_URL, header x-integration-key =
 INTEGRATION_SHARED_SECRET, body {token, status: "foundation", foundation_statement{completed_at, title, content, fields}}.
-Sending is OFF unless ALIGN_CASE_UPDATE_ENABLED=true (its own switch; the old WEBHOOKS_ENABLED switch is not needed and
-doesn't turn it on). Never logs content or tokens.
+ALIGN_CASE_UPDATE_ENABLED: unset/"false" = OFF; "test" = only the two test parents can send, and every title and text
+starts with "TEST" (preview test sends reach the live Align site); "true" = live for everyone. The old WEBHOOKS_ENABLED
+switch is not used. Never logs content or tokens.
 """
 from __future__ import annotations
 
@@ -38,6 +39,8 @@ OFF = "Sharing with Align is switched off right now. Nothing was sent."
 MAX_CONTENT = 5000
 LABELS = {f["key"]: f["label"] for f in CONTENT["fields"]}
 TITLES = {"mother": "Mother's Foundation Statement", "father": "Father's Foundation Statement"}
+# In "test" mode only these clearly marked test parents can send (test mother, test father).
+TEST_SENDERS = {"parent1@test.com", "parent2@test.com"}
 # Parent names are never sent: Align's token alone decides whose statement it is.
 CONTENT_KEYS = ("child_info", "statement", "core_goals", "child_needs", "co_values", "commitments")
 
@@ -65,15 +68,30 @@ def align_content(title: str, f: Dict[str, str]) -> str:
     return "\n\n".join(parts)[:MAX_CONTENT]
 
 
-def case_update_body(token: str, label: str, fields: Dict[str, str], finished_at: str) -> Dict[str, Any]:
+def _mark(v: Any) -> Any:
+    return [_mark(x) for x in v] if isinstance(v, list) else f"TEST: {v}"
+
+
+def case_update_body(token: str, label: str, fields: Dict[str, str], finished_at: str, test: bool = False) -> Dict[str, Any]:
     title = TITLES.get(label, "Foundation Statement")
+    content, out = align_content(title, fields), align_fields(fields)
+    if test:
+        title = f"TEST \u2014 {title}"
+        content = f"TEST CASE \u2014 not a real family.\n\n{content}"[:MAX_CONTENT]
+        out = {k: _mark(v) for k, v in out.items()}
     return {"token": token, "status": "foundation", "foundation_statement": {
-        "completed_at": finished_at, "title": title, "content": align_content(title, fields), "fields": align_fields(fields)}}
+        "completed_at": finished_at, "title": title, "content": content, "fields": out}}
 
 
-def sending_on() -> bool:
-    return (os.environ.get("ALIGN_CASE_UPDATE_ENABLED") == "true"
-            and bool(os.environ.get("ALIGN_CASE_UPDATE_URL")) and bool(os.environ.get("INTEGRATION_SHARED_SECRET")))
+def send_mode() -> str:
+    mode = (os.environ.get("ALIGN_CASE_UPDATE_ENABLED") or "").strip().lower()
+    ready = bool(os.environ.get("ALIGN_CASE_UPDATE_URL")) and bool(os.environ.get("INTEGRATION_SHARED_SECRET"))
+    return mode if ready and mode in ("test", "true") else "off"
+
+
+def sending_on(email: str = "") -> bool:
+    mode = send_mode()
+    return mode == "true" or (mode == "test" and email.strip().lower() in TEST_SENDERS)
 
 
 async def _state(db, user_id: str) -> Dict[str, Any]:
@@ -87,7 +105,7 @@ async def _state(db, user_id: str) -> Dict[str, Any]:
 @router.get("/foundation-share/align")
 async def share_status(current: UserPublic = Depends(get_current_user), db=Depends(get_db)):
     s = await _state(db, current.user_id)
-    body = {"can_share": s["can_share"], "sending_on": sending_on(), "shared_at": s["share"].get("shared_at"),
+    body = {"can_share": s["can_share"], "sending_on": sending_on(current.email), "shared_at": s["share"].get("shared_at"),
             "has_token": s["has_token"], "who_sees": WHO_SEES}
     return JSONResponse(body, headers=NO_STORE)
 
@@ -119,13 +137,13 @@ async def share_with_align(current: UserPublic = Depends(get_current_user), db=D
     s = await _state(db, current.user_id)
     if not s["can_share"]:
         raise HTTPException(400, "Mark your Foundation Statement as finished first.")
-    if not sending_on():
+    if not sending_on(current.email):
         raise HTTPException(409, OFF)
     if not s["has_token"]:
         raise HTTPException(400, "Add your Align invitation code first.")
     _, label = role_label(s["case"], current.user_id)
     token = decrypt(s["share"]["align_token_enc"])["token"]
-    body = case_update_body(token, label, s["doc"].get("fields") or {}, s["doc"]["finished_at"])
+    body = case_update_body(token, label, s["doc"].get("fields") or {}, s["doc"]["finished_at"], test=send_mode() == "test")
     try:
         r = await _post(body)
     except httpx.HTTPError as exc:

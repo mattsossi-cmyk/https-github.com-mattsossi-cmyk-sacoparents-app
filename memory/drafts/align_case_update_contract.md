@@ -19,3 +19,9 @@ Body, one request per parent with that parent's own Align invitation token:
 Our mapping (foundation_align_share.py): child_info -> child_name; statement -> shared_purpose; core_goals -> vision + goals[];
 child_needs -> needs[]; co_values -> priorities[]; commitments -> parent_commitment + commitments[]; parent_names never sent.
 Token: the parent enters their own Align invitation code once on the Share box (stored encrypted, never returned).
+
+2026-10-27 update (user): ALIGN_CASE_UPDATE_URL test AND live = https://sacoparentsalign.com/api/integrations/case-update
+(preview test sends reach production). INTEGRATION_SHARED_SECRET unchanged. Live sending stays off until production stops
+returning 503 (probe 2026-10-27: 503). ALIGN_CASE_UPDATE_ENABLED modes: off | "test" (only parent1@test.com = test mother,
+parent2@test.com = test father; title/content/every field value start with TEST) | "true" (live). Preview should use "test".
+Note: Align said preview and production keys differ; the preview key may get 401 from production.

@@ -8,7 +8,7 @@
 ## P0 (pending publish)
 - 2026-10-26 assessments / Safety First / Communication Builder / Privacy v10 deploy queued — confirm live.
 - Align assessment-sharing endpoint + upload page: null until user supplies the address (today sharing downloads a file).
-- Foundation "Share with Align" (case-update): body built to Align's contract; OFF. For the coordinated test: set ALIGN_CASE_UPDATE_URL test slot to https://align-report.preview.emergentagent.com/api/integrations/case-update (secure card), enter Align's Mother/Father test tokens on parent1/parent2, then ALIGN_CASE_UPDATE_ENABLED=true in preview (user approved 2026-10-27). Privacy wording published in preview as v11. Codes: Align hasn't sent them yet.
+- Foundation "Share with Align" (case-update): body built to Align's contract; OFF. For the coordinated test (URL = production in both slots per user; production 503 as of 2026-10-27): set ALIGN_CASE_UPDATE_ENABLED preview value to "test" (secure card) once production is back, enter Align's Mother/Father test tokens on parent1/parent2, keep live ENABLED=false until production stops returning 503. Privacy wording published in preview as v11. Codes: Align hasn't sent them yet.
 - 2026-10-27 Foundation own-card / finish / blank Mom-Dad PDFs: PREVIEW ONLY. Do not deploy until the user says so.
 
 
