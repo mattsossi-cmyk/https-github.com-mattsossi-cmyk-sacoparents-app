@@ -72,10 +72,6 @@ EMOTIONAL = {
          f"{NOTICED} Both see worry around exchanges and trouble sleeping."),
         ("What helps her feel secure", "What helps them feel secure - Child A",
          f"{SHARED} The same routine in both homes, advance notice of changes, her rabbit travels with her."),
-        ("School counselor", "School counselor - Child A", f"{SHARED} As-needed check-ins."),
-        ("Therapy", "Therapy - Child A",
-         f"{SHARED} Start individual therapy now.<br>{DISCUSS} Weekly, or every other week?"),
-        ("Choosing a provider", "Choosing a provider - Child A", f"{SHARED} Both parents agree in writing."),
     ],
     "B": [
         ("How they are doing (1-5)", "How they are doing (1–5) - Child B", f"{SHARED} 2: having a hard time"),
@@ -83,9 +79,25 @@ EMOTIONAL = {
          f"{NOTICED} Both see him withdrawing and his grades dropping."),
         ("What helps him feel secure", "What helps them feel secure - Child B",
          f"{SHARED} One-on-one time, being outdoors, sports, being trusted with small decisions."),
-        ("School counselor", "School counselor - Child B", f"{SHARED} Regular check-ins every two weeks."),
-        ("Therapy", "Therapy - Child B", f"{SHARED} Start individual therapy if the school counselor recommends it."),
-        ("Choosing a provider", "Choosing a provider - Child B", f"{SHARED} Both parents agree in writing."),
+    ],
+}
+
+THERAPY = {
+    "A": [
+        ("School counselor plan", "School counselor plan - Child A", f"{SHARED} As-needed check-ins."),
+        ("Who can ask for a visit", "Who can ask for a counselor visit - Child A", f"{SHARED} E., her teacher or either parent."),
+        ("Therapy plan", "Therapy plan - Child A", f"{SHARED} Start now."),
+        ("Type and how often", "Type of therapy and how often - Child A",
+         f"{SHARED} Individual therapy.<br>{DISCUSS} Weekly, or every other week?"),
+        ("Current provider", "Current counselor or therapist - Child A", f"{SHARED} E.'s school counselor."),
+    ],
+    "B": [
+        ("School counselor plan", "School counselor plan - Child B", f"{SHARED} Regular check-ins every two weeks."),
+        ("Who can ask for a visit", "Who can ask for a counselor visit - Child B", f"{SHARED} N. or either parent."),
+        ("Therapy plan", "Therapy plan - Child B", f"{SHARED} Start if the school counselor recommends it."),
+        ("Type and how often", "Type of therapy and how often - Child B",
+         f"{SHARED} Individual therapy; how often is decided with the therapist."),
+        ("Current provider", "Current counselor or therapist - Child B", f"{SHARED} N.'s school counselor."),
     ],
 }
 
@@ -185,14 +197,23 @@ def body() -> str:
 </ul>
 <p>{DISCUSS} <b>Differences in parenting styles</b> was ticked as a concern by Parent 1 only.</p></div>
 """]
-    parts.append('<div class="lead"><h2>Emotional Wellness, School Counseling and Therapy</h2>'
-                 f'<p>Both parents ticked: both may speak with every counselor and therapist, and neither will ask a '
-                 f'child what was said in a session. {SHARED}</p><h3>E. (9)</h3></div>')
+    parts.append('<div class="lead"><h2>Emotional Wellness</h2>'
+                 '<p>What each parent has seen sits side by side; what helps each child is shared.</p><h3>E. (9)</h3></div>')
     for c, name in (("A", "E. (9)"), ("B", "N. (13)")):
         if c == "B":
             parts.append(f"<h3>{name}</h3>")
         parts.append(table(["", "Parent 1 said", "Parent 2 said", "Merged"], [20, 25, 25, 30],
                            [row(t, k, r) for t, k, r in EMOTIONAL[c]]))
+
+    parts.append('<div class="lead"><h2>Therapy and School Counselor</h2>'
+                 f'<p>Both parents ticked every item on choosing a provider together, keeping both parents informed and '
+                 f'protecting privacy in sessions. Both want a written update within 48 hours of any meeting, and costs '
+                 f'not covered by insurance split 50 / 50. {SHARED}</p><h3>E. (9)</h3></div>')
+    for c, name in (("A", "E. (9)"), ("B", "N. (13)")):
+        if c == "B":
+            parts.append(f"<h3>{name}</h3>")
+        parts.append(table(["", "Parent 1 said", "Parent 2 said", "Merged"], [20, 25, 25, 30],
+                           [row(t, k, r) for t, k, r in THERAPY[c]]))
 
     parts.append(f"""<div class="lead"><h2>Paths to Growth</h2>
 <p>Both parents chose similar strengths and growing areas, so they combine into one shared list for each child. {SHARED}</p>
@@ -212,9 +233,24 @@ def body() -> str:
         parts.append(table(["When", "Parent 1 said", "Parent 2 said", "Shared goal"], [18, 26, 26, 30], rows))
 
     parts.append(f"""<div class="lead"><h2>Activities</h2>
-<p>Both parents want no more than <b>three</b> activities at a time. {SHARED} Both also ticked: both parents may
-attend games and recitals, and a new activity during both parents&rsquo; time needs written agreement first.</p></div>""")
+<p>Both parents want no more than <b>three</b> activities at a time. {SHARED} Both also ticked: a new activity during
+both parents&rsquo; time needs written agreement first.</p></div>""")
     parts.append(table(["Activity", "Parent 1 said", "Parent 2 said", "Merged"], [20, 25, 25, 30], activities_rows()))
+
+    def classes(values):
+        return "<br>".join(e(f"{values[f'Classes: Class or group row {r}']}: {values[f'Classes: Status row {r}']}")
+                           for r in (1, 2))
+    events = [[("topic", f"{e(P1[f'Events: Child row {r}'])} {e(P1[f'Events: Event row {r}'])}"),
+               ("", e(P1[f"Events: Which parent goes row {r}"])), ("", e(P2[f"Events: Which parent goes row {r}"])),
+               ("res", f"{SHARED} {e(P1[f'Events: How often row {r}'])}; {e(P1[f'Events: Which parent goes row {r}'])}.")]
+              for r in range(1, 5)]
+    parts.append(f"""<div class="lead"><h2>Classes, Support Groups and Events for Parents</h2>
+<p>Each parent lists their own classes and groups. They are shown side by side, not agreed or disagreed. {NOTICED}</p></div>
+{table(["", "Parent 1", "Parent 2"], [20, 40, 40], [[("topic", "Classes and groups"), ("", classes(P1)), ("", classes(P2))]])}
+<div class="lead"><h3>Children&rsquo;s extracurricular events</h3>
+<p>Both parents ticked: both may attend, sitting apart if needed; event dates are shared as soon as they are known; and
+a child can greet the other parent at an event without being made to feel guilty. {SHARED}</p></div>
+{table(["Event", "Parent 1 said", "Parent 2 said", "Merged"], [20, 25, 25, 30], events)}""")
 
     parts.append(f"""<div class="lead"><h2>Smartphones and Social Media</h2>
 <p>Both want the same phone and screen rules in both homes. Both ticked the same concerns: late-night use, content

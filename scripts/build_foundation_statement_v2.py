@@ -1,7 +1,7 @@
 """Child-Focused Foundation Statement, edition 2 (blank print, fill-in, filled-in sample; SA CoParents + Align).
 
-Adds: Emotional wellness, school counseling and therapy (after Areas of Concern); Paths to growth,
-Activities, and Smartphones and social media (before My Child's Future).
+Adds: Emotional wellness and Therapy and school counselor (after Areas of Concern); Paths to growth, Activities,
+Classes, support groups and events for parents, and Smartphones and social media (before My Child's Future).
 
 Run:  python3 /app/scripts/build_foundation_statement_v2.py
 Writes to /app/frontend/public/downloads/:
@@ -96,12 +96,82 @@ def goals_table(children=None):
     )
 
 
-def simple_table(headers, n, widths):
+def simple_table(headers, n, widths, prefix=""):
     cols = "".join(f'<col style="width:{w}%">' for w in widths)
     head = "".join(f"<th>{h}</th>" for h in headers)
-    body = "".join("<tr>" + "".join(f"<td class='fx' data-k='m' data-tip='{h} row {r + 1}'></td>" for h in headers) + "</tr>"
-                   for r in range(n))
+    body = "".join("<tr>" + "".join(f"<td class='fx' data-k='m' data-tip='{prefix}{h} row {r + 1}'></td>" for h in headers)
+                   + "</tr>" for r in range(n))
     return f'<table class="grid"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
+
+THERAPY_ROWS = [
+    ("School counselor plan", "Not needed now &middot; as-needed check-ins &middot; regular check-ins every ___ weeks"),
+    ("Who can ask for a counselor visit", "The child &middot; a teacher &middot; either parent"),
+    ("Therapy plan", "Not now &middot; start now &middot; start if the counselor or doctor recommends it"),
+    ("Type of therapy and how often", "For example play therapy weekly, family therapy, telehealth"),
+    ("Current counselor or therapist", "Name of the school or practice, if any"),
+]
+CHOOSE_CHECKS = ["Both parents agree in writing before a child starts with a new counselor or therapist.",
+                 "We choose a provider our insurance covers when we can."]
+INFORM_CHECKS = ["Both parents sign the releases so each of us gets the same information.",
+                 "Both parents should be able to speak with the counselors and therapists.",
+                 "Both parents may go to intake and feedback meetings."]
+CLASS_HEADERS, CLASS_WIDTHS = ["Class or group", "Status", "When / how often", "Proof I can share"], [34, 22, 24, 20]
+CLASS_CHECKS = ["I am willing to take a co-parenting class.",
+                "I am willing to join a parent support group.",
+                "I would go to a class together with my co-parent if it is safe and a professional recommends it."]
+CLASS_LEGEND = ("<b>Examples:</b> a co-parenting class, a parenting program for mothers or fathers, a parent support group, "
+                "counseling for myself. <b>Status:</b> finished (when) &middot; taking now &middot; plan to start.")
+EVENT_LEGEND = ("<b>Examples:</b> games, recitals, school plays, award nights, graduations, religious ceremonies. "
+                "<b>Which parent goes:</b> both &middot; the parent whose time it is &middot; either.")
+
+
+def privacy_checks(who):
+    return [f"Neither of us should ask {who} what was said in a session.",
+            "Neither of us will ask a counselor or therapist to take sides."]
+
+
+def event_checks(who):
+    return ["Both parents may attend games, recitals and school events, sitting apart if needed and without discussing adult issues.",
+            "We share event dates and times as soon as we know them.",
+            f"{who} can greet the other parent at an event without being made to feel guilty."]
+
+
+def therapy_section(grid, when_hint, other, who, young_hint=""):
+    """Therapy and School Counselor: same questions in every Foundation Statement."""
+    return f"""<h2>Therapy and School Counselor</h2>
+<p class="hint">{young_hint or 'A school counselor works at school and offers short check-ins. A therapist is a licensed professional outside school who offers regular sessions. Leave a row blank if it does not apply yet.'}</p>
+{grid}
+<h3>When I would want therapy or counseling to start</h3>
+<p class="hint">{when_hint}</p>
+{lines(2, "When to start therapy")}
+<h3>Choosing a provider</h3>
+{checks(CHOOSE_CHECKS, other_tip="Other way to choose")}
+<h3>Keeping both parents informed</h3>
+{checks(INFORM_CHECKS, other=False)}
+<p>The parent who goes to a meeting shares a short written update within
+<span class="inline-line fx" data-k="t" data-tip="Hours to share an update"></span> hours.</p>
+<h3>Protecting privacy in sessions</h3>
+{checks(privacy_checks(who), other=False)}
+<h3>Paying for therapy</h3>
+<p>Costs not covered by insurance: <span class="inline-line fx" data-k="t" data-tip="My percent"></span> % by me and
+<span class="inline-line fx" data-k="t" data-tip="Other parent percent"></span> % by {other}.</p>
+"""
+
+
+def classes_section(intro, event_title, event_headers, event_widths, who):
+    """Classes, Support Groups and Events for Parents: same questions in every Foundation Statement."""
+    return f"""<h2>Classes, Support Groups and Events for Parents</h2>
+<p>{intro}</p>
+<h3>Parenting classes and support groups</h3>
+<p class="legend">{CLASS_LEGEND}</p>
+{simple_table(CLASS_HEADERS, 4, CLASS_WIDTHS, prefix="Classes: ")}
+{checks(CLASS_CHECKS, other=False)}
+<div class="keep"><h3>{event_title}</h3>
+<p class="legend">{EVENT_LEGEND}</p>
+{simple_table(event_headers, 4, event_widths, prefix="Events: ")}</div>
+{checks(event_checks(who), other_tip="Other event rule")}
+"""
 
 
 SCALE = ("1 = really struggling &middot; 2 = having a hard time &middot; 3 = doing okay &middot; "
@@ -237,23 +307,20 @@ adulthood.</p>
 ])}
 <p>These concerns should be addressed with solutions that reduce conflict and increase predictability for my child.</p>
 
-<h2>Emotional Wellness, School Counseling and Therapy</h2>
+<h2>Emotional Wellness</h2>
 <h3>What I want for my child&rsquo;s emotional wellness</h3>
-<p class="hint">For example: start therapy now, see the school counselor regularly, or keep things as they are.</p>
+<p class="hint">For example: keep things as they are, more one-on-one time, or extra support around exchanges.</p>
 {lines(2, "Emotional wellness wishes")}
 <p class="legend"><b>How they are doing (1&ndash;5):</b> {SCALE}</p>
 {child_grid(children=children, rows=[
     ("How they are doing (1&ndash;5)", ""),
     ("What I have noticed", "Things you have seen, for example worry before exchanges or trouble sleeping"),
     ("What helps them feel secure", "For example the same routine in both homes, or a comfort item"),
-    ("School counselor", "As-needed check-ins &middot; regular check-ins every ___ weeks &middot; not needed now"),
-    ("Therapy", "Start now (type, how often) &middot; start if the school counselor recommends it &middot; not now"),
-    ("Choosing a provider", "Both parents agree in writing &middot; other"),
 ])}
-{checks([
-    "Both parents should be able to speak with the counselors and therapists.",
-    "Neither of us should ask a child what was said in a session.",
-], other=False)}
+
+{therapy_section(child_grid(children=children, rows=THERAPY_ROWS),
+                 "For example: if sleep or mood changes last more than two weeks, if grades drop, or if a child asks to talk to someone.",
+                 "my co-parent", "a child")}
 
 <h2>Commitments I Am Making</h2>
 <p>I commit to:</p>
@@ -290,9 +357,12 @@ homework, rest and family.</p>
 <p class="legend"><b>Status:</b> continue &middot; begin (when) &middot; stop. <b>Costs:</b> for example 50 / 50.</p>
 {simple_table(["Child", "Activity", "Status", "Transportation", "Costs"], 6, [12, 28, 22, 22, 16])}
 {checks([
-    "Both parents may attend games and recitals, sitting apart and without discussing adult issues.",
     "A new activity that falls during both parents&rsquo; time needs written agreement first.",
 ], other=False)}
+
+{classes_section("The classes and groups I have finished, am taking, or would take, and the children&rsquo;s events I plan to go to.",
+                 "My children&rsquo;s extracurricular events", ["Child", "Event", "How often", "Which parent goes"],
+                 [12, 40, 22, 26], "A child")}
 
 <h2>Smartphones and Social Media</h2>
 <h3>What I want for phones and screens in both homes</h3>

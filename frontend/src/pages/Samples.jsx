@@ -42,18 +42,35 @@ const CATEGORIES = [
     tone: "purple",
     helper: true,
     blurb:
-      "Blank versions with the new Child Wellness & Growth sections: emotional wellness, counseling and therapy, paths to growth, activities, and phones. Use your children's initials, not names.",
+      "Blank versions with the new Child Wellness & Growth sections: emotional wellness, therapy and school counselor, paths to growth, activities, classes and events for parents, and phones. Use your children's initials, not names.",
     samples: [
       {
-        file: "sacoparents-foundation-statement-filled-example.pdf",
-        word: "sacoparents-foundation-statement-filled-example.docx",
-        title: "Total Foundation Statement — Filled-in Example",
-        blurb: "A father's finished statement for one child (A.), followed by the new supplement pages to type in. No real names or case details.",
+        file: "sacoparents-foundation-statement-example-father.pdf",
+        word: "sacoparents-foundation-statement-example-father.docx",
+        title: "Foundation Statement — Father's Version (Filled-in Example)",
+        blurb: "A father's finished statement for one child (A.), followed by the supplement pages to type in. No real names or case details.",
+      },
+      {
+        file: "sacoparents-foundation-statement-example-mother.pdf",
+        word: "sacoparents-foundation-statement-example-mother.docx",
+        title: "Foundation Statement — Mother's Version (Filled-in Example)",
+        blurb: "The mother's statement for the same child. She agrees on most points and differs on overnights, calls and school.",
+      },
+      {
+        file: "coparent-commitment-agreement-v2-example.pdf",
+        title: "Commitment Agreement — Filled-in Example",
+        blurb: "Built from the father's and mother's examples: shared points filled in, the three differences marked to be decided.",
+      },
+      {
+        file: "sacoparents-foundation-statement-father-blank.pdf",
+        word: "sacoparents-foundation-statement-father-blank.docx",
+        title: "Foundation Statement — Father's Version (Blank)",
+        blurb: "A father's wording with every answer left for you, plus the supplement pages. Type on your phone, or use the Word file.",
       },
       {
         file: "sacoparents-foundation-statement-with-supplement.pdf",
         title: "Foundation Statement + Child Wellness Supplement",
-        blurb: "The original Foundation Statement, unchanged, with the four new sections added as supplement pages.",
+        blurb: "The original Foundation Statement, unchanged, with the six new sections added as supplement pages.",
       },
       {
         file: "sacoparents-foundation-statement-v2-merged-sample.pdf",
@@ -78,7 +95,7 @@ const CATEGORIES = [
       {
         file: "sacoparents-foundation-statement-v2.pdf",
         title: "Foundation Statement — Edition 2 (Print)",
-        blurb: "Each parent fills in their own by hand. Adds emotional wellness, paths to growth, activities and phones.",
+        blurb: "Each parent fills in their own by hand. Adds emotional wellness, therapy and counselor, growth, activities, classes and events, and phones.",
       },
       {
         file: "coparent-commitment-agreement-v2-fillable.pdf",

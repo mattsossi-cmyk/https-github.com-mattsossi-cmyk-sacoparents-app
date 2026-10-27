@@ -221,13 +221,57 @@ export const FILL_IN_TOPICS = [
         q: 'What goes in "What helps them feel secure"?',
         a: 'The small things that calm your child. For example: the same routine in both homes, advance notice of changes, a comfort item that travels with them, one-on-one time, being outdoors, or being trusted with small decisions.',
       },
+    ],
+  },
+  {
+    id: 'therapy',
+    label: 'Therapy & counselor',
+    questions: [
       {
         q: 'What is the difference between a school counselor and a therapist?',
-        a: 'A school counselor works at the school and usually offers short check-ins during the school day. A therapist is a licensed professional outside school who offers regular sessions. You can choose as-needed or regular counselor check-ins, and decide whether therapy should start now or only if the counselor recommends it.',
+        a: 'A school counselor works at the school and usually offers short check-ins during the school day. A therapist is a licensed professional outside school who offers regular sessions. You can choose as-needed or regular counselor check-ins, and decide whether therapy should start now or only if the counselor or doctor recommends it.',
+      },
+      {
+        q: 'What do I write under "When I would want therapy to start"?',
+        a: 'The signs that would make you want extra help, for example: sleep or mood changes that last more than two weeks, grades dropping, a child asking to talk to someone, or a doctor or teacher recommending it.',
+      },
+      {
+        q: 'How do both parents stay informed?',
+        a: 'Tick the items you agree with: both parents sign the releases so each gets the same information, both can speak with the counselor or therapist, and both may go to intake and feedback meetings. Then write how many hours the parent who went has to share a short written update.',
+      },
+      {
+        q: 'Why can\'t I ask my child what was said in a session?',
+        a: 'Sessions only help if a child feels safe to talk. If a parent asks what was said, a child may stop talking or feel caught between homes. Ask the therapist for a general update instead.',
+      },
+      {
+        q: 'What if my child is too young for a counselor?',
+        a: 'Leave those rows blank, or write your plans for later, for example "revisit when A. starts school". You can still fill in how the two of you would choose a provider and share costs.',
       },
       {
         q: 'What if we disagree about therapy?',
         a: 'Write down what you each want, then add it to section 4 of the Commitment Agreement ("Areas Requiring Further Discussion"). A mediator or the child\'s doctor can help. If a court order says who can consent to counseling, the court order controls.',
+      },
+    ],
+  },
+  {
+    id: 'classes',
+    label: 'Classes & events',
+    questions: [
+      {
+        q: 'Which classes and support groups should I list?',
+        a: 'Any you have finished, are taking now, or would take: a co-parenting class, a parenting program for mothers or fathers, a parent support group, or counseling for yourself. Write when, how often, and what proof you can share, for example a certificate.',
+      },
+      {
+        q: 'Do we have to take a class together?',
+        a: 'No. Most classes are taken separately. Only tick "go to a class together" if it is safe and a professional recommends it.',
+      },
+      {
+        q: 'Which events go in the events table?',
+        a: 'Your children\'s extracurricular events: games, recitals, school plays, award nights, graduations and religious ceremonies. Write how often they happen and which parent goes: both, the parent whose time it is, or either.',
+      },
+      {
+        q: 'How do we both go to an event without tension?',
+        a: 'Sit apart if you need to, keep adult topics for another time, share dates as soon as you know them, and let your child greet the other parent without feeling guilty.',
       },
     ],
   },
@@ -313,7 +357,8 @@ const AREA_TOPICS = [
   [/educat|school|learning/i, 'school'],
   [/medical|health/i, 'medical'],
   [/routine|consistency|household/i, 'routines'],
-  [/emotional|behavio|mental|therapy/i, 'emotional'],
+  [/therapy|counsel/i, 'therapy'],
+  [/emotional|behavio|mental/i, 'emotional'],
   [/safety|supervision/i, 'safety'],
   [/social|community/i, 'activities'],
   [/long-term|success|focus on my child/i, 'growth'],

@@ -39,9 +39,9 @@ def supplement_html() -> str:
   <div class="idbox"><div class="k">Children (initials &amp; ages)</div><div class="v"></div></div>
   <div class="idbox"><div class="k">Date</div><div class="v"></div></div>
 </div>
-<p class="privacy">This supplement adds four sections: emotional wellness, school counseling and therapy; paths to growth;
-activities; and smartphones and social media. Use each child&rsquo;s initials, not their full name, and leave anything
-blank you are not ready to answer.</p>
+<p class="privacy">This supplement adds six sections: emotional wellness; therapy and school counselor; paths to growth;
+activities; classes, support groups and events for parents; and smartphones and social media. Use each child&rsquo;s
+initials, not their full name, and leave anything blank you are not ready to answer.</p>
 {''.join(sections)}
 <div class="keep">
 <div class="sig"><div class="col"><div class="siglab">PARENT SIGNATURE</div></div><div class="col"><div class="siglab">DATE</div></div></div>

@@ -28,6 +28,7 @@ RULE = HexColor("#D6CFE8")
 FIELD_BORDER = HexColor("#B8AED0")
 FIELD_BG = HexColor("#FBFAFD")
 WHITE = HexColor("#FFFFFF")
+VALUE_INK = HexColor("#1F3A93")
 
 DOWNLOADS = "/app/frontend/public/downloads"
 BRANDS = {
@@ -39,6 +40,7 @@ BRAND = BRANDS["sacoparents"]
 TITLE = "SA CoParents  Co-Parenting Commitment Agreement"
 EDITION = "Edition 2 - October 2026 - includes Child Wellness & Growth Provisions (sections 15-21)"
 F = object()  # marker type for inline blanks
+EXAMPLE_RIBBON = "EXAMPLE  \u00b7  built from the father's and mother's example Foundation Statements  \u00b7  initials only"
 
 
 def blank(width_mm: float, tip: str):
@@ -61,8 +63,9 @@ def wrap(text: str, max_w: float, c: canvas.Canvas, font: str, size: float):
 
 
 class Doc:
-    def __init__(self, path: str, fillable: bool) -> None:
+    def __init__(self, path: str, fillable: bool, values=None, ticks=None) -> None:
         self.fillable = fillable
+        self.values, self.ticks, self.sec = values, ticks or {}, "cover"
         self.c = canvas.Canvas(path, pagesize=A4)
         self.c.setTitle(TITLE + (" (Fillable)" if fillable else ""))
         self.c.setAuthor(BRAND["org"])
@@ -72,6 +75,41 @@ class Doc:
         self.n = 0
         self.fields = 0
         self._header()
+
+    # ---------------- example values ----------------
+    def value(self, tip: str) -> str:
+        if self.values is None:
+            return ""
+        return self.values.get(f"{self.sec}|{tip}", self.values.get(tip, ""))
+
+    def write_value(self, x, y, w, h, tip: str, multiline: bool, cell: bool, lines_hint=0) -> None:
+        text = self.value(tip)
+        if not text:
+            return
+        size = 8.2 if cell else 9.2
+        self.c.setFont("Helvetica-Oblique", size)
+        self.c.setFillColor(VALUE_INK)
+        if not (multiline or cell):
+            self.c.drawString(x + 1 * mm, y + 1.6 * mm, text)
+            return
+        rows = wrap(text, w - 3 * mm, self.c, "Helvetica-Oblique", size)
+        if cell:
+            for i, line in enumerate(rows):
+                self.c.drawString(x + 1.5 * mm, y + h - 3.4 * mm - i * 3.4 * mm, line)
+            return
+        step = h / max(1, lines_hint)  # sit each line on its own ruled line
+        for i, line in enumerate(rows):
+            self.c.drawString(x + 1 * mm, y + h - (i + 1) * step + 1 + 1.4 * mm, line)
+
+    def ribbon(self, text: str) -> None:
+        w = self.c.stringWidth(text, "Helvetica-Bold", 8) + 8 * mm
+        self.c.setFillColor(HexColor("#FFF4D6"))
+        self.c.setStrokeColor(HexColor("#E8B64A"))
+        self.c.roundRect(MARGIN_L, self.y - 2 * mm, w, 6.5 * mm, 3 * mm, stroke=1, fill=1)
+        self.c.setFillColor(HexColor("#7A4E00"))
+        self.c.setFont("Helvetica-Bold", 8)
+        self.c.drawString(MARGIN_L + 4 * mm, self.y, text)
+        self.ln(10)
 
     # ---------------- page furniture ----------------
     def _header(self) -> None:
@@ -129,6 +167,7 @@ class Doc:
             )
             return
         if cell:
+            self.write_value(x, y, w, h, tip, multiline, cell)
             return  # table grid already drawn
         self.c.setStrokeColor(RULE)
         self.c.setLineWidth(0.35)
@@ -138,6 +177,7 @@ class Doc:
                 self.c.line(x, y + h - i * step + 1, x + w, y + h - i * step + 1)
         else:
             self.c.line(x, y + 1, x + w, y + 1)
+        self.write_value(x, y, w, h, tip, multiline, cell, lines_hint)
 
     def box(self, x, y, tip: str) -> None:
         size = 3.5 * mm
@@ -152,9 +192,16 @@ class Doc:
             self.c.setStrokeColor(ACCENT)
             self.c.setLineWidth(0.8)
             self.c.rect(x, y, size, size)
+            picked = self.ticks.get(self.sec, [])
+            if picked == "*" or any(tip.startswith(t) for t in picked):
+                self.c.setStrokeColor(VALUE_INK)
+                self.c.setLineWidth(1.3)
+                self.c.line(x + 0.7 * mm, y + 1.8 * mm, x + 1.5 * mm, y + 0.8 * mm)
+                self.c.line(x + 1.5 * mm, y + 0.8 * mm, x + 3 * mm, y + 3 * mm)
 
     # ---------------- text ----------------
     def h1(self, text: str) -> None:
+        self.sec = text.split(".")[0] if text[0].isdigit() else text
         self.need(22)
         self.c.setFont("Helvetica-Bold", 19)
         self.c.setFillColor(ACCENT)
@@ -304,6 +351,15 @@ class Doc:
             ls = wrap(lab, widths[0] - 3 * mm, self.c, "Helvetica", 8.5) if lab else []
             label_lines.append(ls)
         heights = [max(row_h, len(ls) * 3.7 + 3) * mm for ls in label_lines]
+        if self.values is not None:
+            for r in range(n_rows):
+                row_name = (labels[r] if labels else f"row {r + 1}")[:40]
+                for i, head in enumerate(headers):
+                    if i == 0 and labels:
+                        continue
+                    n = len(wrap(self.value(f"{tip_prefix}{head or 'Value'} - {row_name}"), widths[i] - 3 * mm, self.c,
+                                 "Helvetica-Oblique", 8.2))
+                    heights[r] = max(heights[r], (n * 3.4 + 2.6) * mm)
 
         def draw_header():
             top = self.y
@@ -387,6 +443,8 @@ def content(d: Doc) -> None:
     d.ln(8)
     d.body(EDITION, italic=True, size=9, color=INK_DIM)
     d.ln(2)
+    if d.values is not None:
+        d.ribbon(EXAMPLE_RIBBON)
     d.body("A child-focused planning document that converts both parents' shared goals, concerns, and priorities "
            "into practical, day-to-day commitments.")
     d.body("This template follows completion of both parents' Foundation Statements. Shared priorities flow into "
@@ -647,7 +705,7 @@ def content(d: Doc) -> None:
                 "and set the next year's goals together.")
     d.hint("Focus ideas: emotional health, learning at school, friendships, talents, independence, close "
            "relationships with both parents.")
-    for child in ("A", "B", "C"):
+    for child in ("A",) if d.values is not None else ("A", "B", "C"):
         d.need(62)
         d.h3(f"Child {child}")
         d.fill_line("Initials: ", 30, tip=f"Child {child} initials")
@@ -739,7 +797,21 @@ def build(fillable: bool, brand: str = "sacoparents") -> str:
     return f"{path}  pages={d.page} fields={d.fields}"
 
 
+def build_example() -> str:
+    """Filled-in example built from the father's and mother's example Foundation Statements."""
+    global BRAND, TITLE
+    from agreement_v2_example import TICKS, VALUES
+    BRAND = BRANDS["sacoparents"]
+    TITLE = f"{BRAND['org']}  Co-Parenting Commitment Agreement  -  Example"
+    path = f"{DOWNLOADS}/{BRAND['prefix']}-example.pdf"
+    d = Doc(path, False, VALUES, TICKS)
+    content(d)
+    d.save()
+    return f"{path}  pages={d.page}"
+
+
 if __name__ == "__main__":
     for b in BRANDS:
         print(build(False, b))
         print(build(True, b))
+    print(build_example())

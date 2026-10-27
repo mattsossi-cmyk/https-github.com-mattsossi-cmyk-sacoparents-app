@@ -25,12 +25,23 @@ SAMPLE_VALUES = {
         "Same routine in both homes, advance notice of changes, her stuffed rabbit travelling with her"
     ),
     "What helps them feel secure - Child B": "One-on-one time, being outdoors, being trusted with small decisions",
-    "School counselor - Child A": "Keep as-needed check-ins",
-    "School counselor - Child B": "Regular check-ins every two weeks",
-    "Therapy - Child A": "Start individual play therapy, weekly",
-    "Therapy - Child B": "Start individual therapy if the school counselor recommends it",
-    "Choosing a provider - Child A": "Both parents agree in writing",
-    "Choosing a provider - Child B": "Both parents agree in writing",
+    "School counselor plan - Child A": "As-needed check-ins",
+    "School counselor plan - Child B": "Regular check-ins every two weeks",
+    "Who can ask for a counselor visit - Child A": "E., her teacher or either parent",
+    "Who can ask for a counselor visit - Child B": "N. or either parent",
+    "Therapy plan - Child A": "Start now",
+    "Therapy plan - Child B": "Start if the school counselor recommends it",
+    "Type of therapy and how often - Child A": "Individual play therapy, weekly",
+    "Type of therapy and how often - Child B": "Individual therapy; how often to be decided",
+    "Current counselor or therapist - Child A": "School counselor at E.'s elementary school",
+    "Current counselor or therapist - Child B": "School counselor at N.'s middle school",
+    "When to start therapy": (
+        "If N.'s grades keep dropping or he stays withdrawn for more than a month, or if either child asks to talk "
+        "to someone."
+    ),
+    "Hours to share an update": "48",
+    "My percent": "50",
+    "Other parent percent": "50",
     "Child A initials": "E.",
     "Child B initials": "N.",
     "Child A 1 year month and year": "Oct 2027",
@@ -88,6 +99,28 @@ for _r, _row in enumerate(_ACTIVITIES, 1):
     for _h, _v in zip(("Child", "Activity", "Status", "Transportation", "Costs"), _row):
         SAMPLE_VALUES[f"{_h} row {_r}"] = _v
 
+_CLASS_HEADERS = ("Class or group", "Status", "When / how often", "Proof I can share")
+_EVENT_HEADERS = ("Child", "Event", "How often", "Which parent goes")
+_EVENTS = [
+    ("E.", "Soccer games", "Weekly in the fall", "Both"),
+    ("E.", "Art class show", "Once a year", "Both"),
+    ("N.", "Baseball games", "Weekly, spring and fall", "Parent whose time it is; the other may come"),
+    ("N.", "School award night", "Once a year", "Both"),
+]
+
+
+def _rows(values, prefix, headers, rows):
+    for r, row in enumerate(rows, 1):
+        for h, v in zip(headers, row):
+            values[f"{prefix}{h} row {r}"] = v
+
+
+_rows(SAMPLE_VALUES, "Classes: ", _CLASS_HEADERS, [
+    ("Co-parenting class (online, 4 weeks)", "Finished, Sept 2026", "Once", "Certificate"),
+    ("Parent support group", "Plan to start", "Twice a month", "Sign-in sheet"),
+])
+_rows(SAMPLE_VALUES, "Events: ", _EVENT_HEADERS, _EVENTS)
+
 # Parent 2 (Father, "A."): agrees on most points; differs on Emma's therapy frequency, the math tutoring cost split,
 # Emma's social media age, Noah's school-day screen time and Emma's daily call time; did not tick "parenting styles".
 PARENT2_UNCHECK = ["Differences in parenting styles."]
@@ -106,7 +139,7 @@ PARENT2_VALUES.update({
     "What I have noticed - Child B": "Quiet, staying in his room, grades slipping",
     "What helps them feel secure - Child A": "The same bedtime routine in both homes, her rabbit, knowing the plan ahead",
     "What helps them feel secure - Child B": "Time outdoors, sports, being trusted",
-    "Therapy - Child A": "Start individual therapy, every other week",
+    "Type of therapy and how often - Child A": "Individual therapy, every other week",
     "Child A 1 year - Where I want to see them": "Feels settled in both homes and sleeps through the night",
     "Child A 1 year - Focus": "Emotional health, family",
     "Child A 2 years - Where I want to see them": "Has good friends and keeps doing art or soccer",
@@ -126,4 +159,10 @@ PARENT2_VALUES.update({
     "Contact with the other parent - Child A": "A phone call at bedtime",
     "Other concern": "",
 })
+for _k in [k for k in PARENT2_VALUES if k.startswith("Classes: ")]:
+    del PARENT2_VALUES[_k]
+_rows(PARENT2_VALUES, "Classes: ", _CLASS_HEADERS, [
+    ("Parenting program for fathers", "Taking now", "Weekly, 10 weeks", "Certificate when finished"),
+    ("Co-parenting class (online, 4 weeks)", "Plan to start", "Once", "Certificate"),
+])
 PARENT1_UNCHECK = []

@@ -9,6 +9,7 @@ import {
 } from "../../components/ui/dialog";
 import { ESignField, esignValue } from "../../components/ESignField";
 import { FillInHelper } from "../../components/FillInHelper";
+import { MomDadStatements } from "../../components/foundation/MomDadStatements";
 import CONTENT from "./foundationBuilderContent.json";
 
 // Card 4 · Foundation Statement. Copy lives in foundationBuilderContent.json
@@ -75,7 +76,7 @@ function BuilderDialog({ open, onOpenChange, fb, parentName }) {
           {helpOpen ? "Hide the helper" : "How do I fill this in?"}
         </button>
         {helpOpen && (
-          <FillInHelper testid="foundation-fill-in-helper" topicIds={["app", "start", "emotional", "growth", "activities", "phones"]} />
+          <FillInHelper testid="foundation-fill-in-helper" topicIds={["app", "start", "emotional", "therapy", "growth", "activities", "classes", "phones"]} />
         )}
         <div className="space-y-3">
           {CONTENT.fields.map((f) => (
@@ -154,6 +155,7 @@ export function FoundationStatementView({ onBack = () => {}, backLabel = "Back t
             <div className="text-[0.625rem] font-extrabold tracking-wider uppercase text-slate-500 mt-1">{CONTENT.footer_tags}</div>
           </div>
         </section>
+        <MomDadStatements />
       </section>
       <BuilderDialog open={builderOpen} onOpenChange={setBuilderOpen} fb={fb} parentName={parentName} />
     </div>
