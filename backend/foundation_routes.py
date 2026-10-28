@@ -119,6 +119,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
         return {
             "role": parent.role,
             "data": (doc or {}).get("data", {}),
+            "lastSigned": (doc or {}).get("last_signed"),
             "updatedAt": (doc or {}).get("updated_at"),
             "sharedAt": (share or {}).get("shared_at"),
         }
@@ -129,15 +130,17 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             data = logic.clean_statement(body.get("data"))
         except logic.AgreementError as e:
             raise HTTPException(400, str(e))
-        prev = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1})
+        prev = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1, "last_signed": 1})
         old = (prev or {}).get("data") or {}
         if logic.is_signed(old) and logic.is_signed(data) and logic.answers_changed(old, data):
             raise HTTPException(409, "Your statement is signed and locked. Tap \u201cEdit and re-sign\u201d to change it.")
+        # The answers as last signed, so the owner can see what changed before signing again.
+        snap = data if logic.is_signed(data) else old if logic.is_signed(old) else (prev or {}).get("last_signed")
         now = _now()
         await db.foundation_statements.update_one(
             {"user_id": parent.user_id},
             {"$set": {"user_id": parent.user_id, "family_id": parent.family_id, "role": parent.role,
-                      "data": data, "updated_at": now}},
+                      "data": data, "updated_at": now, "last_signed": snap}},
             upsert=True,
         )
         return {"updatedAt": now, "signed": logic.is_signed(data)}

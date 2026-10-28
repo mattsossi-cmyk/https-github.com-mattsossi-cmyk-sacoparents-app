@@ -41,8 +41,15 @@ def test_signed_statement_locked_on_server():
         assert mom.get(ST).json()["data"].get("purpose") == data.get("purpose")
         r = mom.put(ST, json={"data": dict(data, signed_at="", confirm_sign=False)})  # Edit and re-sign
         assert r.status_code == 200 and r.json()["signed"] is False
+        assert mom.get(ST).json()["lastSigned"].get("purpose") == data.get("purpose")
         r = mom.put(ST, json={"data": dict(data, signed_at="", confirm_sign=False, purpose="TEST edited after unlock")})
         assert r.status_code == 200 and r.json()["signed"] is False
+        g = mom.get(ST).json()
+        assert g["lastSigned"].get("purpose") == data.get("purpose") and g["data"]["purpose"] == "TEST edited after unlock"
+        resigned = dict(data, purpose="TEST edited after unlock", signed_at="2026-10-29T10:00:00+00:00")
+        assert mom.put(ST, json={"data": resigned}).json()["signed"] is True
+        assert mom.get(ST).json()["lastSigned"]["purpose"] == "TEST edited after unlock"
+        mom.put(ST, json={"data": dict(resigned, signed_at="", confirm_sign=False)})
     finally:
         mom.put(ST, json={"data": dict(orig, signed_at="", confirm_sign=False)})
         assert mom.put(ST, json={"data": orig}).status_code == 200

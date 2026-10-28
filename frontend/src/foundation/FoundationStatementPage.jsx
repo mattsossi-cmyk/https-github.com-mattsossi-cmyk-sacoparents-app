@@ -82,6 +82,7 @@ export default function FoundationStatementPage({ readiness, onShared }) {
     const win = frameRef.current && frameRef.current.contentWindow;
     if (!win || !win.FoundationStatement || !loaded) return;
     win.FoundationStatement.setData(loaded.data || {});
+    if (loaded.lastSigned && win.FoundationStatement.setBaseline) win.FoundationStatement.setBaseline(loaded.lastSigned);
     win.document.addEventListener('foundation:change', (e) => {
       pendingRef.current = e.detail;
       clearTimeout(timerRef.current);

@@ -221,6 +221,15 @@
     .sig-status.unsigned { color: var(--muted); }
     .is-locked input[readonly], .is-locked textarea[readonly], .is-locked select:disabled { background: #f8fafc; cursor: default; }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .change-note { margin: 12px 0; padding: 12px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; font-size: 14px; color: #1f2937; }
+    .change-note[hidden] { display: none; }
+    .change-head { margin: 0; }
+    .change-sec h4 { margin: 12px 0 4px; font-size: 14px; color: #0f2d4a; }
+    .change-sec ul { margin: 0; padding-left: 18px; }
+    .change-sec li { margin: 0 0 8px; }
+    .change-label { display: block; font-weight: 600; }
+    .change-was { display: block; color: #6b7280; overflow-wrap: anywhere; }
+    .change-now { display: block; color: #065f46; overflow-wrap: anywhere; }
     .sig-status.warn { color: var(--danger); }
 
     /* Print-only pieces */
@@ -802,6 +811,7 @@
               <input type="text" id="sig_typed" name="sig_typed" placeholder="Full name">
             </div>
             <input type="hidden" id="signed_at" name="signed_at">
+            <div id="changeNote" class="change-note no-print" data-testid="statement-change-note" role="status" aria-live="polite" hidden></div>
             <div class="no-print">
               <button type="button" class="btn btn-sign" id="signBtn">Sign statement</button>
               <button type="button" class="btn btn-outline" id="unlockBtn" hidden>Edit and re-sign</button>
@@ -1070,6 +1080,7 @@
         if (at && name) showSigStatus('Signed electronically by ' + name + ' on ' + formatSigned(at) + '.', 'signed');
         else showSigStatus('Not signed yet.', 'unsigned');
         setLocked(!!(at && name));
+        renderChanges();
       }
       // A signed statement is read-only until the parent chooses "Edit and re-sign" (that removes the signature).
       function setLocked(on) {
@@ -1085,11 +1096,101 @@
       }
       function unlock() {
         if (!form.elements['signed_at'].value) return;
+        baseline = getData();
         form.elements['signed_at'].value = '';
         form.elements['confirm_sign'].checked = false;
         refreshSignature();
         showSigStatus('Your signature was removed. Make your changes, then sign again.', 'warn');
         notifyChange();
+      }
+
+      /* ---------- What changed since the last signature (shown only to this parent, above the Sign button) ---------- */
+      let baseline = null;
+      let fieldInfo = null;
+      function escHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+      }
+      function describeFields() {
+        const info = {};
+        let section = 'About You and Your Children';
+        let sub = '';
+        const text = function (el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
+        form.querySelectorAll('h2.section-title, h3.subhead, h3.area-title, input, textarea').forEach(function (el) {
+          if (el.matches('h2.section-title')) { section = text(el); sub = ''; return; }
+          if (el.matches('h3')) { sub = text(el); return; }
+          const name = el.name;
+          if (!name || el.type === 'hidden' || SIG_FIELDS.indexOf(name) !== -1) return;
+          if (el.type === 'radio') {
+            const fs = el.closest('fieldset');
+            const f = info[name] || (info[name] = { section: section, sub: sub, type: 'radio', label: text(fs && fs.querySelector('legend')) || name, options: {} });
+            f.options[el.value] = text(el.closest('label')) || el.value;
+            return;
+          }
+          if (el.type === 'checkbox') {
+            const l = el.closest('label');
+            info[name] = { section: section, sub: sub, type: 'check', label: text(l && l.querySelector('span')) || name };
+            return;
+          }
+          let label = el.id ? text(form.querySelector('label[for="' + el.id + '"]')) : '';
+          if (!label) label = el.getAttribute('aria-label') || el.placeholder || name;
+          const row = el.closest('.inline-row');
+          const spans = row ? row.querySelectorAll(':scope > span') : [];
+          const unit = spans.length ? text(spans[spans.length - 1]) : '';
+          info[name] = { section: section, sub: sub, type: 'text', label: label, unit: unit.length <= 12 ? unit : '' };
+        });
+        return info;
+      }
+      function sameAnswer(a, b) {
+        const n = function (v) { return v === null || v === undefined || v === false ? '' : String(v).trim(); };
+        return n(a) === n(b);
+      }
+      function shownAnswer(f, v) {
+        if (f.type === 'check') return v ? 'Ticked' : 'Not ticked';
+        if (v === null || v === undefined || String(v).trim() === '') return '(blank)';
+        if (f.type === 'radio') return f.options[String(v)] || String(v);
+        const s = String(v).trim() + (f.unit ? ' ' + f.unit : '');
+        return s.length > 300 ? s.slice(0, 297) + '…' : s;
+      }
+      function childLabel(label) {
+        return label.replace(/^Child (\d)/, function (m, n) {
+          const el = form.elements['child' + n + '_init'];
+          return el && el.value.trim() ? el.value.trim() : m;
+        });
+      }
+      function changesSince(base) {
+        fieldInfo = fieldInfo || describeFields();
+        const now = getData();
+        const out = [];
+        let cur = null;
+        Object.keys(fieldInfo).forEach(function (name) {
+          if (sameAnswer(base[name], now[name])) return;
+          const f = fieldInfo[name];
+          if (!cur || cur.section !== f.section) { cur = { section: f.section, items: [] }; out.push(cur); }
+          cur.items.push({ label: (f.sub ? f.sub + ': ' : '') + childLabel(f.label), before: shownAnswer(f, base[name]), after: shownAnswer(f, now[name]) });
+        });
+        return out;
+      }
+      function renderChanges() {
+        const el = document.getElementById('changeNote');
+        const signed = form.elements['signed_at'].value && form.elements['sig_typed'].value.trim();
+        if (!baseline || signed) { el.hidden = true; el.innerHTML = ''; return; }
+        const groups = changesSince(baseline);
+        el.hidden = false;
+        if (!groups.length) { el.innerHTML = '<p class="change-head" data-testid="statement-change-none">No answers have changed since you last signed.</p>'; return; }
+        const n = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
+        el.innerHTML = '<p class="change-head" data-testid="statement-change-summary"><strong>Since you last signed, you changed ' + n + ' ' + (n === 1 ? 'answer' : 'answers') +
+          ' in ' + groups.length + ' ' + (groups.length === 1 ? 'section' : 'sections') + ':</strong></p>' +
+          groups.map(function (g, i) {
+            return '<div class="change-sec" data-testid="statement-change-section-' + i + '"><h4>' + escHtml(g.section) + '</h4><ul>' +
+              g.items.map(function (c) {
+                return '<li><span class="change-label">' + escHtml(c.label) + '</span><span class="change-was">Before: ' + escHtml(c.before) +
+                  '</span><span class="change-now">Now: ' + escHtml(c.after) + '</span></li>';
+              }).join('') + '</ul></div>';
+          }).join('');
+      }
+      function setBaseline(data) {
+        baseline = data && Object.keys(data).length ? data : null;
+        renderChanges();
       }
       function sign() {
         if (!form.elements['confirm_sign'].checked) { showSigStatus('Please tick the confirmation box first.', 'warn'); return; }
@@ -1140,6 +1241,7 @@
         refreshSignature();
       }
       function notifyChange() {
+        renderChanges();
         document.dispatchEvent(new CustomEvent('foundation:change', { detail: getData() }));
       }
 
@@ -1267,7 +1369,7 @@
 
       window.FoundationStatement = { role: 'father', getData: getData, setData: setData, clear: clear,
         goTo: function (n) { showStep(n, true); }, lastSection: function () { return sheetsList().length - 1; },
-        unlock: unlock, isLocked: function () { return document.body.classList.contains('is-locked'); },
+        unlock: unlock, isLocked: function () { return document.body.classList.contains('is-locked'); }, setBaseline: setBaseline,
         print: function () { syncTextareas(); window.print(); } };
     })();
   </script>
