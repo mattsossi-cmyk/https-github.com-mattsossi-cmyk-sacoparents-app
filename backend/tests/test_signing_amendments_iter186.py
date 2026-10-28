@@ -150,6 +150,7 @@ class TestSigningAmendments:
         SAVED["original"] = ag["original"]
         txt = pdf_text(mom.get(f"{A}/final.pdf").content)
         assert "2 topics are still being worked out" in txt
+        assert txt.count("still being worked out") == 1
         assert ag["original"]["versionId"] in txt
         for hidden in ("Parenting Schedule", "Week on week off", "2-2-3", "TEST_PRIVATE_purpose", "Mother's answer"):
             assert hidden not in txt, hidden
@@ -177,6 +178,7 @@ class TestSigningAmendments:
         txt = pdf_text(dad.get(f"{A}/final.pdf").content)
         assert "Amendment 1" in txt and OUTCOME[:30] in txt and SAVED["original"]["versionId"] in txt
         assert "1 topic is still being worked out" in txt
+        assert txt.count("still being worked out") == 2  # one note per signed document, no extra closing copy
 
     def test_06_signed_parts_locked(self, mom, dad):
         assert act(dad, action="propose", id="phone_age", value="16").status_code == 400

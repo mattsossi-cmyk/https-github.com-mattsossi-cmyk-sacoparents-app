@@ -4,19 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, FileSignature } from 'lucide-react';
 
 import { STATEMENT_TITLE, useFoundationStatus } from '../lib/useFoundationStatus';
-import { useReadiness } from './useReadiness';
-
-// Count only, never topic names (same wording as the agreement and the PDF).
-function OpenTopics() {
-  const { readiness } = useReadiness();
-  const n = readiness && readiness.state !== 'hold' && readiness.hasAgreement ? readiness.openTopics : 0;
-  if (!n) return null;
-  return (
-    <p className="mt-3 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold" data-testid="sj-foundation-links-open-topics">
-      {n === 1 ? '1 topic is' : `${n} topics are`} still being worked out and may be added later by amendment.
-    </p>
-  );
-}
+import { OpenTopicsNote } from './OpenTopicsNote';
 
 export function FoundationLinks() {
   const { status } = useFoundationStatus();
@@ -36,7 +24,7 @@ export function FoundationLinks() {
           </p>
         </div>
       </div>
-      <OpenTopics />
+      <OpenTopicsNote testid="sj-foundation-links-open-topics" className="mt-3 bg-white/15 text-white" />
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
         <Link to="/foundation-statement" data-testid="sj-foundation-links-statement" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white px-5 font-extrabold text-[#3D1A78] transition-colors hover:bg-purple-50">
           Open my statement <ArrowRight size={18} aria-hidden="true" />

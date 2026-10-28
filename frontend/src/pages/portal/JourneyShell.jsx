@@ -24,6 +24,7 @@ import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessPr
 import { JourneyCelebration } from "./selfJourney/JourneyCelebration";
 import SelfJourneyFinish from "../../foundation/SelfJourneyFinish";
 import { FoundationLinks } from "../../foundation/FoundationLinks";
+import { OpenTopicsNote } from "../../foundation/OpenTopicsNote";
 import { useJourneySummary } from "./selfJourney/useJourneySummary";
 import { useCoparentingDone } from "./selfJourney/useCoparentingDone";
 import { useChildNeeds } from "./childNeeds/useChildNeeds";
@@ -1108,6 +1109,7 @@ export function JourneyShell({
     return (
       <div data-testid="journey-shell" className={`space-y-4 pb-32${calm ? " calm-mode" : ""}`}>
         {pathPicker}
+        <OpenTopicsNote testid="home-open-topics" className="border border-[#E5E0EE] bg-white text-[#3D1A78] shadow-sm" />
         <AssessmentsRow />
         <CommShareReask />
       </div>

@@ -1,0 +1,34 @@
+{
+  "summary": "Signing + amendments + hold-after-signing, tested end to end. Backend: test_signing_amendments_iter186.py passes 8/8. UI on /coparenting-agreement (desktop 1920x800 and mobile 390x844), driven with parent3 (mother) and parent4 (father): the mediator tools work (mark, pill, outcome box, Remove shown only to the parent who marked, no button on Parents & Children). The signing sheet shows the title with the version ID, the count note and the 'can sign once' message. Validation works ('Please tick the box'). One parent signs and the co-parent's bell shows 'Your co-parent has signed — your signature is needed'. If the second parent then proposes a new wording, both signatures clear and the bell shows 'The agreement changed, please review and sign again'. After both sign: the final bar shows the version ID and the count note, signed items have no buttons, there is no 'Start a change' anywhere, and the PDF has the version ID, signing dates and count with no Left out lines, no set-aside topic names and no private text. Amendment: outcome saved in the UI, 'An amendment is ready to sign' notification, agreement-amendment-ready bar, title 'Amendment 1: adds 1 topic · Version ID 9-…', both sign with 'Sign amendment'. The banner then says 'with 1 signed amendment', the schedule pill shows Signed, and the combined PDF has the original + Amendment 1 (outcome only) + '1 topic is still being worked out'. Hold after signing: both parents see the same neutral agreement-hold + agreement-hold-signed card (original + amendment-1, expandable) and the PDF downloads; no frame, no signing UI. Hold removed afterwards. Small fixes: scrollY 0 on open, no horizontal overflow on mobile, last content clears the Main menu / In danger bar. Download My Information: the HTML (UI) and GET /api/me/information for parent1 contain no safety_ack/safety_plan/safety_assessments/case_safety/safety_audit_log/safety_held_emails. One failure: the dashboard open-topics count can't be reached in the UI.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/coparenting-agreement/final.pdf", "issue": "The count note appears twice in each document: once after the clauses and again under 'Topics still being worked out'. The combined PDF also keeps the original's '2 topics are still being worked out' note next to the amendment's '1 topic…'. This is technically right (the original is unchanged) but could confuse readers."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "FoundationLinks OpenTopics (dashboard count)", "issue": "data-testid=sj-foundation-links-open-topics is never shown to a real user. It only renders inside JourneyShell's 'door-view-self' sub-view, but the Self Journey door on /dashboard (and openDoor paths with NEW_HOME_ON) goes to /self-journey. That page (SelfJourneyReading / FoundationBanner) has no open-topics count. Setting localStorage sacoparents_last_door=self and /dashboard?open=child-needs also did not show door-view-self. The API is fine: /readiness returns openTopics:2, hasAgreement:true.", "selector": "[data-testid=sj-foundation-links-open-topics]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/coparenting-agreement toolbar", "issues": ["The '4 of 6 agreed' header count stays the same after a mediator topic is signed by amendment. The mediated item still counts as not agreed even though its section shows 'Signed'."]},
+      {"screen": "Footer on 390x844", "issues": ["The 'Who can see my information' footer link is partly covered by the floating Main menu pill when scrolled to the very bottom. This looks like an existing problem."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_signing_amendments_iter186.py", "/app/backend/tests/ui_setup_iter187.py"],
+  "action_items": [
+    "Show the open-topics count on a dashboard surface users can actually reach: add the count to FoundationBanner on /self-journey and/or the /dashboard landing, or make door-self open the JourneyShell self view.",
+    "Optional: remove the duplicate count note per PDF document; make the toolbar 'X of Y agreed' count mediated or signed sections."
+  ],
+  "critical_code_review_comments": [
+    "frontend/public/foundation/coparenting-agreement.html is 1241 lines and agreement_logic.py is 794 lines. Consider splitting them.",
+    "The sign and sign-amendment click handlers in the HTML duplicate the confirm/name validation. Extract a helper."
+  ],
+  "updated_files": ["/app/backend/tests/ui_setup_iter187.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "~95% (all flows pass except the dashboard open-topics count, which can't be reached)"},
+  "seed_data_creation": "None persistent. SA-AGR-TEST01 was reseeded before and after (seed_agreement_pair.py), and agreement_holds/agreement_hold_log for SA-AGR-TEST01 were deleted. The SA-DEMO01 hold was not touched (still 1).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Fast setup: `python backend/tests/ui_setup_iter187.py ready|open|reset`. 'ready' gives 2 mediator topics, ready to sign; 'open' gives schedule and relocation still open. Hold on/off: upsert db.agreement_holds {case_id:'SA-AGR-TEST01', active:true}. parent1 needs the consent screen ticked before /account. The iframe hides the version 'Version ID <n>-<12hex>'; sign via #signConfirm, #signName, button 'Sign agreement' / 'Sign amendment'."
+}

@@ -27,21 +27,32 @@ TECHNICAL = {
 SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_hash", "session_token", "code",
                "code_hash", "otp", "secret", "access_token", "refresh_token"}
 # Safety answers, flags and plans are left out of the file (it may be opened on a shared device).
-SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety"}
+SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety", "agreement_holds",
+                      "agreement_hold_log"}
 SAFETY_KEYS = {"safety_ack", "safety_plan"}
+# A record is safety material when one of these says "safety" (screen results, safety steps, safety pathway sends).
+SAFETY_MARKS = ("source", "assessment", "category", "label", "group", "step_id")
 NO_STORE = {"Cache-Control": "no-store"}
 
 
 def _secret(key: str) -> bool:
     k = key.lower()
-    return k in SECRET_KEYS or k in SAFETY_KEYS or k.endswith(("_enc", "_hash", "_token", "_secret"))
+    return k in SECRET_KEYS or k in SAFETY_KEYS or k.startswith("safety") or k.endswith(("_enc", "_hash", "_token", "_secret"))
+
+
+def _safety_row(v: Any) -> bool:
+    if not isinstance(v, dict):
+        return False
+    files = v.get("files") if isinstance(v.get("files"), list) else []
+    return any("safety" in str(v.get(k) or "").lower() for k in SAFETY_MARKS) or \
+        any(isinstance(f, dict) and "safety" in str(f.get("name") or "").lower() for f in files)
 
 
 def clean(v: Any) -> Any:
     if isinstance(v, dict):
         return {k: clean(x) for k, x in v.items() if k != "_id" and not _secret(k)}
     if isinstance(v, list):
-        return [clean(x) for x in v]
+        return [clean(x) for x in v if not _safety_row(x)]
     if isinstance(v, datetime):
         return v.isoformat()
     if isinstance(v, ObjectId):
@@ -63,7 +74,9 @@ async def my_information(request: Request, user: UserPublic = Depends(get_curren
             for r in rows:
                 (r.get("progress") or {}).pop("safety", None)
         if rows:
-            sections[coll] = clean(rows)
+            rows = clean(rows)
+        if rows:
+            sections[coll] = rows
     await record_phi_access(db, user_id=user.user_id, action="export", resource_type="account_information", request=request)
     body = {"exported_at": datetime.now(timezone.utc).isoformat(), "account": clean(doc), "sections": sections}
     return JSONResponse(body, headers=NO_STORE)

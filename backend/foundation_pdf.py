@@ -151,8 +151,9 @@ def agreement_pdf(state: Dict[str, Any]) -> bytes:
                      f"Signed by both parents on {_when(a['signedAt'])}", "meta"),
                   _p("This amendment only adds the clauses below. The original agreement is unchanged.", "muted")]
         story += _clauses(a["lines"]) + _signatures(a)
-    story += [_p("Topics still being worked out", "h2"),
-              _p(logic.open_note(logic.open_topics(state)) or "Every topic is now part of the signed agreement.", "body")]
+    # Each signed document already carries its own count note; only close with a line once nothing is left open.
+    if state.get("amendments") and not logic.open_topics(state):
+        story.append(_p("Every topic is now part of the signed agreement.", "body"))
     last = (state["amendments"][-1] if state.get("amendments") else o)["versionId"]
     return _build(story, f"{title} \u2022 version ID {last}")
 

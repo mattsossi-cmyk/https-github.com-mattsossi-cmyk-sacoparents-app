@@ -557,7 +557,8 @@
           const st = statusOf(it);
           if (st === 'out') return;
           c.total++;
-          if (st === 'agreed') c.agreed++;
+          const settled = remote && (secStatus(itemSec[d.id]) === 'signed' || !!outcomeOf(itemSec[d.id]));
+          if (st === 'agreed' || settled) c.agreed++;
           else c.open++;
           if (remote && meta.view && secStatus(itemSec[d.id]) !== 'open') return;
           if (needsMe(it)) c.mine++;
