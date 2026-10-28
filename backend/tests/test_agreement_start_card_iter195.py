@@ -32,11 +32,12 @@ def dad():
     return t.login("parent4@test.com")
 
 
-# readiness keys: no 'waiting' state, coParentSigned present
+# readiness keys: no 'waiting' state; co-parent's private signing state never exposed (only coParentShared)
 def test_01_fresh_readiness_shape(mom):
     d = mom.get(R).json()
     assert d["state"] == "ready"
-    assert d["coParentSigned"] is False and d["mySigned"] is False and d["hasAgreement"] is False
+    assert "coParentSigned" not in d and d["coParentShared"] is False
+    assert d["mySigned"] is False and d["hasAgreement"] is False and d["step"] == "finish_statement"
     assert "iShared" not in d
 
 
@@ -45,8 +46,8 @@ def test_02_both_signed(mom, dad):
     assert mom.put(STMT, json={"data": t.data("Morgan Mother", "Week on week off", "60")}).json()["signed"]
     assert dad.put(STMT, json={"data": t.data("Casey Father", "2-2-3 rotation", "90")}).json()["signed"]
     d = mom.get(R).json()
-    assert d["mySigned"] is True and d["coParentSigned"] is True and d["hasAgreement"] is False
-    assert d["state"] == "ready"
+    assert d["mySigned"] is True and "coParentSigned" not in d and d["hasAgreement"] is False
+    assert d["state"] == "ready" and d["step"] == "create" and d["coParentShared"] is False
 
 
 # my own Self Journey missing → not_ready + share 409

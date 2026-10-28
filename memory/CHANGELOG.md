@@ -9877,3 +9877,12 @@ dashboard for sharing SELECTED completed reports with any professional.
   /dashboard?open=child-needs removed; JourneyShell Self Journey "Your Child's Specific Needs" step + Send to provider removed.
   No links found in SacoparentsPortal.jsx, emails/notifications or agreement pages.
 
+
+## 2026-10-28 — Iterations 194–195: From Alignment to Agreement (preview only)
+- Backend: foundation_hookup.readiness (ready = safety + own Self Journey), route adds step/myShared/coParentShared/
+  agreementStatus/needsResponse; agreement_logic.readiness_step; share notification says "proposals".
+- Frontend: AgreementStartCard.jsx, AgreementStepLink.jsx, useAgreementLink (useReadiness.js); AgreementStart (checklist kept);
+  CoParentingAgreementRoute stepOnly + route keys + state.open; StatementAgreementCta Continue; FoundationBanner finish variant.
+- HTML print CSS from the package. Tests: tests/test_first_to_share_iter194.py, tests/test_agreement_start_card_iter195.py,
+  test_agreement_logic.ReadinessStep. Report iteration_194.json: 2 HIGH navigation bugs + intro text fixed afterwards.
+

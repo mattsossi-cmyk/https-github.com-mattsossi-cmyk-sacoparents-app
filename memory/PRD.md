@@ -225,3 +225,18 @@ See `test_credentials.md`.
   Not covered: medicines between homes, scheduling/telling about upcoming appointments, choosing doctors, school message lists,
   conferences, 504 plans / attending IEP-504 meetings.
 
+
+
+## From Alignment to Agreement (2026-10-28, iterations 194–195, preview only, not yet published)
+- User's package "sacoparents-sharing (5).zip" merged: new parts only; current agreement rules kept (hold, mediator
+  topics, locked clauses, amendments, history). Package agreement_logic/routes NOT copied (older version).
+- /alignment-to-agreement (CoParentingAgreementRoute stepOnly) + start card on /coparenting-agreement (AgreementStartCard):
+  states first / both / add / finish / open; Skip -> /self-journey; Share preview dialog "Share and continue".
+- The first parent can create alone; the co-parent adds proposals later. Still required: case safety check + own Self
+  Journey + own signed statement; Safety Hold blocks.
+- Readiness API: step (finish_statement|create|add_mine|open_agreement), myShared, coParentShared, agreementStatus,
+  needsResponse. It never says whether the co-parent started/finished/signed their private statement (coParentSigned and
+  coParentSelfJourney removed).
+- Statement page after signing: "Next: From Alignment to Agreement (optional)" + Continue. Self Journey card button is
+  step-aware (Create / Add My Proposals / Open + note). Finish page banner = "Prepare your Foundation Statement".
+- Print: agreement sections run on, one header, signatures on a new page; wet-sign keeps its grid in print (all 3 HTMLs).

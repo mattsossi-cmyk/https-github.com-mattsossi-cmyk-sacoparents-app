@@ -7,6 +7,7 @@ const SERIF = { fontFamily: "'Lora', Georgia, serif" };
 const INTRO = {
   both: "You've each shared your perspectives through your Foundation Statements. Now you have the opportunity to bring those perspectives together.",
   other: "You've shared your perspective through your Foundation Statement. Now you have the opportunity to bring your co-parent's perspective together with yours. They can add their proposals at any time.",
+  finish: "Your perspective comes from your Foundation Statement. Once it's signed, you have the opportunity to bring your co-parent's perspective together with yours.",
 };
 const PRIMARY = 'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#3D1A78] px-5 font-extrabold text-white transition-colors hover:bg-[#2D105E] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto';
 const SECONDARY = 'inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#CFC6E3] bg-white px-5 font-bold text-[#3D1A78] transition-colors hover:bg-[#F7F4FD] sm:w-auto';
@@ -14,7 +15,14 @@ const SECONDARY = 'inline-flex min-h-[48px] w-full items-center justify-center r
 const CARD = { finish_statement: 'finish', add_mine: 'add', open_agreement: 'open' };
 
 export function startState(r) {
+  // Agreement already started but this parent hasn't signed: ask them to sign first (they can still open it).
+  if (r.step === 'open_agreement' && !r.mySigned && !r.myShared) return 'finish';
   return CARD[r.step] || (r.coParentShared ? 'both' : 'first');
+}
+
+function introFor(s, r) {
+  if (s === 'finish') return INTRO.finish;
+  return s === 'both' || s === 'add' || r.coParentShared ? INTRO.both : INTRO.other;
 }
 
 function openText(r) {
@@ -53,6 +61,7 @@ function Actions({ s, r, busy, onShare, onOpen }) {
       <>
         <p className="w-full text-[#1A1330]" data-testid="agreement-start-finish-text">Sign your Foundation Statement first, then come back to this step.</p>
         <Link to="/foundation-statement" className={PRIMARY} data-testid="agreement-start-finish">Finish my Foundation Statement <ArrowRight size={18} aria-hidden="true" /></Link>
+        {r.hasAgreement && <button type="button" onClick={onOpen} className={SECONDARY} data-testid="agreement-start-open-secondary">Open Our Co-Parenting Agreement</button>}
         {skip}
       </>
     );
@@ -82,7 +91,7 @@ export function AgreementStartCard({ readiness, busy, onShare, onOpen }) {
         <span className="rounded-full bg-[#F3EFFE] px-2.5 py-0.5 text-xs font-bold text-[#4B4567]" data-testid="agreement-start-optional">Optional</span>
       </div>
       <h1 className="mt-2 text-3xl font-bold leading-tight text-[#3D1A78] sm:text-4xl" style={SERIF}>Create Your Co-Parenting Agreement</h1>
-      <p className="mt-3 text-[#1A1330]" data-testid="agreement-start-intro">{s === 'both' || s === 'add' ? INTRO.both : INTRO.other}</p>
+      <p className="mt-3 text-[#1A1330]" data-testid="agreement-start-intro">{introFor(s, readiness)}</p>
       <p className="mt-3 text-[#4B4567]">
         SA CoParents can compare the proposals you each share, identify areas of agreement, highlight differences, and help you develop a
         child-focused Co-Parenting Agreement.
@@ -98,7 +107,7 @@ export function AgreementStartCard({ readiness, busy, onShare, onOpen }) {
       </div>
       {s !== 'open' && (
         <p className="mt-4 text-sm text-[#6E6787]" data-testid="agreement-start-later">
-          You can come back anytime with the &ldquo;Create Our Co-Parenting Agreement&rdquo; button on your Self Journey page.
+          You can come back anytime with the &ldquo;{s === 'add' ? 'Add My Proposals' : 'Create Our Co-Parenting Agreement'}&rdquo; button on your Self Journey page.
         </p>
       )}
     </section>

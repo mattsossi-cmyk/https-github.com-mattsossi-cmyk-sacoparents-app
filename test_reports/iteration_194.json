@@ -1,0 +1,40 @@
+{
+  "summary": "Tested 'From Alignment to Agreement' (iter194/195): first parent can start alone, the start card at /alignment-to-agreement in its states (first / add / open / finish / not_ready / hold), the agreement-link button on the Self Journey and Foundation Statement pages, and the readiness API. The review request reached me cut off, so I worked out the scope from the git diff since commit 8e32519. Backend: 60/60 pass (iter194, iter195, test_agreement_logic, iter182) after I fixed the outdated iter195 test. The API never sends the co-parent's private signing state. Frontend: each state shows correctly on a fresh page load. Two bugs: the page does not reload its data when moving from /alignment-to-agreement to /coparenting-agreement, and some cards show wrong intro text.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/coparenting-agreement/readiness", "issue": "needsResponse is 1 for the mother right after she starts the agreement alone (the father has shared nothing), so the card says 'Your proposed agreement has 1 item waiting for you'. Probably an 'empty' item is counted. Check whether that is intended."},
+      {"endpoint": "agreement_logic.readiness_step", "issue": "If an agreement exists and this parent has NOT signed their statement, step is 'open_agreement'. The card then shows the 'open' view (with no checklist) and does not tell them to sign their Foundation Statement before they can add proposals."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CoParentingAgreementRoute (/alignment-to-agreement → /coparenting-agreement)", "issue": "Both routes render the same component type in the same spot, so React keeps the instance and useReadiness does NOT refetch on navigate (0 readiness requests seen). After 'Share and continue' (start or Add My Proposals), the user lands on /coparenting-agreement but still sees the start card with the old step ('first' or 'add'), not the agreement. A page reload fixes it. Clicking Create again would share again and send the co-parent a duplicate 'added their proposals' notification.", "selector": "[data-testid=statement-share-confirm] → [data-testid=agreement-start-card]", "priority": "HIGH"},
+      {"component": "AgreementStartCard 'add' state", "issue": "'Open Our Co-Parenting Agreement' (agreement-start-open-secondary) on /alignment-to-agreement goes to /coparenting-agreement, but showAgreement needs step==='open_agreement' or local opened=true. So the user sees the start card again and has to click Open a second time.", "selector": "[data-testid=agreement-start-open-secondary]", "priority": "HIGH"},
+      {"component": "AgreementStartCard intro", "issue": "INTRO.other ('You've shared your perspective through your Foundation Statement...') is shown in the 'finish' state (not signed, and even with Self Journey not done) and in the 'open' state for a co-parent who has not signed or shared. That is false. In 'finish' it also contradicts 'Sign your Foundation Statement first'.", "selector": "[data-testid=agreement-start-intro]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/alignment-to-agreement", "issues": ["The agreement-start-later text names the 'Create Our Co-Parenting Agreement' button, but in the 'add' state that Self Journey button is labelled 'Add My Proposals'.", "Layout and contrast were fine on 390px and 1920px."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_first_to_share_iter194.py", "/app/backend/tests/test_agreement_start_card_iter195.py", "/app/test_reports/pytest/pytest_iter194.xml"],
+  "action_items": [
+    "Make readiness refetch on route change: give the two Route elements different keys (e.g. key='a2a' / key='agreement'), or call reload() before navigate in onShared/onOpen. Then 'Share and continue' and 'Open Our Co-Parenting Agreement' from /alignment-to-agreement land on the agreement page.",
+    "Choose intro text by state: do not say 'You've shared your perspective' when mySigned is false or the parent has not shared (finish state; open state for an unsigned co-parent).",
+    "When an agreement exists and the parent hasn't signed, consider a 'finish' prompt (sign your statement, then add your proposals) instead of only 'open'.",
+    "Check why needsResponse is 1 for the parent who started the agreement alone."
+  ],
+  "critical_code_review_comments": [
+    "CoParentingAgreementRoute is used for both /coparenting-agreement and /alignment-to-agreement (stepOnly). React keeps the same instance across those routes, so state goes stale. This causes both HIGH bugs.",
+    "AgreementStartCard intro only checks s==='both'||'add'. It ignores mySigned/myShared."
+  ],
+  "updated_files": ["/app/backend/tests/test_agreement_start_card_iter195.py (updated to the current contract: no coParentSigned; asserts coParentShared and step)"],
+  "success_rate": {"backend": "100% (60/60)", "frontend": "~75% (each state correct on a fresh load; 2 navigation bugs and 1 wrong-text bug)"},
+  "seed_data_creation": "Used seed_agreement_pair.py (SA-AGR-TEST01, parent3=mother, parent4=father) through tests/state_helper_iter195.py. Reseeded at the end.",
+  "test_credentials": "parent3@test.com / parent4@test.com / parent2@test.com, password TestPass123!",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: on /login click 'Sign in with email', then fill the email and password inputs and press Enter. Set localStorage sac_legal_ack_v1 first. Set state with: cd /app/backend/tests && python state_helper_iter195.py reseed sign_mom share_mom sign_dad unsj_mom. parent2 on SA-DEMO01 is on hold. Retest that after share/open from /alignment-to-agreement the agreement page renders with no start card and no reload.",
+  "rca of the issue": "Repro: reseed, sign_mom, log in as parent3, open /alignment-to-agreement, click agreement-create-btn, then statement-share-confirm. The URL becomes /coparenting-agreement but agreement-start-card is still shown with data-start=first, and no new readiness request is made. Cause: navigating between two Routes that render the same component type keeps the instance, so useReadiness's useEffect does not run again and the old readiness (step=create/add_mine) is shown. Fix: give each Route element its own key, or reload readiness before navigating."
+}

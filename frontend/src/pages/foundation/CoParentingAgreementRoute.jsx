@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { AgreementHold } from "../../foundation/AgreementHold";
 import { AgreementStart } from "../../foundation/AgreementStart";
@@ -21,9 +21,10 @@ function NotSetUp() {
 // /alignment-to-agreement (stepOnly): just the "From Alignment to Agreement" step; it leads on to the agreement page.
 export default function CoParentingAgreementRoute({ stepOnly = false }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { readiness, error, reload } = useReadiness();
-  const [opened, setOpened] = useState(false);
-  const toAgreement = () => navigate("/coparenting-agreement");
+  const [opened, setOpened] = useState(!!location.state?.open);
+  const toAgreement = () => navigate("/coparenting-agreement", { state: { open: true } });
   // A parent who hasn't added their proposals sees the start card first; they can still open the agreement.
   const showAgreement = !stepOnly && readiness?.hasAgreement && (readiness.step === "open_agreement" || opened);
   let body;
