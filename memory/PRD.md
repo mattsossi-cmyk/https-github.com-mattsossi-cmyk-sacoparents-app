@@ -240,3 +240,13 @@ See `test_credentials.md`.
 - Statement page after signing: "Next: From Alignment to Agreement (optional)" + Continue. Self Journey card button is
   step-aware (Create / Add My Proposals / Open + note). Finish page banner = "Prepare your Foundation Statement".
 - Print: agreement sections run on, one header, signatures on a new page; wet-sign keeps its grid in print (all 3 HTMLs).
+
+
+## Health & school points + proposal reminder (2026-10-28, iteration 196 / report iteration_195, published)
+- New shared statement checkboxes (both statements + agreement): med_doctors, med_medicines (Healthcare); school_messages,
+  school_conferences, school_iep504 (Education). Wording in agreement_sections.CHECK_TEXT and the statement HTMLs.
+  "Upcoming appointments" not chosen. Signed agreements don't gain them (locked); drafts get them on the next share.
+  Layout JSON + blank/sample PDFs regenerated (joint sample now 6 pages).
+- Proposal reminder (amendment_reminders.send_proposal_reminders, daily cron): once, 7 days after started_at, to the one
+  parent who hasn't shared, in-app + email, link /alignment-to-agreement, skipped on hold. Only agreements created after
+  this change have started_at (older drafts are not reminded).

@@ -1,0 +1,37 @@
+{
+  "summary": "Tested 5 new health/school proposal fields (school_messages, school_conferences, school_iep504, med_doctors, med_medicines) and the one-time proposal reminder. Backend: 13 pytest tests (iter196 + iter193) and 30 unittest agreement_logic tests all pass. Frontend at 390px: mother (parent3) and father (parent4) statements show all 5 checkboxes in the right spots (after school_records_equal / after med_records). They can be ticked, autosave to the server (checked via GET /api/foundation-statement) and stay ticked after a reload. Agreement: after only the mother shared, Education lists the 3 school items and Healthcare lists the 2 med items, showing the mother's wording. Mother sees 'Waiting for Father'; father sees 'Proposed by Mother' with Accept / Propose leaving out. After the father also shared, all 5 show 'Agreed' for both parents. No horizontal overflow (page 390, iframe 366, no overflowing elements). Reminder: with started_at backdated 8 days and the father not shared, the job sent exactly 1 in-app notice and 1 email (parent4@test.com, link .../alignment-to-agreement, first_name Casey). A second run sent nothing. Once both had shared there was no reminder. In the bell, the reminder shows the exact neutral text and clicking it opens /alignment-to-agreement. I reseeded at the end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Notification bell (parent4)", "issues": ["The reminder text has no final period ('...whenever you're ready'), while the next notice ends with '.'. It matches the requested wording, so this is cosmetic only."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_proposals_health_school_iter196.py",
+    "/app/backend/tests/test_amendment_reminders_iter193.py",
+    "/app/backend/tests/ui_statement_iter196.py",
+    "/app/backend/tests/ui_agreement_iter196.py",
+    "/app/backend/tests/share_new_fields_iter196.py",
+    "/app/backend/tests/run_proposal_reminder_iter196.py"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "amendment_reminders.send_proposal_reminders marks proposals_reminded=True before notify_user and the email. If notify or the email throws, the reminder is lost for good. That is acceptable for 'one reminder only', but consider wrapping it in a try block and logging.",
+    "started_at is only set when the agreement doc is inserted (foundation_routes ~L189). Draft agreements created before this change have no started_at, so they will never get a proposal reminder. Add a backfill (e.g. started_at = createdAt) if older drafts should be covered.",
+    "Not from this change: agreement names.mother shows 'Jordan Parent' while the mother's statement parent_name is 'Morgan Mother'. Names seem to come from the user profile, not the statement. Confirm this is intended."
+  ],
+  "updated_files": [
+    "/app/backend/tests/ui_statement_iter196.py",
+    "/app/backend/tests/ui_agreement_iter196.py",
+    "/app/backend/tests/share_new_fields_iter196.py",
+    "/app/backend/tests/run_proposal_reminder_iter196.py"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Used state_helper_iter195.py reseed. Ticked the fields in the UI, then share_new_fields_iter196.py mom/dad (PUT the merged statement with the 5 fields true and signed, then POST share). Reseeded at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Statements are a stepper in the iframe (section.sheet.is-current). Click '.btn-step-next' to reach the School (sheet 5) and Medical areas. parent4 may get the legal-ack modal even with localStorage set; tick legal-ack-checkbox and click continue. Agreement items have the id item-<field>. run_proposal_reminder_iter196.py backdates started_at, clears proposals_reminded and runs the job twice with a fake sender.",
+  "test_credentials": "parent3@test.com / TestPass123! (mother), parent4@test.com / TestPass123! (father), case SA-AGR-TEST01"
+}
