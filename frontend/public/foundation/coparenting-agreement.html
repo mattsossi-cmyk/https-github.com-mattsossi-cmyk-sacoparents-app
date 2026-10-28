@@ -793,14 +793,18 @@
         const signedPart = remote && meta.view ? (secId ? secStatus(secId) === 'signed' : !meta.view.signing || !meta.view.signing.kind)
           : state.status === 'in_effect';
         const draft = !signedPart;
-        const amendDraft = draft && state.status === 'in_effect';
-        const tag = amendDraft ? 'Amendment draft · Version ' + state.version
+        const sg = remote && meta.view ? meta.view.signing : null;
+        const inAmend = draft && state.status === 'in_effect' && !!sg && sg.kind === 'amendment' && (!secId || (sg.sections || []).indexOf(secId) >= 0);
+        const later = draft && state.status === 'in_effect' && !inAmend;
+        const tag = inAmend ? 'Amendment draft · Version ' + state.version
+          : later ? 'Not yet agreed · Version ' + state.version
           : draft ? 'Draft · Version ' + state.version : 'Signed · ' + (state.original ? 'Version ID ' + esc(state.original.versionId) : 'Version ' + state.version);
+        const mark = inAmend ? 'AMENDMENT DRAFT &ndash; not signed yet' : later ? 'Not in the signed agreement yet' : 'DRAFT &ndash; not legally binding';
         return '<section class="sheet' + (draft ? ' is-draft' : '') + '">' +
           '<div class="sheet-head"><div class="brand">' + LOGO +
             '<div><div class="brand-name">SA CoParents</div><div class="brand-sub">' + sub + '</div></div></div>' +
             '<div class="badge-wrap"><span class="badge">Joint Agreement</span><span class="sec-num">' + tag + '</span>' +
-              (draft ? '<span class="draft-mark">' + (amendDraft ? 'AMENDMENT DRAFT &ndash; not signed yet' : 'DRAFT &ndash; not legally binding') + '</span>' : '') + '</div></div>' +
+              (draft ? '<span class="draft-mark">' + mark + '</span>' : '') + '</div></div>' +
           '<div class="sheet-body">' + body + '</div>' +
           '<div class="sheet-foot"><span class="foot-left">© 2026 SA CoParents • sacoparentsapp.online</span>' +
             '<span class="foot-mid">Co-Parenting Agreement</span>' +

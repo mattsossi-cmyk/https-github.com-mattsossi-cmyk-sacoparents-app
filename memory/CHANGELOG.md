@@ -9820,3 +9820,19 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Path buttons: components/home/PathButton.jsx — six glowing sparks burst from the drawing for 0.42s, then the path opens (instant for reduced motion).
 - Align: case_update_url() accepts a base URL or the full case-update URL. Joint-test helper tests/align_joint_test.py (prepare/send; never prints tokens). Waiting on secure card: ALIGN_TEST_TOKEN_MOTHER, ALIGN_TEST_TOKEN_FATHER, ALIGN_CASE_UPDATE_URL (preview endpoint), INTEGRATION_SHARED_SECRET (preview), ALIGN_CASE_UPDATE_ENABLED=test. Preview case SA-26-AGR-VXZC7F (fake family).
 - Tests: test_iter186_my_information_guest_cleanup.py (4), iter184 (+1), related suites all passing.
+
+## 2026-10-28 — Iteration 188/189 (preview only)
+- Open-topics note ("[N] topics are still being worked out and may be added later by amendment.") now also shows on the
+  dashboard home (home-open-topics) and the /self-journey Foundation banner (sjr-foundation-banner-open-topics). Shown only
+  once the agreement is signed, hidden during a Hold, count only (OpenTopicsNote.jsx uses readiness.agreementSigned).
+- Final/combined agreement PDF: removed the duplicate closing "Topics still being worked out" section; each signed document
+  keeps its own locked count note.
+- Agreement tool: toolbar "X of Y agreed" counts outcome/amendment-signed topics; "need your response" correct on first load;
+  sheet labels after signing: "Signed · Version ID", "Not yet agreed · Version N / Not in the signed agreement yet",
+  "Amendment draft · Version N / AMENDMENT DRAFT – not signed yet".
+- Download My Information (account_export.py) now leaves out all safety material: keys starting "safety", rows marked
+  safety in source/assessment/category/label/group/step_id, source "nd_risk", safety_flag rows (coach messages), guide-chat
+  turns where the guide shared the DV hotline (and the parent message before it), safety pathway secure-doc sends, and the
+  collections safety_*, case_safety, agreement_holds, agreement_hold_log, nd_assessments, nd_coordinator_alerts.
+- Verified by testing agent (iteration_188.json, iteration_189.json): five notification messages, Father/Mother statements,
+  agreement Ready/Waiting/Hold, signing, change clears signatures, amendments, PDF during Hold. Align send NOT run (user: later).

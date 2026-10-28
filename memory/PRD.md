@@ -185,3 +185,12 @@ See `test_credentials.md`.
 - Tests: test_agreement_logic (26), tests/test_foundation_agreement_iter182.py (20), tests/test_agreement_versioning_iter183.py (14),
   test_privacy_consent (11). Report: test_reports/iteration_183.json (all passed).
 - Deviation to confirm with user: Create Our Agreement also needs the creating parent's signed statement (answers come from it).
+
+## Signing, amendments, open-topics note, safe export (2026-10-28, PREVIEW ONLY)
+- Topic = one agreement section. Signed agreement = matched topic clauses + count note only (no open topic names).
+  Mediator outcome is entered by a parent and signed by both as an amendment; original stays locked; combined PDF.
+- Count note also on dashboard home + /self-journey banner (OpenTopicsNote.jsx; signed agreement only, hidden on Hold).
+- Download My Information excludes all safety material (account_export.py: clean/_safety_row/drop_safety_turns).
+- Five fixed notifications in agreement_logic.py (READY, CO_SIGNED, CHANGED, SIGNED, AMEND_READY).
+- Test helper: `python backend/tests/ui_setup_iter187.py ready|open|signed|reset` (SA-AGR-TEST01, parent3=mother, parent4=father).
+- Reports: test_reports/iteration_187.json, iteration_188.json, iteration_189.json.
