@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Square, Volume2 } from 'lucide-react';
 
 import { PITCH, voiceFor } from '../../utils/voice';
 import { speedRate } from './voiceSpeed';
@@ -97,7 +98,7 @@ export default function ListenButton({
       data-testid={testid}
       data-speaking={speaking ? 'true' : 'false'}
     >
-      <span aria-hidden="true">{speaking ? '■' : '🔊'}</span> {speaking ? stopLabel : label}
+      {speaking ? <Square size={14} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {speaking ? stopLabel : label}
     </button>
   );
 }

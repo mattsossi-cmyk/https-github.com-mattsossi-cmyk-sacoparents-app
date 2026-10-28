@@ -64,7 +64,7 @@ export function AssessProgressRing({ done, onOpen }) {
               Next: <span className="font-semibold text-purple-800">{ASSESS_NAMES[next]}</span>
             </>
           ) : (
-            "All five done. Wonderful work for your child."
+            "Both done. Wonderful work for your child."
           )}
         </span>
       </span>

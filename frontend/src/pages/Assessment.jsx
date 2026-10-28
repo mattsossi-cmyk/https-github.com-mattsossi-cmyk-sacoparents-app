@@ -428,7 +428,9 @@ function SendPanel({ id, assessment, answers, results }) {
         <>
           <h2 style={st.h2}>Share with {ALIGN.name}? (optional)</h2>
           <p style={{ margin: '0 0 10px', fontSize: 15 }}>
-            You can send these results to {ALIGN.name} to help with alignment. They are never sent to the other parent.
+            {ALIGN.endpoint
+              ? `You can send these results to ${ALIGN.name} to help with alignment. They are never sent to the other parent.`
+              : `You can save these results as a file to upload on ${ALIGN.name}. They are never sent to the other parent.`}
           </p>
           <button type="button" onClick={() => setOpen(true)} style={st.secondaryBtn} data-testid="assessment-send-open">Yes, set that up</button>
         </>

@@ -52,7 +52,7 @@ export function YNUButton({ value, current, label, onClick, testid, wide = false
       onClick={() => onClick(value)}
       data-testid={testid}
       aria-pressed={active}
-      className={`${wide ? "basis-full" : "flex-1"} min-h-9 px-3 py-2 rounded-full border text-xs sm:text-sm font-semibold transition-colors ${palette[value]}`}
+      className={`${wide ? "basis-full" : "flex-1"} min-h-[44px] px-3 py-2 rounded-full border text-xs sm:text-sm font-semibold transition-colors ${palette[value]}`}
     >
       {label}
     </button>

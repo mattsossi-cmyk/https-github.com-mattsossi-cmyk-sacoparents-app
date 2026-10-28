@@ -9,7 +9,8 @@ const BAR_LINK = "font-bold underline underline-offset-2";
 export function SafetyChrome() {
   return (
     <>
-      <header className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-[#E9E2F7] bg-white/95 px-4 py-2.5 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-[#E9E2F7] bg-white/95 px-4 py-2.5 backdrop-blur-md">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
         <Link
           to="/self-journey/safety-first"
           data-testid="sfc-back"
@@ -26,6 +27,7 @@ export function SafetyChrome() {
         >
           Quick Exit <X size={16} aria-hidden="true" />
         </button>
+        </div>
       </header>
       <div role="note" className="border-b border-[#FECDCA] bg-[#FEF3F2] px-4 py-1.5 text-center text-xs font-medium text-[#B42318] sm:text-sm" data-testid="sfc-help-bar">
         In danger? <a href="tel:911" className={BAR_LINK} data-testid="sfc-bar-call-911">Call 911</a> · DV{" "}

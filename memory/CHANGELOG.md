@@ -9864,3 +9864,16 @@ dashboard for sharing SELECTED completed reports with any professional.
   banner when a topic is marked "needs a mediator"). Lists only mediator topics with their open questions, note lines,
   Find a Professional (PUBLIC_APP_URL/professionals) and support contacts; no answers or names; 409 when none; blocked on Hold.
 - Tests: tests/test_change_handout_iter192.py (+ tester's test_change_handout_extra_iter192.py). Report: iteration_192.json (all passed).
+
+## 2026-10-28 — Iteration 193: Self Journey 4 pages, new Safety First check-in, amendment reminders (published)
+- SelfJourney.jsx: 4 STEPS (10/10/9/10 = 39 min), RETIRED_SLUGS redirect; JourneyCelebration "all 4 pages".
+- assessmentData.js: removed medical/educational/psychological; stress tip mentions 988; +1 question each (self 10, parallel 9, coparenting 9).
+- Assessment.jsx: RETIRED_IDS -> /self-journey; share text says "save as a file" while ALIGN.endpoint is null.
+- AssessmentsRow 4 items; JourneyShell steps 1-5, no SendToProvider in self view; ASSESS_ORDER ["self","coparent"]; JourneyFlow no childNeeds.
+- Backend: journey_summary_pdf/routes drop child needs; tests updated. amendment_reminders.py (datetime query fix), foundation_routes amend_ready.
+- New tests: tests/test_amendment_reminders_iter193.py (6). Report: test_reports/iteration_193.json (backend 100%, frontend issues fixed after).
+- Links changed: SelfJourney.jsx /assessment/medical|educational|psychological buttons removed; assessmentData.js LINKS.psych
+  (/self-journey/psychological) removed; AssessmentsRow /assessment/medical|educational|psychological removed; JourneyFlow
+  /dashboard?open=child-needs removed; JourneyShell Self Journey "Your Child's Specific Needs" step + Send to provider removed.
+  No links found in SacoparentsPortal.jsx, emails/notifications or agreement pages.
+

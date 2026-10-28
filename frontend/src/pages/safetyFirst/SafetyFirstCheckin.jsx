@@ -37,7 +37,7 @@ export default function SafetyFirstCheckin() {
   const [stage, setStage] = useState(-1);
   const [answers, setAnswers] = useState({ s1: {}, s2: {} });
   const [missing, setMissing] = useState([]);
-  const [overlay, setOverlay] = useState(false);
+  const [overlay, setOverlay] = useState(null); // the high-concern question just answered Yes
   const [result, setResult] = useState(null);
   const warned = useRef(new Set());
   useEscQuickExit(leaveNow);
@@ -50,7 +50,7 @@ export default function SafetyFirstCheckin() {
     setMissing((m) => m.filter((id) => id !== q.id));
     if (v === "yes" && q.high && !warned.current.has(q.id)) {
       warned.current.add(q.id);
-      setOverlay(true);
+      setOverlay({ key, id: q.id });
     }
   };
   const next = () => {
@@ -63,6 +63,16 @@ export default function SafetyFirstCheckin() {
     if (stage + 1 < SECTIONS.length) return setStage(stage + 1);
     setResult(scoreScreen(answers.s1, answers.s2));
     markJourneyStepDone("safety-first");
+  };
+  // "Change my answer" clears that Yes so the parent can pick again.
+  const changeAnswer = () => {
+    if (overlay) {
+      setAnswers((a) => {
+        const { [overlay.id]: _cleared, ...rest } = a[overlay.key];
+        return { ...a, [overlay.key]: rest };
+      });
+    }
+    setOverlay(null);
   };
   const startOver = () => {
     setAnswers({ s1: {}, s2: {} });
@@ -103,7 +113,7 @@ export default function SafetyFirstCheckin() {
           </div>
         )}
       </main>
-      <HighConcernOverlay open={overlay} onContinue={() => setOverlay(false)} onClose={() => setOverlay(false)} />
+      <HighConcernOverlay open={!!overlay} onContinue={() => setOverlay(null)} onClose={changeAnswer} />
     </div>
   );
 }

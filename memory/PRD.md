@@ -205,3 +205,23 @@ See `test_credentials.md`.
 - Change note on the Signatures sheet for a parent asked to sign again (since the version they signed; never who changed it).
 - Mediator handout PDF (only "needs a mediator" topics, open questions, note lines, Find a Professional, support contacts).
 - Align preview send: still NOT run; user skipped the secure card again (2026-10-28).
+
+## Self Journey 4 pages + new Safety First check-in + amendment reminders (2026-10-28, iteration 193)
+- /self-journey (pages/SelfJourney.jsx STEPS) = Self Assessment (10) · Safety First (10) · Parallel Parenting (9) · Co-Parenting (10)
+  = about 39 min, progress "N of 4". Medical, Educational, Mental Health removed from the Self Journey only (court path keeps
+  them via portal/childNeeds). Folded in: "Caring for yourself" + 988 (Self Assessment), "Protecting your child" (Parallel),
+  "How children may react" + "Health and school across two homes" (Co-Parenting). Old ticks for medical/educational/
+  psychological are ignored (percentage out of 4). /self-journey/{medical,educational,psychological} and
+  /assessment/{medical,educational,psychological} redirect to /self-journey. assessmentData.js has 3 assessments.
+- Home Assessments row = 4 buttons. Dashboard Self Journey: ring counts 2 assessments, steps list 5 (no Child's Needs),
+  JourneyFlow has no Child's Needs card; Journey Summary PDF "of 2 assessments"; certificate 5 steps.
+- /safety-first rebuilt (SafetyFirstCheckin + SafetyIntro + SafetyChrome + SafetyResult): same 36 questions/scoring, never saved;
+  "Change my answer" on the high-concern overlay clears that Yes. ListenButton now uses icons (no emoji).
+- Amendment reminders (amendment_reminders.py, daily inside sa-reassess-reminder cron): once per amendment after 7 days waiting,
+  both parents in-app + email, neutral wording, skipped on Hold. coparenting_agreements.amend_ready / amend_reminded.
+- ALIGN.endpoint stays null (user: don't ask for Align address/tokens until they say SACOparentsAlign is ready).
+- Agreement already covers (no new topics added): Healthcare = emergencies (+ hours to tell), routine care results, doctors +
+  records access, counseling; Education = school records/IEPs/portal access, day-to-day homework, deadlines, school counselor.
+  Not covered: medicines between homes, scheduling/telling about upcoming appointments, choosing doctors, school message lists,
+  conferences, 504 plans / attending IEP-504 meetings.
+

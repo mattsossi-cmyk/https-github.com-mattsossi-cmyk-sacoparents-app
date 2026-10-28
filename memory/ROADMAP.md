@@ -13,6 +13,10 @@
 
 
 ## P0 (2026-10-28, preview only)
+- Guided Self Journey (/self-journey/guided) still has a "Child's needs" step (educational/medical/emotional) — ask the user
+  whether it should also leave the Self Journey.
+- Possible agreement additions (user asked to report only, not add yet): medicines between homes, upcoming appointments,
+  choosing doctors, school message lists, conferences, 504 plans / IEP-504 meetings.
 - Align preview send (user chose "later" on 2026-10-28): PREVIEW_ENDPOINT holds text, not a URL; MOTHER_TOKEN/FATHER_TOKEN
   missing. Fix via secure card, inspect scripts/preview_submit_test.py so it sends proposals only (never whole statements),
   then send once; if rejected, adjust format and retry once.

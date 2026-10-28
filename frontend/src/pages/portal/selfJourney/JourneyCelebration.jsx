@@ -5,7 +5,7 @@ import { CourtDialog } from "../court/CourtDialog";
 
 const COLORS = ["#3b1566", "#6b2fb3", "#2f9e44", "#1a73d9", "#f1d9a0"];
 
-// Shown once per parent, the first time all five Self Journey assessments are done.
+// Shown once per parent, the first time both Self Journey assessments are done.
 export function JourneyCelebration({ open, onClose, onPdf, downloading }) {
   useEffect(() => {
     if (!open) return undefined;
@@ -21,7 +21,7 @@ export function JourneyCelebration({ open, onClose, onPdf, downloading }) {
       onClose={onClose}
       testid="journey-celebration"
       title="You did this for your child"
-      desc="All five assessments are complete. Taking the time to understand yourself, your co-parenting, and your child's needs is a real gift to them."
+      desc="Both assessments are complete. Taking the time to understand yourself and your co-parenting is a real gift to your child."
     >
       <div className="text-center -mt-1 mb-5">
         <span className="inline-flex w-16 h-16 rounded-full bg-purple-50 text-[#6b2fb3] items-center justify-center text-3xl">

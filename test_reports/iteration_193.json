@@ -1,0 +1,51 @@
+{
+  "summary": "Tested the 4-page Self Journey, removal of the Medical/Educational/Mental Health pages from it, the new /safety-first check-in, amendment reminders and backend regression. Most checks were on a 390px phone, plus a desktop check of /safety-first. Backend: 30 of 30 pytest pass (amendment reminders iter193 plus the 4 regression files). The cron POST /api/cron/self-assessment-reminders returns 401 with a bad token and 200 with the real one; the background run logged amendment reminders stats={'due':0,...} with no errors. Frontend: every feature in the request works. Problems found: old 'five' wording in the dashboard Self Journey ring and its celebration, and a 🔊 emoji on the Listen button on /safety-first.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AssessProgressRing (dashboard Self Journey sub-view)", "issue": "When 2 of 2 are done, the ring reads '2 of 2 assessments done' and then 'All five done. Wonderful work for your child.' The 'five' is out of date.", "selector": "[data-testid='door-self-progress-next']", "priority": "MEDIUM"},
+      {"component": "portal/selfJourney/JourneyCelebration.jsx", "issue": "The celebration popup on the dashboard Self Journey still says 'All five assessments are complete ... and your child's needs'. Child needs are no longer part of the Self Journey (the ring counts 2). The code comment also says 'all five'.", "selector": "JourneyCelebration desc", "priority": "MEDIUM"},
+      {"component": "SafetyFirstCheckin intro > AbuseReportingNote > ListenButton", "issue": "The shared ListenButton shows a 🔊 emoji (pages/selfJourneyGuide/ListenButton.jsx line 100), which breaks the 'no emoji icons' rule for /safety-first. Swap it for the lucide Volume2 icon, or pass a prop that turns off the emoji on this page.", "selector": "[data-testid='sfc-abuse-note'] button", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/safety-first questions", "issues": ["The Yes/No/Unsure buttons use min-h-9 (36px), below the 44px touch-target size at 390px.", "On desktop the sticky header stretches the full width (back link at the far left, Quick Exit at the far right) while the content is max-w-xl in the centre. It works, but looks unbalanced."]},
+      {"screen": "Assessment results share panel", "issue_note": "copy", "issues": ["The text says 'You can send these results to SACOparentsAlign', but with ALIGN.endpoint null the button saves a file. Consider 'save these results to upload on SACOparentsAlign'."]}
+    ]
+  },
+  "passed_checks": [
+    "/self-journey hub: exactly 4 cards, no medical/educational/psychological cards, 'The whole journey takes about 39 minutes.', progress '0 of 4 pages', no overflow at 390px",
+    "Migration from old ids: [self-assessment, medical, educational, psychological] -> 25%, 1 of 4, about 29 min left; [medical, educational] -> 0%; all 4 current ids -> 100% plus 'You finished all 4 pages'",
+    "Page content: 'Caring for yourself' + 988; 'Protecting your child'; 'How children may react' + 'Health and school across two homes'; '36 private questions, about 10 minutes'",
+    "Videos: ipv-assessment-intro.mp4 on Safety First and comm-style-reflection.mp4 on Co-Parenting. Self Assessment and Parallel Parenting show sjr-step-image. Assessment button links and 'Page X of 4' are correct.",
+    "sjr-next/sjr-prev walk through the pages in order; on Co-Parenting the next button reads 'My next steps' and goes to /self-journey/complete, which has the biff/report/help/court links",
+    "All 6 old links (/self-journey/* and /assessment/* for medical, educational, psychological) redirect to /self-journey with the URL replaced",
+    "Self Assessment has 10 questions; with the stress answers given, 'Managing stress' appears under 'Areas to work on' and mentions 988. Parallel Parenting: 9 questions, about 9 min. Co-Parenting: 9 questions, about 10 min. Finishing each one marks its page done (sjr-card-done).",
+    "Share panel: 'Save my results for SACOparentsAlign' downloads assessment-results.json and sends 0 POST requests",
+    "pd-assessments shows exactly 4 items on the dashboard (parent1) and on the '/' landing page",
+    "Court page (/dashboard?open=court) still lists court-menu-medical/educational/psychological, and each opens ChildNeedsView (door-view-child-needs)",
+    "Dashboard Self Journey sub-view: the ring shows 2/2; JourneyFlow steps = self, safety, coparenting, parallelBuilder, foundation (no childNeeds)",
+    "/safety-first: all listed test ids are present. sfc-back goes to /self-journey/safety-first. Quick Exit is red, the header is sticky and Quick Exit leaves the page. Help bar uses tel:911, tel:18007997233, sms:88788, tel:988, /help.",
+    "Section 1: 28 questions; 'Section 1 of 2' and the answered counter work. sfc-missing appears when questions are skipped. The high-concern overlay opens once per question.",
+    "Section 2: 8 questions. Scoring: level 4 'Cooperative Co-Parenting Communication' and level 1 'No Direct Communication Recommended' as expected. sfc-start-over resets to the intro. All result ids are present. The Safety First page is marked done on /self-journey. No overflow at 390px or 1920px."
+  ],
+  "test_report_links": ["/app/backend/tests/test_amendment_reminders_iter193.py", "/app/backend/tests/test_journey_summary.py", "/app/backend/tests/test_iter112_journey_cert_and_med_preventive.py", "/app/backend/tests/test_signing_amendments_iter186.py", "/app/backend/tests/test_change_handout_iter192.py", "/app/test_reports/pytest/pytest_iter193.xml"],
+  "action_items": [
+    "AssessProgressRing.jsx line 67: change 'All five done' to wording that fits 2 assessments (e.g. 'Both done. Wonderful work for your child.')",
+    "portal/selfJourney/JourneyCelebration.jsx: update the 'All five assessments are complete ... your child's needs' text to match the 2-assessment Self Journey",
+    "Remove the 🔊 emoji from ListenButton on /safety-first (use a lucide icon)",
+    "Optional: raise the Safety First Yes/No button height to 44px or more on phone; reword the share panel to say 'save' instead of 'send' while ALIGN.endpoint is null"
+  ],
+  "critical_code_review_comments": [
+    "frontend/src/pages/SelfJourney.jsx is 929 lines (over 700). Consider moving STEPS data and the hub/step/complete views into separate modules.",
+    "amendment_reminders.py: claims each reminder atomically with amend_reminded != num and skips cases on safety Hold. Looks good. The Hold check only looks at the first parent's readiness, which is fine if hold is case-wide.",
+    "HighConcernOverlay 'Change my answer' (onClose) only closes the overlay and keeps the 'Yes' answer. Consider clearing the answer on close."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "95%"},
+  "test_credentials": "parent1@test.com / TestPass123! (from /app/memory/test_credentials.md). The login page needs login-show-email-toggle clicked before the email/password fields appear.",
+  "seed_data_creation": "None. The iter193 pytest uses made-up case SA-AGR-TEST01 with parent3/parent4.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Everything in this request was verified. The logged-out modal uses legal-ack-checkbox and legal-ack-continue-button (localStorage sac_legal_ack_v1). The dashboard 'Self Journey' door now goes to /self-journey. To reach the in-dashboard self view (ring, JourneyFlow), open /dashboard?open=foundation and click foundation-back. Assessment answers auto-advance after a click."
+}
