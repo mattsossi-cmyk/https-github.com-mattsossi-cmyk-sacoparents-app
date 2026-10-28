@@ -819,3 +819,95 @@ def signing_events(before: Dict[str, Any], after: Dict[str, Any], action: str) -
     if amendment_sections(after) and not amendment_sections(before):
         return [("both", AMEND_READY)]
     return []
+
+
+# ---------------------------------------------------------------- What changed since a parent last signed
+
+NOT_IN_SIGNED = "(not in the version you signed)"
+REMOVED = "(removed)"
+OPEN_TITLE = "Topics still being worked out"
+
+
+def approval_snapshot(state: Dict[str, Any], action: Optional[str]) -> Optional[Dict[str, Any]]:
+    """What this parent is signing right now (taken before the action), to compare with the next version they sign."""
+    if action == "sign":
+        return {"kind": "agreement", "version": state["version"], "lines": draft_lines(state)}
+    if action == "sign_amendment":
+        return {"kind": "amendment", "number": len(state.get("amendments") or []) + 1, "version": state["version"],
+                "lines": amendment_lines(state)}
+    return None
+
+
+def _entries(lines: List[List[str]]) -> Dict[Tuple[str, str, str], Tuple[str, str, str]]:
+    """(topic, sub, key) -> (topic, label, text) in page order; bullet clauses are keyed by their wording."""
+    out: Dict[Tuple[str, str, str], Tuple[str, str, str]] = {}
+    sec, sub = "", ""
+    for kind, label, text in lines:
+        if kind == "section":
+            sec, sub = label, ""
+        elif kind == "sub":
+            sub = label
+        elif kind == "note":
+            out[(OPEN_TITLE, "", "note")] = (OPEN_TITLE, "Count", text)
+        else:
+            shown = f"{sub}: {label}" if sub and label else label
+            out[(sec, sub, label or text)] = (sec, shown, text)
+    return out
+
+
+def diff_lines(old: List[List[str]], new: List[List[str]]) -> List[Dict[str, Any]]:
+    """Topic by topic: each clause that was added, removed or reworded, with its old and new wording."""
+    a, b = _entries(old), _entries(new)
+    rows: List[Tuple[str, Dict[str, str]]] = []
+    for k, (sec, label, text) in b.items():
+        if k not in a:
+            rows.append((sec, {"label": label or text, "before": NOT_IN_SIGNED, "after": text if label else "Included"}))
+        elif a[k][2] != text:
+            rows.append((sec, {"label": label, "before": a[k][2], "after": text}))
+    for k, (sec, label, text) in a.items():
+        if k not in b:
+            rows.append((sec, {"label": label or text, "before": text if label else "Included", "after": REMOVED}))
+    out: List[Dict[str, Any]] = []
+    for sec, item in rows:
+        group = next((g for g in out if g["section"] == sec), None)
+        if not group:
+            group = {"section": sec, "items": []}
+            out.append(group)
+        group["items"].append(item)
+    return out
+
+
+def change_note(approved: Optional[Dict[str, Any]], state: Dict[str, Any], signing: Dict[str, Any],
+                role: str) -> Optional[Dict[str, Any]]:
+    """For a parent asked to sign again: what changed since the version they last signed. Never says who changed it."""
+    kind = signing.get("kind")
+    if not approved or not kind or (signing.get("signatures") or {}).get(role) or approved.get("kind") != kind:
+        return None
+    if kind == "amendment" and approved.get("number") != signing.get("number"):
+        return None
+    now = draft_lines(state) if kind == "agreement" else amendment_lines(state)
+    return {"version": approved["version"], "sections": diff_lines(approved["lines"], now)}
+
+
+# ---------------------------------------------------------------- Mediator handout
+
+def handout_topics(state: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Topics marked "needs a mediator", each with the questions still to decide. Never anyone's answers."""
+    st = section_statuses(state)
+    out: List[Dict[str, Any]] = []
+    for sec in _sections(state):
+        if st.get(sec["id"]) != "mediator":
+            continue
+        qs: List[str] = []
+        sub = None
+        for d in sec["items"]:
+            if "sub" in d:
+                sub = d["sub"]
+                continue
+            it = state["items"].get(d["id"])
+            if it and status_of(it) in ("agreed", "out"):
+                continue
+            q = label_of(state, d) if d.get("label") else f"Whether to include: \u201c{d.get('text', '')}\u201d"
+            qs.append(f"{sub}: {q}" if sub else q)
+        out.append({"title": sec["title"], "questions": qs})
+    return out

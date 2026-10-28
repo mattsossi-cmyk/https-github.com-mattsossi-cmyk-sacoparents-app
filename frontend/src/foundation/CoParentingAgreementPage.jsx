@@ -122,6 +122,8 @@ export default function CoParentingAgreementPage({ readiness, onWithdrawn }) {
       }
     });
     doc.addEventListener('agreement:final-pdf', () => downloadFinal());
+    doc.addEventListener('agreement:mediator-pdf', () =>
+      downloadFile('/coparenting-agreement/mediator-handout.pdf', 'topics-for-our-mediator.pdf').catch((e) => setError(e.message)));
     unfitRef.current();
     unfitRef.current = fitFrame(frameRef.current);
     try {

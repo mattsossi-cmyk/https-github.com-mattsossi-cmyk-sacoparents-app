@@ -175,6 +175,35 @@ def _clauses(lines: List[List[str]]) -> List[Any]:
     return out
 
 
+def _note_lines(n: int = 3) -> Table:
+    t = Table([[""]] * n, colWidths=[7.3 * inch], rowHeights=[18] * n)
+    t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.HexColor("#94a3b8"))]))
+    return t
+
+
+def mediator_handout_pdf(state: Dict[str, Any], find_url: str) -> bytes:
+    """One page to take to a mediator: the set-aside topics and their open questions. No parent's answers or names."""
+    o = state.get("original")
+    ref = f"signed agreement version ID {o['versionId']}" if o else f"draft version {state['version']}"
+    story: List[Any] = [
+        _p("Topics for our mediator", "title"),
+        _p(f"SA CoParents Co-Parenting Agreement \u2022 {ref} \u2022 Printed {datetime.now().strftime('%B %d, %Y').replace(' 0', ' ')}", "meta"),
+        _p("Both parents set these topics aside to work out with a mediator. This page lists the questions still to decide. "
+           "It does not include either parent's answers or Foundation Statement.", "note"),
+    ]
+    for i, t in enumerate(logic.handout_topics(state), 1):
+        block = [_p(f"{i}. {t['title']}", "h2")] + [_p("\u2022 " + q, "body") for q in t["questions"]]
+        story.append(KeepTogether(block + [_p("Notes", "label"), _note_lines()]))
+    story += [
+        _p("Find a mediator", "h2"),
+        _p(f"Find a Professional: {find_url}", "body"),
+        _p("Support", "h2"),
+        _p("In an emergency, call 911. National Domestic Violence Hotline: 1-800-799-7233 (or text START to 88788). "
+           "988 Suicide & Crisis Lifeline: call or text 988.", "body"),
+    ]
+    return _build(story, "Topics for our mediator")
+
+
 def _history(state: Dict[str, Any]) -> List[Any]:
     rows = [["Date", "What was signed", "Version ID", "Still being worked out"]]
     for e in logic.history(state):

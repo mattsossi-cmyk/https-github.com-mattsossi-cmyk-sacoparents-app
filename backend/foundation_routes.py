@@ -26,6 +26,7 @@ All routes live under /api. Privacy rules enforced here:
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Dict, Optional
@@ -107,6 +108,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             "openTopics": logic.open_topics(state),
             "signing": signing,
             "history": logic.history(state),
+            "changes": logic.change_note((doc.get("approved") or {}).get(parent.role), state, signing, parent.role),
             "versionHash": signing.get("hash") or state.get("finalHash") or "",
         }
 
@@ -225,12 +227,18 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
                 state = logic.apply_action(doc["state"], parent.role, payload)
             except logic.AgreementError as e:
                 raise HTTPException(400, str(e))
+            sets: Dict[str, Any] = {"state": state, "rev": doc["rev"] + 1, "updated_at": _now()}
+            approved = dict(doc.get("approved") or {})
+            snap = logic.approval_snapshot(logic.normalized(doc["state"]), payload.get("action"))
+            if snap:
+                approved[parent.role] = snap
+                sets["approved"] = approved
             res = await db.coparenting_agreements.update_one(
                 {"family_id": parent.family_id, "rev": doc["rev"]},
-                {"$set": {"state": state, "rev": doc["rev"] + 1, "updated_at": _now()}},
+                {"$set": sets},
             )
             if res.matched_count == 1:
-                new_doc = {"rev": doc["rev"] + 1, "state": state}
+                new_doc = {"rev": doc["rev"] + 1, "state": state, "approved": approved}
                 action, v = payload.get("action"), state["version"]
                 events = logic.signing_events(logic.normalized(doc["state"]), state, action)
                 if events:
@@ -273,6 +281,18 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
         return Response(foundation_pdf.agreement_pdf(state), media_type="application/pdf", headers={
             "Content-Disposition": f'attachment; filename="co-parenting-agreement-{last}.pdf"',
             "Cache-Control": "no-store"})
+
+    @router.get("/coparenting-agreement/mediator-handout.pdf")
+    async def mediator_handout(parent: Parent = Depends(current_parent)):
+        if gate:
+            await gate(parent, "use")  # no new PDFs during a hold
+        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
+        state = logic.normalized(doc["state"]) if doc else None
+        if not state or not logic.handout_topics(state):
+            raise HTTPException(409, "No topics are marked \u201cneeds a mediator\u201d right now.")
+        find_url = os.environ["PUBLIC_APP_URL"].rstrip("/") + "/professionals"
+        return Response(foundation_pdf.mediator_handout_pdf(state, find_url), media_type="application/pdf", headers={
+            "Content-Disposition": 'attachment; filename="topics-for-our-mediator.pdf"', "Cache-Control": "no-store"})
 
     @router.get("/foundation-statement/pdf")
     async def statement_pdf(parent: Parent = Depends(current_parent)):
