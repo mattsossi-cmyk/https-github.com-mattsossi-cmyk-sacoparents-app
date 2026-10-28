@@ -1,0 +1,43 @@
+{
+  "summary": "Tested the Foundation Statement and Co-Parenting Agreement package from end to end. Backend: 20 of 20 new pytest tests pass, plus 19 of 19 unit tests in test_agreement_logic. The tests cover: readiness ready/hold/not_set_up; GET/PUT statement (unknown fields dropped, signed flag); share-preview; share returns 400 when unsigned and 403 with the neutral message on hold; creating the agreement and notifying the co-parent; notifications read; privacy (mother never sees the father's private fields through statement, share-preview, agreement or my-information); cannot accept your own proposal; sign blocked until every item is agreed or left out; both signatures make it in_effect; delete returns 409 once signed; start_change makes version 2; delete before the first signed version removes the draft and shares and notifies; preview-submit (unavailable for parent3/4 with 403 on POST; parent2 configured:false with POST 503); unauthenticated requests get 401. Frontend (390px and 1920px): father sees the father statement only; iframe autosave shows Saved and the value is still there after reload (server, not localStorage); signing in the iframe works; share dialog shows count and privacy text; confirming opens the agreement iframe. Mother sees the mother statement with empty fields, the bell badge, the 'Casey shared proposals...' notification, a click through to /coparenting-agreement, and the badge cleared. Start screen data-state=ready with 4 checklist items; the create button stays disabled until the statement is signed, then creates the agreement and opens the frame directly. In the agreement iframe, use-option and accept persist on the server. Hold screen for parent2 has the professional, hotline and 911 links and no create button; the statement page shows statement-share-hold; the preview box lists only proposals and Send is disabled. Self Journey links (sj-foundation-links on the self door view, sjr-foundation-banner on /self-journey) work. Download my information includes the new section. No horizontal overflow at 390px; Quick Exit and back buttons are present. Found and fixed one bug: the agreement iframe's demo 'View as Mother / View as Father' switch was visible in the real app.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/coparenting-agreement/actions (use_option)", "issue": "When parent A picks parent B's answer, B's own accept is reset to false, so B has to accept their own original answer again. This is the user-supplied agreement_logic behaviour; check that it is intended."},
+      {"endpoint": "DELETE /api/coparenting-agreement", "issue": "There is no gate, so a parent on hold can still delete a draft. This is probably fine because stopping sharing should always be allowed; noting it only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "coparenting-agreement.html toolbar", "issue": "FIXED by testing agent. The CSS rule '.demo-switch {display:inline-flex}' overrode the [hidden] attribute, so 'View as Mother / View as Father' showed in the real (non-demo) app. A mother could switch to 'Viewing as Casey (Father)' and see father-perspective buttons. The server correctly rejected those actions ('There's nothing from the other parent to accept here.'), but the screen was misleading. Fix: added '.demo-switch[hidden]{display:none}'.", "selector": "#demoSwitch", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Notifications discoverability", "issue": "With NEW_HOME_ON=true, the main /dashboard home ('Pick your path') has no NotificationBell. The bell appears only inside a door view (door-view-self header), /foundation-statement and /coparenting-agreement. A mother who lands on the dashboard after the father shares sees no unread indicator.", "affected_selectors": ["[data-testid=notifications-bell]"]},
+      {"flow": "Share while co-parent not ready (waiting)", "issue": "FoundationStatementPage shows the share button whenever the statement is signed and the parent is not on hold. If the co-parent isn't ready, the parent only sees the 409 NOT_READY message after confirming in the dialog; the share card has no waiting state.", "affected_selectors": ["[data-testid=statement-share-btn]", "[data-testid=statement-share-error]"]}
+    ],
+    "design_issues": [
+      {"screen": "/foundation-statement mobile", "issues": ["The iframe's sticky toolbar (title + Reset + Print + note) takes about 160px of the 80vh iframe at 390px and covers form content while scrolling. Consider a compact toolbar in embed mode."]},
+      {"screen": "Self door view", "issues": ["The JourneyShell 'self' door view (with sj-foundation-links) is only reachable through ?open=... deep links, because the Self Journey card on the home navigates to /self-journey. /self-journey itself has the sjr-foundation-banner, so the links are still reachable."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_foundation_agreement_iter182.py", "/app/test_reports/pytest/pytest_iter182.xml", "/app/backend/test_agreement_logic.py"],
+  "action_items": [
+    "Keep (or review) the testing agent's CSS fix in public/foundation/coparenting-agreement.html: .demo-switch[hidden]{display:none}",
+    "Add NotificationBell (or an unread indicator) to the NEW_HOME dashboard home so co-parents see 'shared proposals' notifications",
+    "Optional: show a 'waiting for your co-parent' state on the statement share card (use readiness) instead of letting the share fail with 409",
+    "Optional: confirm with the user whether use_option should keep the chosen parent's accept as true"
+  ],
+  "critical_code_review_comments": [
+    "foundation_hookup.readiness returns {state:'hold'} only, with no other fields; verified. Gate messages are neutral and identical for both parents.",
+    "JourneyShell.jsx is 1515 lines; it should be split (over the 700-line guideline).",
+    "SelfJourneyFinish overlay (sj-finish-overlay) was NOT exercised in the UI because the test parents have already celebrated. Code path checked: it shows after JourneyCelebration closes.",
+    "The father's own download includes his private statement text (expected: own data only). The mother's /api/my-information/foundation has none of the father's private data (verified)."
+  ],
+  "updated_files": ["/app/frontend/public/foundation/coparenting-agreement.html", "/app/backend/tests/test_foundation_agreement_iter182.py"],
+  "success_rate": {"backend": "100% (20/20 pytest + 19/19 unit)", "frontend": "~92% (demo switch bug fixed; bell missing on main dashboard)"},
+  "seed_data_creation": "Ran seed_agreement_pair.py before and after testing; the pair is left clean (0 shares, 0 agreements). parent2's statement was reset to empty. Side effect: the first-login path picker was answered 'Self Journey' for parent3 and parent4 so the dashboard could be reached.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run 'cd /app/backend && python -m pytest tests/test_foundation_agreement_iter182.py -v'; it reseeds the pair itself. Login UI: click login-show-email-toggle first. parent3/parent4 may see the path-picker modal: click [data-testid=path-picker-choice-self_journey] with force. To reach the self door view: /dashboard?open=child-needs, then click [data-testid=cn-back]. The agreement iframe uses data-action buttons (accept, use-option with data-role, edit, leave-out, keep, note, sign).",
+  "test_credentials": "parent1-4@test.com / TestPass123! (from /app/memory/test_credentials.md and the review request)"
+}

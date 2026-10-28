@@ -11,7 +11,7 @@ const H2 = "font-serif text-2xl sm:text-3xl text-[#1A1330] mb-3";
 export function PrivacyNoticeContent() {
   return (
     <div data-testid="privacy-notice-content" className="space-y-10">
-      <p data-testid="privacy-notice-updated" className="text-sm text-[#4B4567]">Last updated: October 27, 2026</p>
+      <p data-testid="privacy-notice-updated" className="text-sm text-[#4B4567]">Last updated: October 28, 2026</p>
       <section id="promise" data-testid="privacy-notice-promise" className="scroll-mt-6">
         <h2 className={H2}>1. Our promise</h2>
         <p>
@@ -81,17 +81,22 @@ export function PrivacyNoticeContent() {
         <p id="foundation-statement-agreement" data-testid="privacy-notice-foundation-agreement" className="scroll-mt-6">
           <strong>Your Mother&apos;s or Father&apos;s Foundation Statement and the Co-Parenting Agreement.</strong> Your statement saves to your
           account as you type. Only you can see it: your co-parent never can. After you sign it, you can choose to share only your proposals for
-          both homes to start a draft Co-Parenting Agreement: your children&apos;s initials and ages, your commitments about communication and
+          both homes to start or add to a draft Co-Parenting Agreement: your children&apos;s initials and ages, your proposals for the parenting
+          schedule, holidays, major decisions, other child costs and moving, your commitments about communication and
           exchanges, school and counselor positions and the outside support guidelines, the activities covenant, cost split and activity limit,
           each child&apos;s 1-year goal, the bullying response steps (not what happened), event attendance, phone, screen and social media rules
           including each child&apos;s devices, and how to handle disagreements and the review period. The name you typed at the top of your
           statement is shown on the agreement. Your purpose and vision, priorities, each child&apos;s needs and current standing, ratings,
-          observations, bullying concerns and your support plan stay private. Both parents can see the agreement and work through it item by
-          item; each change records which parent made it and when, and your co-parent gets an update inside the app (never an email) when you
-          share, change or sign. It takes effect only when you both sign the same version; later changes need a new version you both sign, and
-          earlier versions are kept. Before the first version is signed, either parent can stop sharing, which deletes the draft and both
-          parents&apos; shared proposals. The agreement opens only when both parents have finished the safety check and the Self Journey, and it
-          pauses for both parents if the safety screening shows a concern, with the same screen for both that never says who or why.
+          observations, bullying concerns and your support plan stay private. You can also choose to send those same proposals (never the
+          private parts) to SA CoParents Align with your own Align invitation code. Both parents can see the agreement, comment on any section
+          and work through it item by item; each change records which parent made it and when, makes a new numbered version, and your
+          co-parent gets an update inside the app (never an email). It is approved only when you both approve the same version: each approval
+          keeps your typed name, the version number, a SHA-256 fingerprint of that version&apos;s text and the time. Then it is locked and a
+          final PDF can be downloaded; later changes need a new version you both approve, and earlier versions are kept. Before any version is
+          approved by both of you, either parent can stop sharing, which deletes the draft and both parents&apos; shared proposals. The agreement
+          opens only when both parents have finished the safety check and the Self Journey. If the safety check shows a concern, the
+          agreement is held for the self-guided path with the same screen for both parents that never says who or why; the hold is saved for
+          the case without saying which parent, and only an SA CoParents admin can clear it, which is logged.
           &ldquo;Download my information&rdquo; includes your statement and the agreement. Deleting your account deletes your statement and your
           shared proposals; the agreement stays for your co-parent.
         </p>

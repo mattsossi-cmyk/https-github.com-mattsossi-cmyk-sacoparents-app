@@ -6,6 +6,7 @@ import JourneyFlow from "./JourneyFlow";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { PathPicker } from "../components/journeyPath/PathPicker";
+import { NotificationBell } from "../components/notifications/NotificationBell";
 import { NEW_HOME_ON } from "../lib/previewGate";
 
 import {
@@ -1611,6 +1612,7 @@ export default function SacoparentsPortal() {
                 <i className="fa-solid fa-arrow-left"></i> Journey
               </button>
             )}
+            <NotificationBell />
             <button
               onClick={handlePrint}
               data-testid="export-pdf-btn"

@@ -228,6 +228,20 @@
     .wet-label { font-size: 9pt; font-weight: 700; color: var(--navy); text-transform: uppercase; }
     .screen-note { font-size: 13px; color: var(--muted); font-style: italic; }
 
+    /* ---------- In the app: one section at a time ---------- */
+    .step-nav { display: none; }
+    body.stepper .step-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .step-progress { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--navy); text-align: center; }
+    .step-bar { display: block; width: 100%; max-width: 220px; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .step-bar span { display: block; height: 100%; background: var(--gold); transition: width 0.3s ease; }
+    .btn-step { min-height: 44px; min-width: 92px; background: #fff; color: var(--navy); border-color: var(--border); }
+    .btn-step:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-step:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-step-next { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn-step-next:hover:not(:disabled) { background: var(--blue); }
+    .step-end { min-width: 92px; font-size: 12px; color: var(--muted); text-align: right; }
+    @media screen { body.stepper section.sheet:not(.is-current) { display: none; } }
+
     /* ---------- Phones ---------- */
     @media screen and (max-width: 680px) {
       .doc { padding: 12px 8px 0; gap: 16px; }
@@ -251,6 +265,7 @@
         margin-bottom: 4px;
       }
       .sheet-foot { flex-direction: column; }
+      body.embedded .toolbar { position: static; }
     }
 
     /* ---------- Print: US Letter ---------- */
@@ -687,6 +702,66 @@
         </div>
       </section>
 
+      <!-- ================= PROPOSALS FOR THE AGREEMENT ================= -->
+      <section class="sheet" data-sub="Schedule, Holidays, Decisions, Costs &amp; Moving">
+        <div class="sheet-body">
+          <h2 class="section-title">Parenting Schedule</h2>
+          <p class="section-subtitle">Your proposal for where the children are on school days, weekends and exchange days</p>
+
+          <div class="about-note">
+            These are your proposals for both homes. If you choose to start a Co-Parenting Agreement, they're compared with your co-parent's answers: matching answers are agreed straight away, and different ones are shown side by side to talk through.
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="sched_regular">Regular schedule you propose</label>
+              <textarea id="sched_regular" name="sched_regular" rows="2" placeholder="e.g. Alternate weekends, Friday after school to Monday drop-off; dinner every Wednesday"></textarea>
+            </div>
+            <div class="field">
+              <label for="sched_exchanges">Where and when exchanges happen</label>
+              <input type="text" id="sched_exchanges" name="sched_exchanges" placeholder="e.g. At school; otherwise the library parking lot at 5 PM">
+            </div>
+          </div>
+
+          <h2 class="section-title">Holidays &amp; Special Days</h2>
+          <div class="card">
+            <div class="field">
+              <label for="holidays_plan">How you propose to share holidays, birthdays and school breaks</label>
+              <textarea id="holidays_plan" name="holidays_plan" rows="2" placeholder="e.g. Alternate Thanksgiving each year; split winter break in half; each parent has the children on their own birthday"></textarea>
+            </div>
+          </div>
+
+          <h2 class="section-title">Major Decisions</h2>
+          <div class="card">
+            <div class="field">
+              <label for="decision_making">How you propose to make major decisions together (school, health, religion, activities)</label>
+              <textarea id="decision_making" name="decision_making" rows="2" placeholder="e.g. We decide big things together, in writing in the app; day-to-day choices stay with the parent who has the children"></textarea>
+            </div>
+          </div>
+
+          <h2 class="section-title">Other Child Costs</h2>
+          <div class="card">
+            <div class="field">
+              <label for="expenses_plan">How you propose to share other costs (medical, school, childcare)</label>
+              <textarea id="expenses_plan" name="expenses_plan" rows="2" placeholder="e.g. Uncovered medical and dental costs split 50/50; receipts shared in the app within 30 days"></textarea>
+            </div>
+          </div>
+
+          <h2 class="section-title">If a Parent Wants to Move</h2>
+          <div class="card">
+            <label class="field-label" for="relocation_notice_days">Written notice before either parent moves</label>
+            <div class="inline-row">
+              <input type="number" id="relocation_notice_days" name="relocation_notice_days" min="1" max="365" inputmode="numeric" placeholder="60">
+              <span>days</span>
+            </div>
+            <div class="field">
+              <label for="relocation_plan">What you propose if a move would change the schedule or school</label>
+              <textarea id="relocation_plan" name="relocation_plan" rows="2" placeholder="e.g. We meet with a mediator before any move that changes the school or the schedule"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= SECTION 9 ================= -->
       <section class="sheet" data-sub="Handling Disagreements &amp; Final Affirmation">
         <div class="sheet-body">
@@ -1076,6 +1151,44 @@
         notifyChange();
       }
 
+      /* ---------- In the app: one section at a time ---------- */
+      let step = 0;
+      function sheetsList() { return document.querySelectorAll('section.sheet'); }
+      function showStep(n, scroll) {
+        const sheets = sheetsList();
+        step = Math.max(0, Math.min(sheets.length - 1, n));
+        sheets.forEach(function (sec, idx) { sec.classList.toggle('is-current', idx === step); });
+        syncTextareas();
+        if (scroll) {
+          window.scrollTo(0, 0);
+          if (window.frameElement) window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          const h = sheets[step].querySelector('h2.section-title');
+          if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+        }
+        document.dispatchEvent(new CustomEvent('foundation:step', { detail: { step: step, total: sheets.length } }));
+      }
+      function buildStepper() {
+        const sheets = sheetsList();
+        const total = sheets.length;
+        sheets.forEach(function (sec, idx) {
+          const nav = document.createElement('div');
+          nav.className = 'step-nav no-print';
+          nav.innerHTML =
+            '<button type="button" class="btn btn-step" data-step="-1"' + (idx === 0 ? ' disabled' : '') + '>Back</button>' +
+            '<div class="step-progress"><span>Section ' + (idx + 1) + ' of ' + total + '</span>' +
+            '<span class="step-bar" aria-hidden="true"><span style="width:' + Math.round((idx + 1) / total * 100) + '%"></span></span></div>' +
+            (idx === total - 1 ? '<span class="step-end">Last section</span>'
+                               : '<button type="button" class="btn btn-step btn-step-next" data-step="1">Next</button>');
+          sec.querySelector('.sheet-body').appendChild(nav);
+        });
+        document.body.classList.add('stepper');
+        form.addEventListener('click', function (e) {
+          const b = e.target.closest('[data-step]');
+          if (b && !b.disabled) showStep(step + Number(b.dataset.step), true);
+        });
+        showStep(0, false);
+      }
+
       /* ---------- Start ---------- */
       buildHeadersAndFooters();
       buildChildren();
@@ -1120,12 +1233,16 @@
 
       if (EMBEDDED) {
         document.getElementById('saveBtn').hidden = true;
+        document.body.classList.add('embedded');
         document.querySelector('.toolbar-note').textContent = 'Your answers save to your account as you type. Only you can see this statement.';
+        buildStepper();
       }
       loadDraft();
       refreshAll();
 
-      window.FoundationStatement = { role: 'mother', getData: getData, setData: setData, clear: clear };
+      window.FoundationStatement = { role: 'mother', getData: getData, setData: setData, clear: clear,
+        goTo: function (n) { showStep(n, true); }, lastSection: function () { return sheetsList().length - 1; },
+        print: function () { syncTextareas(); window.print(); } };
     })();
   </script>
 </body>

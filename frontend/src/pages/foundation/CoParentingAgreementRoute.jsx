@@ -39,7 +39,7 @@ export default function CoParentingAgreementRoute() {
   else if (!readiness) body = <p className="text-[#6E6787]" data-testid="agreement-route-loading">Loading…</p>;
   else if (readiness.state === "hold") body = <AgreementHold />;
   else if (readiness.state === "not_set_up") body = <NotSetUp />;
-  else if (readiness.hasAgreement) body = <CoParentingAgreementPage />;
+  else if (readiness.hasAgreement) body = <CoParentingAgreementPage readiness={readiness} onWithdrawn={reload} />;
   else body = <AgreementStart readiness={readiness} onCreate={create} busy={busy} error={createError} />;
   return <FoundationPageShell testid="agreement-route">{body}</FoundationPageShell>;
 }

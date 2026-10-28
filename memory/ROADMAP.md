@@ -12,7 +12,15 @@
 - 2026-10-27 Foundation own-card / finish / blank Mom-Dad PDFs: PREVIEW ONLY. Do not deploy until the user says so.
 
 
+## P0 (2026-10-28, preview only)
+- Preview submission test: save PREVIEW_ENDPOINT, MOTHER_TOKEN, FATHER_TOKEN and the replacement INTEGRATION_SHARED_SECRET via
+  the secure card, then run `cd /app/backend && python scripts/preview_submit_test.py` and report the statuses.
+- User to review the Father's (then Mother's) statement and the Co-Parenting Agreement on a phone.
+- Old PRD step "Mother's matching statement" is covered by the package's mother HTML (same template).
+
 ## P1
+- Agreement AI wording helper (requested earlier; needs integration_expert first). Agreement US Letter print exists in the HTML.
+- Optional: one-off sample agreement to review (coparenting-agreement.html?demo=1 is the package's demo).
 - Private family files were deleted at the user's request (2026-10-26). Never store real family names in repo files or memory notes. Script for any future merge: scripts/build_foundation_merge_custom.py IN.docx OUT child label parent (put private outputs only in gitignored frontend/public/tmp-share/<token>/).
 - Pending: test helpers (court-help-*, pp-help-*), build filled-in sample Commitment Agreement (sections 15-21 + section 4 + Reconciled Summary from merged sample), then publish.
 - Helpers beside each Court-Ordered 'Areas of Difference' row and each Parallel Parenting builder step (user approved; not built yet).

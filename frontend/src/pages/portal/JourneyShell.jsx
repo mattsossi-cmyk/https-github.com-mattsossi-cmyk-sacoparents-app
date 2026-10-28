@@ -24,7 +24,6 @@ import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessPr
 import { JourneyCelebration } from "./selfJourney/JourneyCelebration";
 import SelfJourneyFinish from "../../foundation/SelfJourneyFinish";
 import { FoundationLinks } from "../../foundation/FoundationLinks";
-import { NotificationBell } from "../../components/notifications/NotificationBell";
 import { useJourneySummary } from "./selfJourney/useJourneySummary";
 import { useCoparentingDone } from "./selfJourney/useCoparentingDone";
 import { useChildNeeds } from "./childNeeds/useChildNeeds";
@@ -1017,7 +1016,6 @@ export function JourneyShell({
             Back
           </button>
           <div className="flex items-center gap-2">
-            <NotificationBell />
             <button
               type="button"
               data-testid="door-switch"
@@ -1119,8 +1117,7 @@ export function JourneyShell({
   if (view === "door") {
     return (
       <div data-testid="journey-shell" className="space-y-4">
-        <div className="flex justify-end items-center gap-2">
-          <NotificationBell />
+        <div className="flex justify-end">
           <button
             type="button"
             data-testid="journey-quick-exit"

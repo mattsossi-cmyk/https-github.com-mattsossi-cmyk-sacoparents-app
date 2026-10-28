@@ -111,6 +111,7 @@ from foundation_routes import create_foundation_router, ensure_indexes as ensure
 from foundation_hookup import foundation_user, make_gate, make_notifier, router as agreement_readiness_router, to_parent  # noqa: E402
 from notifications import ensure_indexes as ensure_notification_indexes, router as notifications_router  # noqa: E402
 from preview_submit_routes import router as preview_submit_router  # noqa: E402
+from statement_align_routes import router as statement_align_router  # noqa: E402
 from align_live_check import router as align_live_check_router  # noqa: E402
 from account_export import router as account_export_router  # noqa: E402
 from self_journey_routes import router as self_journey_router  # noqa: E402
@@ -296,6 +297,7 @@ api_router.include_router(foundation_card_router)
 api_router.include_router(agreement_readiness_router)
 api_router.include_router(notifications_router)
 api_router.include_router(preview_submit_router)
+api_router.include_router(statement_align_router)
 api_router.include_router(align_live_check_router)
 api_router.include_router(account_export_router)
 api_router.include_router(self_journey_router)

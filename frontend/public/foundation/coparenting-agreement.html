@@ -51,6 +51,7 @@
     .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #e2e8f0; cursor: pointer; }
     .toggle input { width: 18px; height: 18px; accent-color: var(--gold); }
     .demo-switch { display: inline-flex; gap: 4px; background: rgba(255,255,255,0.1); padding: 3px; border-radius: 6px; font-size: 13px; }
+    .demo-switch[hidden] { display: none; }
     .demo-switch button { background: transparent; color: #e2e8f0; border: 0; padding: 4px 10px; border-radius: 4px; font: 600 13px 'Inter', sans-serif; cursor: pointer; }
     .demo-switch button[aria-pressed="true"] { background: var(--gold); color: #111; }
 
@@ -77,6 +78,17 @@
     /* ---------- Document ---------- */
     .doc { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 20px 12px 0; }
     .sheet { width: 100%; max-width: 8.5in; background: #fff; padding: 28px 32px 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); border-radius: 4px; }
+    .sheet { position: relative; overflow: hidden; }
+    .sheet > * { position: relative; z-index: 1; }
+    .sheet.is-draft::before { content: 'DRAFT \2013  not legally binding'; position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%) rotate(-28deg); font: 800 46px 'Inter', sans-serif; letter-spacing: 2px; color: rgba(185, 28, 28, 0.08); white-space: nowrap; pointer-events: none; z-index: 0; }
+    .draft-mark { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--danger); }
+    .print-watermark { display: none; }
+    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill.inprogress { background: #dbeafe; color: #1e3a8a; }
+    .comments { border-top: 1px dashed var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .comments-title { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.3px; }
+    .final-note { background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 6px; padding: 10px 12px; font-size: 13px; }
+    .hash { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; overflow-wrap: anywhere; color: var(--muted); }
     .sheet-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 16px; }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand svg { width: 42px; height: 42px; flex-shrink: 0; }
@@ -175,6 +187,7 @@
       .options, .sign-grid { grid-template-columns: 1fr; }
       .item-head { flex-direction: column; gap: 4px; }
       .sheet-foot { flex-direction: column; }
+      .sheet.is-draft::before { font-size: 24px; letter-spacing: 1px; }
     }
 
     /* ---------- Print ---------- */
@@ -195,6 +208,9 @@
       .options { grid-template-columns: 1fr 1fr; }
       .sign-grid { grid-template-columns: 1fr 1fr; }
       .sheet-foot { font-size: 7.5pt; }
+      .sheet { overflow: visible; }
+      .sheet.is-draft::before { display: none; }
+      .print-watermark:not([hidden]) { display: block; position: fixed; top: 46%; left: 0; right: 0; text-align: center; transform: rotate(-28deg); font: 800 44pt 'Inter', sans-serif; color: rgba(185, 28, 28, 0.1); z-index: 0; pointer-events: none; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
@@ -215,6 +231,7 @@
     </div>
   </div>
 
+  <div class="print-watermark" id="printWatermark" aria-hidden="true" hidden>DRAFT &ndash; not legally binding</div>
   <main class="doc" id="doc"></main>
 
   <script>
@@ -231,7 +248,7 @@
                               filtered to the shared list), or null if that parent hasn't shared yet
             names           : { mother: 'First Last', father: 'First Last' }
             viewer          : 'mother' or 'father' (who is looking at the page)
-        CoParentingAgreement.load(state, viewer)   -> show a saved agreement
+        CoParentingAgreement.load(state, viewer, view) -> show a saved agreement (view: {sections, versionHash} from the server)
         CoParentingAgreement.getState()            -> the full agreement to save (plain JSON)
         CoParentingAgreement.setViewer(role)
         CoParentingAgreement.connect(fn)   -> server mode: fn(change) sends the change to the server and
@@ -259,6 +276,8 @@
       let state = null;
       let viewer = 'mother';
       let remote = null;   // set by connect(): every change is sent to the server instead of made here
+      let serverSections = null;   // in server mode the sections come from the server (one list for page, PDF and hash)
+      const meta = { versionHash: '' };
       const ui = { onlyMine: false, editing: null, flash: '' };
       const doc = document.getElementById('doc');
 
@@ -300,6 +319,7 @@
       }
 
       function buildSections(slots) {
+        if (serverSections) return serverSections;
         const children = slots.map(function (i) {
           return {
             id: 'child' + i, type: 'text', label: 'Child ' + i + ' (initials and age)',
@@ -534,7 +554,8 @@
       function send(payload) {
         ui.flash = '';
         Promise.resolve(remote(payload)).then(function (saved) {
-          if (saved !== undefined) load(saved);
+          if (saved && saved.agreement !== undefined) load(saved.agreement, null, saved);
+          else if (saved !== undefined) load(saved);
         }).catch(function (err) {
           ui.flash = (err && err.message) || 'That change couldn\'t be saved. Please try again.';
           render();
@@ -588,10 +609,18 @@
         state.items[id].notes.push({ by: viewer, text: t, at: new Date().toISOString() });
         render(); changed();
       }
+      function addComment(section, textValue) {
+        const t = String(textValue || '').trim();
+        if (!t || state.status !== 'draft') return;
+        if (remote) { send({ action: 'comment', section: section, text: t }); return; }
+        state.sectionNotes = state.sectionNotes || {};
+        (state.sectionNotes[section] = state.sectionNotes[section] || []).push({ by: viewer, text: t, at: new Date().toISOString() });
+        render(); changed();
+      }
       function sign(name) {
         if (!readyToSign() || state.status !== 'draft') return;
-        if (remote) { send({ action: 'sign', name: name }); return; }
-        state.signatures[viewer] = { name: name, at: new Date().toISOString() };
+        if (remote) { send({ action: 'sign', name: name, version: state.version }); return; }
+        state.signatures[viewer] = { name: name, at: new Date().toISOString(), version: state.version };
         if (state.signatures.mother && state.signatures.father) {
           state.status = 'in_effect';
           state.effectiveAt = new Date().toISOString();
@@ -711,7 +740,8 @@
           body = '<div class="options">' + ROLES.map(function (r) {
             return '<div class="option"><span class="option-who">' + ROLE_LABEL[r] + '\'s answer</span>' +
               '<span class="option-text">' + display(def, it.options[r]) + '</span>' +
-              (state.status === 'draft' ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="use-option" data-role="' + r + '" data-id="' + def.id + '">Use this</button>' : '') +
+              (state.status === 'draft' ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="use-option" data-role="' + r + '" data-id="' + def.id + '">' +
+                (r === viewer ? 'Keep mine (' + ROLE_LABEL[other(viewer)] + ' decides)' : 'Accept ' + ROLE_LABEL[r] + '\'s answer') + '</button>' : '') +
               '</div>';
           }).join('') + '</div>';
         } else if (st === 'empty') {
@@ -745,11 +775,13 @@
       }
 
       function sheet(sub, body, n, total) {
-        const tag = state.status === 'in_effect' ? 'In effect · Version ' + state.version : 'Draft · Version ' + state.version;
-        return '<section class="sheet">' +
+        const draft = state.status !== 'in_effect';
+        const tag = draft ? 'Draft · Version ' + state.version : 'Approved · Version ' + state.version;
+        return '<section class="sheet' + (draft ? ' is-draft' : '') + '">' +
           '<div class="sheet-head"><div class="brand">' + LOGO +
             '<div><div class="brand-name">SA CoParents</div><div class="brand-sub">' + sub + '</div></div></div>' +
-            '<div class="badge-wrap"><span class="badge">Joint Agreement</span><span class="sec-num">' + tag + '</span></div></div>' +
+            '<div class="badge-wrap"><span class="badge">Joint Agreement</span><span class="sec-num">' + tag + '</span>' +
+              (draft ? '<span class="draft-mark">DRAFT &ndash; not legally binding</span>' : '') + '</div></div>' +
           '<div class="sheet-body">' + body + '</div>' +
           '<div class="sheet-foot"><span class="foot-left">© 2026 SA CoParents • sacoparentsapp.online</span>' +
             '<span class="foot-mid">Co-Parenting Agreement</span>' +
@@ -761,8 +793,10 @@
         const c = counts();
         let banner;
         if (state.status === 'in_effect') {
-          banner = '<div class="banner in-effect"><span><strong>In effect</strong> since ' + esc(fmt(state.effectiveAt)) + '. Version ' + state.version + ', signed by both parents.</span>' +
-            '<button type="button" class="btn btn-ghost btn-small no-print" data-action="start-change">Start a change</button></div>';
+          banner = '<div class="banner in-effect"><span><strong>Approved by both parents</strong> on ' + esc(fmt(state.effectiveAt)) + '. Version ' + state.version + ' is locked.</span>' +
+            '<span class="actions no-print"><button type="button" class="btn btn-navy btn-small" data-action="final-pdf">Download final PDF</button>' +
+            '<button type="button" class="btn btn-ghost btn-small" data-action="start-change">Start a change</button></span></div>' +
+            '<div class="final-note">This agreement may need court approval to be enforceable. We suggest a review by a family law attorney or mediator before you file it.</div>';
         } else {
           banner = '<div class="banner draft"><span><strong>Draft, version ' + state.version + '.</strong> ' + c.agreed + ' of ' + c.total + ' items agreed. ' +
             (c.mine ? c.mine + ' need your response.' : 'Nothing is waiting on you.') + '</span></div>';
@@ -770,7 +804,8 @@
         const shared = ROLES.map(function (r) {
           return who(r) + (state.sharedBy[r] ? ' shared their proposals' : ' hasn\'t shared yet and can respond to each item directly');
         }).join('. ') + '.';
-        return '<div class="about-note">This agreement records what both parents have agreed. It is not a court order. If it conflicts with your court order, the court order applies. ' +
+        return '<div class="about-note">This agreement records what both parents have agreed. It is not a court order, and it isn\'t legally binding on its own. If it conflicts with your court order, the court order applies. ' +
+          'Until you both approve the same version, every page is marked &ldquo;DRAFT &ndash; not legally binding.&rdquo; ' +
           'Each parent\'s Foundation Statement stays private; only the items they chose to share appear here.</div>' +
           banner +
           (ui.flash ? '<div class="flash" role="alert">' + esc(ui.flash) + '</div>' : '') +
@@ -808,6 +843,26 @@
         return parts.join('') + outHTML;
       }
 
+      function sectionPill(sec) {
+        const sts = sec.items.filter(function (d) { return !d.sub && state.items[d.id]; }).map(function (d) { return statusOf(state.items[d.id]); });
+        if (!sts.length) return '';
+        if (sts.indexOf('discussion') !== -1) return '<span class="pill discussion">Needs discussion</span>';
+        if (sts.every(function (x) { return x === 'agreed' || x === 'out'; })) return '<span class="pill agreed">Agreed</span>';
+        return '<span class="pill inprogress">In progress</span>';
+      }
+      function commentsHTML(sec) {
+        if (!sec.id) return '';
+        const list = ((state.sectionNotes || {})[sec.id] || []).map(function (n) {
+          return '<div class="note"><b>' + ROLE_LABEL[n.by] + ':</b> ' + esc(n.text) + ' <span class="item-log">· ' + esc(fmt(n.at)) + '</span></div>';
+        }).join('');
+        const input = state.status === 'draft'
+          ? '<div class="note-row no-print"><input type="text" placeholder="Comment on this section" data-comment-for="' + sec.id + '" aria-label="Comment on ' + esc(sec.title) + '">' +
+            '<button type="button" class="btn btn-ghost btn-small" data-action="comment" data-section="' + sec.id + '">Comment</button></div>'
+          : '';
+        if (!list && !input) return '';
+        return '<div class="comments"><span class="comments-title">Comments on this section</span>' + list + input + '</div>';
+      }
+
       function signHTML() {
         const ready = readyToSign();
         const c = counts();
@@ -815,15 +870,15 @@
           const sig = state.signatures[r];
           let inner;
           if (sig) {
-            inner = '<span class="sig-done">Signed by ' + esc(sig.name) + ' · ' + esc(fmt(sig.at)) + '</span>';
+            inner = '<span class="sig-done">Approved by ' + esc(sig.name) + ' · ' + esc(fmt(sig.at)) + (sig.version ? ' · version ' + esc(sig.version) : '') + '</span>';
           } else if (r !== viewer || state.status !== 'draft') {
             inner = '<span class="sig-wait">Not signed yet.</span>';
           } else if (!ready) {
-            inner = '<span class="sig-wait">You can sign once every item is agreed or left out (' + c.open + ' still open).</span>';
+            inner = '<span class="sig-wait">You can approve once every item is agreed or left out (' + c.open + ' still open).</span>';
           } else {
-            inner = '<label class="check"><input type="checkbox" id="signConfirm"><span>I agree to everything in this version of the Co-Parenting Agreement.</span></label>' +
-              '<input type="text" id="signName" placeholder="Type your full name" aria-label="Type your full name to sign" value="' + esc((state.names && state.names[r]) || '') + '">' +
-              '<button type="button" class="btn btn-navy" data-action="sign">Sign agreement</button>' +
+            inner = '<label class="check"><input type="checkbox" id="signConfirm"><span>I have read and agree to version ' + state.version + '</span></label>' +
+              '<input type="text" id="signName" placeholder="Type your full name" aria-label="Type your full name to approve" value="' + esc((state.names && state.names[r]) || '') + '">' +
+              '<button type="button" class="btn btn-navy" data-action="sign">Approve version ' + state.version + '</button>' +
               '<div class="error-msg" id="signError" role="alert"></div>';
           }
           return '<div class="sign-box"><span class="sign-who">' + who(r) + '</span>' + inner + '</div>';
@@ -834,12 +889,15 @@
               return '<li>Version ' + h.version + ', in effect ' + esc(fmt(h.effectiveAt)) + '</li>';
             }).join('') + '</ul></div>'
           : '';
-        const stop = (state.status === 'draft' && state.version === 1)
+        const stop = (state.status === 'draft' && !state.history.length)
           ? '<div class="no-print"><button type="button" class="btn btn-danger btn-small" data-action="withdraw">Stop sharing and delete this draft</button></div>'
           : '';
-        return '<h2 class="section-title">Signatures</h2>' +
-          '<p class="lead">Both parents sign the same version. Any change after signing creates a new version that both must sign again.</p>' +
-          '<div class="sign-grid">' + boxes + '</div>' +
+        const hashLine = meta.versionHash || state.finalHash
+          ? '<p class="lead">Version ' + state.version + ' fingerprint (SHA-256): <span class="hash">' + esc(state.finalHash || meta.versionHash) + '</span></p>'
+          : '';
+        return '<h2 class="section-title">Approvals</h2>' +
+          '<p class="lead">The agreement is final only when both parents approve the same version. Every change makes a new numbered version and clears all approvals.</p>' +
+          '<div class="sign-grid">' + boxes + '</div>' + hashLine +
           '<div class="wet-sign print-only"><div><div class="wet-line"></div><div class="wet-label">Mother\'s signature (if signing by hand)</div></div><div><div class="wet-line"></div><div class="wet-label">Date</div></div></div>' +
           '<div class="wet-sign print-only"><div><div class="wet-line"></div><div class="wet-label">Father\'s signature (if signing by hand)</div></div><div><div class="wet-line"></div><div class="wet-label">Date</div></div></div>' +
           hist + stop;
@@ -862,7 +920,8 @@
           b.setAttribute('aria-pressed', String(b.dataset.viewer === viewer));
         });
         if (!state) {
-          doc.innerHTML = '<section class="sheet"><div class="empty-state">No Co-Parenting Agreement yet. One starts when a parent shares their Foundation Statement proposals.</div></section>';
+          doc.innerHTML = '<section class="sheet"><div class="empty-state">No Co-Parenting Agreement yet. Either parent can start one with Create Our Agreement once you\'re both ready.</div></section>';
+          document.getElementById('printWatermark').hidden = true;
           return;
         }
         const sections = buildSections(state.childSlots);
@@ -872,12 +931,13 @@
           const inner = sectionHTML(sec);
           if (ui.onlyMine && !inner) return;
           const head = (idx === 0 ? introHTML() : '') +
-            '<h2 class="section-title">' + esc(sec.title) + '</h2>' +
+            '<div class="sec-head"><h2 class="section-title">' + esc(sec.title) + '</h2>' + sectionPill(sec) + '</div>' +
             (sec.subtitle ? '<p class="section-subtitle">' + esc(sec.subtitle) + '</p>' : '');
-          html += sheet(esc(sec.title), head + inner, idx + 1, total);
+          html += sheet(esc(sec.title), head + inner + commentsHTML(sec), idx + 1, total);
         });
-        html += sheet('Signatures', signHTML(), total, total);
+        html += sheet('Approvals', signHTML(), total, total);
         doc.innerHTML = html;
+        document.getElementById('printWatermark').hidden = state.status === 'in_effect';
         if (ui.editing) {
           const f = doc.querySelector('[data-edit-form="' + ui.editing + '"] [data-edit]');
           if (f) f.focus();
@@ -934,6 +994,11 @@
           if (!name) { err.textContent = 'Please type your full name.'; return; }
           sign(name);
         }
+        else if (action === 'comment') {
+          const input = doc.querySelector('[data-comment-for="' + btn.dataset.section + '"]');
+          addComment(btn.dataset.section, input && input.value);
+        }
+        else if (action === 'final-pdf') document.dispatchEvent(new CustomEvent('agreement:final-pdf'));
         else if (action === 'start-change') startChange();
         else if (action === 'withdraw') withdraw();
       });
@@ -941,6 +1006,10 @@
         if (e.key === 'Enter' && e.target.matches('[data-note-for]')) {
           e.preventDefault();
           addNote(e.target.dataset.noteFor, e.target.value);
+        }
+        if (e.key === 'Enter' && e.target.matches('[data-comment-for]')) {
+          e.preventDefault();
+          addComment(e.target.dataset.commentFor, e.target.value);
         }
       });
       document.getElementById('summary').addEventListener('change', function (e) {
@@ -964,9 +1033,13 @@
         ui.flash = '';
         render();
       }
-      function load(saved, role) {
+      function load(saved, role, view) {
         state = saved ? clone(saved) : null;
         if (role) viewer = role;
+        if (view) {
+          if (view.sections) serverSections = view.sections;
+          meta.versionHash = view.versionHash || '';
+        }
         ui.editing = null;
         render();
       }
@@ -979,7 +1052,7 @@
         connect: function (fn) { remote = typeof fn === 'function' ? fn : null; },
         isBusy: function () {
           if (ui.editing) return true;
-          return Array.prototype.some.call(doc.querySelectorAll('[data-note-for], #signName'), function (el) {
+          return Array.prototype.some.call(doc.querySelectorAll('[data-note-for], [data-comment-for], #signName'), function (el) {
             return el.value.trim() !== '' && el.id !== 'signName';
           });
         }

@@ -3,13 +3,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Circle } from 'lucide-react';
 
-import { SHARED_PARTS } from './FoundationStatementPage';
+import { SHARED_PARTS } from './sharedParts';
 
 const SERIF = { fontFamily: "'Lora', Georgia, serif" };
 const STEPS = [
-  ['Rough draft.', 'We combine both your shared proposals into a draft marked "not legally binding." Answers that match are agreed straight away.'],
-  ['Review together.', 'Work through any items marked "needs discussion": accept, suggest a change, leave it out or add a note.'],
-  ['Both sign off.', "It's final only when you both sign the same version."],
+  ['Rough draft.', 'We compare your answers section by section: schedule, holidays, decisions, education, healthcare, communication, expenses, moving and disagreements. Matching answers are marked Agreed; every page reads "DRAFT – not legally binding."'],
+  ['Review together.', 'Where your answers differ, both are shown side by side as "Needs discussion". Either of you can comment on a section or propose a change.'],
+  ['Both sign off.', "It's final only when you both approve the same numbered version."],
 ];
 
 function Hero() {
@@ -26,10 +26,10 @@ function Hero() {
 
 function Checklist({ r }) {
   const rows = [
-    ['safety', 'Safety check complete for your case', r.safetyCheck],
+    ['safety', 'Safety check complete for both of you', r.safetyCheck],
     ['mine', 'Your Self Journey complete', r.mySelfJourney],
     ['theirs', r.coParentLinked ? "Your co-parent's Self Journey complete" : "Your co-parent hasn't joined your case yet", r.coParentSelfJourney],
-    ['signed', 'Your Foundation Statement signed', r.mySigned],
+    ['signed', 'Your Foundation Statement signed (your answers come from it)', r.mySigned],
   ];
   const title = r.state === 'ready' ? "You're both ready" : r.state === 'waiting' ? 'Your part is done' : 'Almost there';
   return (
@@ -102,6 +102,9 @@ export function AgreementStart({ readiness, onCreate, busy, error }) {
       >
         {busy ? 'Creating…' : 'Create Our Agreement'}
       </button>
+      {readiness.state === 'waiting' && (
+        <p className="-mt-2 text-center text-sm font-bold text-[#4B4567]" data-testid="agreement-start-waiting">Waiting for your co-parent</p>
+      )}
     </div>
   );
 }

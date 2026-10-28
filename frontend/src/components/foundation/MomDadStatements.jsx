@@ -14,7 +14,7 @@ function OwnStatement() {
   const { readiness } = useReadiness();
   return (
     <>
-      <FoundationStatementPage hold={readiness?.state === "hold"} onShared={() => navigate("/coparenting-agreement")} />
+      <FoundationStatementPage readiness={readiness} onShared={() => navigate("/coparenting-agreement")} />
       <PreviewSendBox />
     </>
   );

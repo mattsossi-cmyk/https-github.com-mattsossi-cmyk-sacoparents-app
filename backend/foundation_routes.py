@@ -31,8 +31,11 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Dict, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi.responses import Response
 
 import agreement_logic as logic
+import foundation_pdf
+from agreement_sections import sections
 
 
 @dataclass
@@ -89,6 +92,8 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             "viewer": parent.role,
             "rev": doc["rev"],
             "needsResponse": logic.needs_response(doc["state"], parent.role),
+            "sections": sections(doc["state"]["childSlots"]),
+            "versionHash": logic.version_hash(doc["state"]),
         }
 
     async def family_names(family_id: str) -> Dict[str, str]:
@@ -176,7 +181,9 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
                 if res.matched_count == 0:
                     continue
                 new_doc = {"rev": existing["rev"] + 1, "state": state}
-            await tell_other(parent, f"{first_name(parent)} shared proposals for your Co-Parenting Agreement.")
+            await tell_other(parent, f"{first_name(parent)} started your Co-Parenting Agreement. Sign your Foundation Statement "
+                                     "and add your answers so they can be compared." if existing is None
+                             else f"{first_name(parent)} added their answers to your Co-Parenting Agreement.")
             return await agreement_view(parent, new_doc)
         raise HTTPException(409, "The agreement was being updated at the same time. Please try again.")
 
@@ -207,12 +214,15 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             )
             if res.matched_count == 1:
                 new_doc = {"rev": doc["rev"] + 1, "state": state}
+                action, v = payload.get("action"), state["version"]
                 if state["status"] == "in_effect" and doc["state"]["status"] != "in_effect":
-                    await tell_other(parent, "Your Co-Parenting Agreement is signed by both parents and now in effect.")
-                elif payload.get("action") == "sign":
-                    await tell_other(parent, f"{first_name(parent)} signed the Co-Parenting Agreement. It's ready for your signature.")
+                    await tell_other(parent, f"You both approved version {v}. Your Co-Parenting Agreement is locked and the final PDF is ready.")
+                elif action == "sign":
+                    await tell_other(parent, f"{first_name(parent)} approved version {v} of the Co-Parenting Agreement. It's ready for your approval.")
+                elif action == "comment":
+                    await tell_other(parent, f"{first_name(parent)} commented on your Co-Parenting Agreement.")
                 else:
-                    await tell_other(parent, f"{first_name(parent)} updated your Co-Parenting Agreement.")
+                    await tell_other(parent, f"{first_name(parent)} updated your Co-Parenting Agreement (now version {v}).")
                 return await agreement_view(parent, new_doc)
         raise HTTPException(409, "The other parent changed the agreement at the same time. Please refresh and try again.")
 
@@ -227,6 +237,25 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
         await db.foundation_shares.delete_many({"family_id": parent.family_id})
         await tell_other(parent, f"{first_name(parent)} stopped sharing, so the draft Co-Parenting Agreement was deleted.")
         return {"deleted": True}
+
+    @router.get("/coparenting-agreement/final.pdf")
+    async def final_pdf(parent: Parent = Depends(current_parent)):
+        if gate:
+            await gate(parent, "use")
+        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
+        state = (doc or {}).get("state")
+        if not state or state["status"] != "in_effect":
+            raise HTTPException(409, "The final PDF is ready once both parents approve the same version.")
+        return Response(foundation_pdf.agreement_pdf(state), media_type="application/pdf", headers={
+            "Content-Disposition": f'attachment; filename="co-parenting-agreement-v{state["version"]}.pdf"',
+            "Cache-Control": "no-store"})
+
+    @router.get("/foundation-statement/pdf")
+    async def statement_pdf(parent: Parent = Depends(current_parent)):
+        doc = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1})
+        return Response(foundation_pdf.statement_pdf(parent.role, (doc or {}).get("data") or {}), media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{parent.role}s-foundation-statement.pdf"',
+                                 "Cache-Control": "no-store"})
 
     # ---------------------------------------------------------------- "Download my information"
 

@@ -1,0 +1,2110 @@
+{
+ "mother": [
+  {
+   "title": "About You and Your Children",
+   "fields": [
+    {
+     "name": "parent_name",
+     "type": "text",
+     "label": "Mother's full name",
+     "unit": ""
+    },
+    {
+     "name": "statement_date",
+     "type": "text",
+     "label": "Date completed",
+     "unit": ""
+    },
+    {
+     "name": "child1_init",
+     "type": "text",
+     "label": "Child 1 initials",
+     "unit": ""
+    },
+    {
+     "name": "child1_age",
+     "type": "text",
+     "label": "Child 1 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child2_init",
+     "type": "text",
+     "label": "Child 2 initials",
+     "unit": ""
+    },
+    {
+     "name": "child2_age",
+     "type": "text",
+     "label": "Child 2 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child3_init",
+     "type": "text",
+     "label": "Child 3 initials",
+     "unit": ""
+    },
+    {
+     "name": "child3_age",
+     "type": "text",
+     "label": "Child 3 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child4_init",
+     "type": "text",
+     "label": "Child 4 initials",
+     "unit": ""
+    },
+    {
+     "name": "child4_age",
+     "type": "text",
+     "label": "Child 4 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child5_init",
+     "type": "text",
+     "label": "Child 5 initials",
+     "unit": ""
+    },
+    {
+     "name": "child5_age",
+     "type": "text",
+     "label": "Child 5 age or grade",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "My Purpose for My Children",
+   "fields": [
+    {
+     "name": "purpose",
+     "type": "long",
+     "label": "State your main purpose as a mother: what you want your children to remember and feel about your role in their lives, and the emotional safety you pledge to protect.",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Vision for My Children's Future",
+   "fields": [
+    {
+     "name": "vision",
+     "type": "long",
+     "label": "What kind of people do you hope your children become? What values, skills, and character traits will you nurture as their mother?",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "My Parenting Priorities",
+   "fields": [
+    {
+     "name": "prio_consistency",
+     "type": "check",
+     "label": "Consistent and dependable physical presence"
+    },
+    {
+     "name": "prio_respect_coparent",
+     "type": "check",
+     "label": "Speaking respectfully about their father in front of the children"
+    },
+    {
+     "name": "prio_conflict_free",
+     "type": "check",
+     "label": "Keeping adult money and legal matters away from the children"
+    },
+    {
+     "name": "prio_extracurricular",
+     "type": "check",
+     "label": "Supporting sports, 4-H, Scouts, and creative interests"
+    },
+    {
+     "name": "prio_routines",
+     "type": "check",
+     "label": "Structured routines, healthy sleep, and fair discipline"
+    },
+    {
+     "name": "prio_open_comm",
+     "type": "check",
+     "label": "A safe space to share feelings without judgment"
+    },
+    {
+     "name": "prio_academics",
+     "type": "check",
+     "label": "Active involvement in school, projects, and with teachers"
+    },
+    {
+     "name": "prio_moral_values",
+     "type": "check",
+     "label": "Teaching accountability, hard work, and integrity"
+    },
+    {
+     "name": "priority_elaboration",
+     "type": "long",
+     "label": "How will you put these priorities into practice each week?",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Children's Current Needs",
+   "fields": [
+    {
+     "name": "needs_c1_dev",
+     "type": "long",
+     "label": "Child 1: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c1_action",
+     "type": "long",
+     "label": "Child 1: Mother's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c2_dev",
+     "type": "long",
+     "label": "Child 2: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c2_action",
+     "type": "long",
+     "label": "Child 2: Mother's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c3_dev",
+     "type": "long",
+     "label": "Child 3: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c3_action",
+     "type": "long",
+     "label": "Child 3: Mother's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c4_dev",
+     "type": "long",
+     "label": "Child 4: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c4_action",
+     "type": "long",
+     "label": "Child 4: Mother's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c5_dev",
+     "type": "long",
+     "label": "Child 5: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c5_action",
+     "type": "long",
+     "label": "Child 5: Mother's plan",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Commitments I Am Making as a Mother",
+   "fields": [
+    {
+     "name": "commit_no_badmouth",
+     "type": "check",
+     "label": "No disparagement: I will never criticize or speak badly of the children's father in front of them or where they can hear, and I will correct others who do."
+    },
+    {
+     "name": "commit_no_messenger",
+     "type": "check",
+     "label": "Direct communication: I will never use my children as messengers or informants about their father's home, relationships, or personal life."
+    },
+    {
+     "name": "commit_transitions",
+     "type": "check",
+     "label": "Peaceful exchanges: I will keep drop-offs and pick-ups on time, calm, and free of tension or confrontation."
+    },
+    {
+     "name": "commit_call_access",
+     "type": "check",
+     "label": "Contact with their father: I will support reasonable phone, video, or message contact between the children and their father without listening in or interfering."
+    },
+    {
+     "name": "specific_commitments",
+     "type": "long",
+     "label": "Any other commitments you are making",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Goals for the Next 12 Months",
+   "fields": [
+    {
+     "name": "goals_12mo",
+     "type": "long",
+     "label": "My 12-month goals",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How the Children Are Doing Overall",
+   "fields": [
+    {
+     "name": "rate_joy",
+     "type": "radio",
+     "label": "Confidence and joy: laughter, security, and natural enthusiasm",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_academic",
+     "type": "radio",
+     "label": "School: handles schoolwork without constant dread or distress",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_trans",
+     "type": "radio",
+     "label": "Moving between homes: comfortable going between both homes",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_sleep",
+     "type": "radio",
+     "label": "Sleep and health: restful sleep, steady appetite, active play",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    }
+   ]
+  },
+  {
+   "title": "What Helps the Children Feel Secure in My Home",
+   "fields": [
+    {
+     "name": "home_security",
+     "type": "long",
+     "label": "Routines, rituals, and habits that help them feel grounded and happy with you",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Changes in Mood or Behaviour I Have Noticed",
+   "fields": [
+    {
+     "name": "observed_stressors",
+     "type": "long",
+     "label": "What you've noticed (for example after exchanges or stressful times) and how you help",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "School Counselors & Educators",
+   "fields": [
+    {
+     "name": "school_counselor_allowed",
+     "type": "check",
+     "label": "Either parent or the school may arrange school counselor check-ins without unnecessary delay."
+    },
+    {
+     "name": "counselor_neutral",
+     "type": "check",
+     "label": "School counselors stay neutral supporters of the children and are not drawn into court disputes."
+    },
+    {
+     "name": "school_records_equal",
+     "type": "check",
+     "label": "Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes."
+    }
+   ]
+  },
+  {
+   "title": "If Outside Support Is Needed",
+   "fields": [
+    {
+     "name": "protocol_support",
+     "type": "check",
+     "label": "I support these guidelines."
+    }
+   ]
+  },
+  {
+   "title": "My Support Plan",
+   "fields": [
+    {
+     "name": "counseling_strategy",
+     "type": "long",
+     "label": "How you will support your children's learning and emotional growth",
+     "unit": ""
+    },
+    {
+     "name": "covenant_commit",
+     "type": "check",
+     "label": "I will follow this covenant during my parenting time."
+    }
+   ]
+  },
+  {
+   "title": "Paths to Grow: Progress for Each Child",
+   "fields": [
+    {
+     "name": "ptg_c1_now",
+     "type": "long",
+     "label": "Child 1: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c1_goal",
+     "type": "long",
+     "label": "Child 1: Mother's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c2_now",
+     "type": "long",
+     "label": "Child 2: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c2_goal",
+     "type": "long",
+     "label": "Child 2: Mother's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c3_now",
+     "type": "long",
+     "label": "Child 3: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c3_goal",
+     "type": "long",
+     "label": "Child 3: Mother's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c4_now",
+     "type": "long",
+     "label": "Child 4: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c4_goal",
+     "type": "long",
+     "label": "Child 4: Mother's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c5_now",
+     "type": "long",
+     "label": "Child 5: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c5_goal",
+     "type": "long",
+     "label": "Child 5: Mother's 1-year goal",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Activity Costs & Balance",
+   "fields": [
+    {
+     "name": "father_cost_share",
+     "type": "text",
+     "label": "Father",
+     "unit": "%"
+    },
+    {
+     "name": "mother_cost_share",
+     "type": "text",
+     "label": "Mother",
+     "unit": "%"
+    },
+    {
+     "name": "max_activities",
+     "type": "text",
+     "label": "Most activities per child at one time",
+     "unit": "Leaves room for family time and rest"
+    }
+   ]
+  },
+  {
+   "title": "Bullying Concerns",
+   "fields": [
+    {
+     "name": "bullying_concerns",
+     "type": "long",
+     "label": "Concerns you know about (which child, where, and what happened)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How the Child Can Be Better Supported",
+   "fields": [
+    {
+     "name": "bully_school_action",
+     "type": "long",
+     "label": "Working with the school",
+     "unit": ""
+    },
+    {
+     "name": "bully_confidence_action",
+     "type": "long",
+     "label": "Building confidence",
+     "unit": ""
+    },
+    {
+     "name": "bully_coparent_action",
+     "type": "long",
+     "label": "Parent-to-parent communication",
+     "unit": ""
+    },
+    {
+     "name": "bully_digital_action",
+     "type": "long",
+     "label": "Online safety",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Events: Both Parents Welcome",
+   "fields": [
+    {
+     "name": "attend_greet_freely",
+     "type": "check",
+     "label": "The children may hug and greet both parents freely, without guilt."
+    },
+    {
+     "name": "attend_no_friction",
+     "type": "check",
+     "label": "I won't sit or stand in a way meant to cause friction."
+    }
+   ]
+  },
+  {
+   "title": "Phones, Screens & Social Media",
+   "fields": [
+    {
+     "name": "phone_age",
+     "type": "text",
+     "label": "Age for first smartphone",
+     "unit": ""
+    },
+    {
+     "name": "social_age",
+     "type": "text",
+     "label": "Age for social media accounts",
+     "unit": ""
+    },
+    {
+     "name": "curfew_school",
+     "type": "text",
+     "label": "School-night device curfew",
+     "unit": ""
+    },
+    {
+     "name": "curfew_weekend",
+     "type": "text",
+     "label": "Weekend screen time",
+     "unit": ""
+    },
+    {
+     "sub": "Each child's devices"
+    },
+    {
+     "name": "dev_c1_devices",
+     "type": "long",
+     "label": "Child 1: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c1_owner",
+     "type": "long",
+     "label": "Child 1: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c1_apps",
+     "type": "long",
+     "label": "Child 1: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_devices",
+     "type": "long",
+     "label": "Child 2: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_owner",
+     "type": "long",
+     "label": "Child 2: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_apps",
+     "type": "long",
+     "label": "Child 2: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_devices",
+     "type": "long",
+     "label": "Child 3: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_owner",
+     "type": "long",
+     "label": "Child 3: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_apps",
+     "type": "long",
+     "label": "Child 3: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_devices",
+     "type": "long",
+     "label": "Child 4: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_owner",
+     "type": "long",
+     "label": "Child 4: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_apps",
+     "type": "long",
+     "label": "Child 4: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_devices",
+     "type": "long",
+     "label": "Child 5: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_owner",
+     "type": "long",
+     "label": "Child 5: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_apps",
+     "type": "long",
+     "label": "Child 5: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "sub": "Same rules in both homes"
+    },
+    {
+     "name": "controls_app",
+     "type": "text",
+     "label": "Parental-controls app and settings both homes use",
+     "unit": ""
+    },
+    {
+     "name": "device_free_times",
+     "type": "text",
+     "label": "Device-free times",
+     "unit": ""
+    },
+    {
+     "name": "purchase_rules",
+     "type": "text",
+     "label": "Who approves app downloads and purchases, and the spending limit",
+     "unit": ""
+    },
+    {
+     "name": "phone_travels",
+     "type": "check",
+     "label": "Phone travels with the child: Neither parent keeps a child's phone from the other home."
+    },
+    {
+     "name": "charge_central",
+     "type": "check",
+     "label": "Shared charging spot: No phones, tablets, or internet-connected screens in bedrooms overnight."
+    },
+    {
+     "name": "passwords_shared",
+     "type": "check",
+     "label": "Shared access: Both parents can access the children's device passcodes, accounts, and parental controls."
+    },
+    {
+     "sub": "Contact & privacy"
+    },
+    {
+     "name": "call_window",
+     "type": "text",
+     "label": "Regular call or video time with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "call_protection",
+     "type": "check",
+     "label": "Calls stay open: Taking away a child's phone as a consequence won't cut off their contact with their father."
+    },
+    {
+     "name": "no_reading_messages",
+     "type": "check",
+     "label": "Parents don't read a child's messages to find out about the other parent's home."
+    },
+    {
+     "name": "location_child_safety",
+     "type": "check",
+     "label": "If a child's phone shares its location, it's for the child's safety only, and both parents have the same access or neither does."
+    },
+    {
+     "name": "no_tracking_coparent",
+     "type": "check",
+     "label": "No tracking the other parent: AirTags, location sharing, and tracking features are never used to follow the other parent."
+    },
+    {
+     "sub": "Posting online"
+    },
+    {
+     "name": "no_post_coparent",
+     "type": "check",
+     "label": "Neither parent posts about the other parent, the separation, or court matters."
+    },
+    {
+     "name": "no_child_social_pressure",
+     "type": "check",
+     "label": "Neither parent asks a child to post, unfollow, block, or message anyone because of adult conflict."
+    },
+    {
+     "name": "no_location_posts",
+     "type": "check",
+     "label": "Children's photos are never posted with school names, locations, or live check-ins."
+    },
+    {
+     "name": "photo_posting_rule",
+     "type": "text",
+     "label": "Can children's photos be posted publicly?",
+     "unit": ""
+    },
+    {
+     "sub": "Online safety"
+    },
+    {
+     "name": "gaming_chat_rules",
+     "type": "text",
+     "label": "Rules for gaming chat and messaging with people they don't know",
+     "unit": ""
+    },
+    {
+     "name": "notify_online_24h",
+     "type": "check",
+     "label": "We tell each other within 24 hours about cyberbullying, unwanted contact from adults, or anything sexual sent to or from a child."
+    }
+   ]
+  },
+  {
+   "title": "Parenting Schedule",
+   "fields": [
+    {
+     "name": "sched_regular",
+     "type": "long",
+     "label": "Regular schedule you propose",
+     "unit": ""
+    },
+    {
+     "name": "sched_exchanges",
+     "type": "text",
+     "label": "Where and when exchanges happen",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Holidays & Special Days",
+   "fields": [
+    {
+     "name": "holidays_plan",
+     "type": "long",
+     "label": "How you propose to share holidays, birthdays and school breaks",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Major Decisions",
+   "fields": [
+    {
+     "name": "decision_making",
+     "type": "long",
+     "label": "How you propose to make major decisions together (school, health, religion, activities)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Other Child Costs",
+   "fields": [
+    {
+     "name": "expenses_plan",
+     "type": "long",
+     "label": "How you propose to share other costs (medical, school, childcare)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "If a Parent Wants to Move",
+   "fields": [
+    {
+     "name": "relocation_notice_days",
+     "type": "text",
+     "label": "Written notice before either parent moves",
+     "unit": "days"
+    },
+    {
+     "name": "relocation_plan",
+     "type": "long",
+     "label": "What you propose if a move would change the schedule or school",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How We'll Handle Disagreements",
+   "fields": [
+    {
+     "name": "dis_keep_from_children",
+     "type": "check",
+     "label": "Disagreements are never discussed in front of the children or through them."
+    },
+    {
+     "name": "dis_in_writing",
+     "type": "check",
+     "label": "Important decisions, and the reasons for them, are put in writing in the app."
+    },
+    {
+     "name": "dis_child_voice",
+     "type": "check",
+     "label": "Older children's views are heard, but the adults make the decision."
+    },
+    {
+     "sub": "Medical & dental decisions"
+    },
+    {
+     "name": "med_emergency",
+     "type": "check",
+     "label": "Emergencies: Either parent may get emergency care right away and tells the other parent as soon as possible."
+    },
+    {
+     "name": "med_emergency_hours",
+     "type": "text",
+     "label": "Tell the other parent within",
+     "unit": "hours"
+    },
+    {
+     "name": "med_routine",
+     "type": "check",
+     "label": "Routine care (checkups, dentist, scheduled vaccines) doesn't need advance agreement; the other parent is told the results."
+    },
+    {
+     "name": "med_records",
+     "type": "check",
+     "label": "Both parents can talk directly with the children's doctors and see their records."
+    },
+    {
+     "name": "med_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "med_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "med_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "med_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "med_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "School & education decisions"
+    },
+    {
+     "name": "edu_daily",
+     "type": "check",
+     "label": "Day-to-day school matters (homework, projects, field trips) are handled by the parent with the children at the time."
+    },
+    {
+     "name": "edu_deadlines",
+     "type": "check",
+     "label": "If a school deadline is coming, we decide before it, even if that means a shorter discussion."
+    },
+    {
+     "name": "edu_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "edu_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "edu_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "edu_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "edu_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "Counseling & mental health"
+    },
+    {
+     "name": "couns_section5",
+     "type": "check",
+     "label": "We use the counselor-selection guidelines in Section 5."
+    },
+    {
+     "name": "couns_urgent",
+     "type": "check",
+     "label": "If a child may be at risk of harming themselves or others, either parent gets help right away and tells the other parent immediately."
+    },
+    {
+     "name": "couns_continue",
+     "type": "check",
+     "label": "Counseling already underway continues while we work out a disagreement."
+    },
+    {
+     "name": "couns_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "couns_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "couns_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "couns_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "couns_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "Extracurricular activities"
+    },
+    {
+     "name": "extra_continue",
+     "type": "check",
+     "label": "Activities already agreed continue while we work out a disagreement."
+    },
+    {
+     "name": "extra_written",
+     "type": "check",
+     "label": "A new activity that costs money or uses the other parent's time starts only after both parents agree in writing."
+    },
+    {
+     "name": "extra_child_interest",
+     "type": "check",
+     "label": "The child's own interest and commitment count heavily."
+    },
+    {
+     "name": "extra_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "extra_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "extra_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "extra_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "extra_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "name": "review_months",
+     "type": "text",
+     "label": "Review this statement and any agreement",
+     "unit": "months, or sooner if a child's needs change."
+    }
+   ]
+  }
+ ],
+ "father": [
+  {
+   "title": "About You and Your Children",
+   "fields": [
+    {
+     "name": "parent_name",
+     "type": "text",
+     "label": "Father's full name",
+     "unit": ""
+    },
+    {
+     "name": "statement_date",
+     "type": "text",
+     "label": "Date completed",
+     "unit": ""
+    },
+    {
+     "name": "child1_init",
+     "type": "text",
+     "label": "Child 1 initials",
+     "unit": ""
+    },
+    {
+     "name": "child1_age",
+     "type": "text",
+     "label": "Child 1 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child2_init",
+     "type": "text",
+     "label": "Child 2 initials",
+     "unit": ""
+    },
+    {
+     "name": "child2_age",
+     "type": "text",
+     "label": "Child 2 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child3_init",
+     "type": "text",
+     "label": "Child 3 initials",
+     "unit": ""
+    },
+    {
+     "name": "child3_age",
+     "type": "text",
+     "label": "Child 3 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child4_init",
+     "type": "text",
+     "label": "Child 4 initials",
+     "unit": ""
+    },
+    {
+     "name": "child4_age",
+     "type": "text",
+     "label": "Child 4 age or grade",
+     "unit": ""
+    },
+    {
+     "name": "child5_init",
+     "type": "text",
+     "label": "Child 5 initials",
+     "unit": ""
+    },
+    {
+     "name": "child5_age",
+     "type": "text",
+     "label": "Child 5 age or grade",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "My Purpose for My Children",
+   "fields": [
+    {
+     "name": "purpose",
+     "type": "long",
+     "label": "State your main purpose as a father: what you want your children to remember and feel about your role in their lives, and the emotional safety you pledge to protect.",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Vision for My Children's Future",
+   "fields": [
+    {
+     "name": "vision",
+     "type": "long",
+     "label": "What kind of people do you hope your children become? What values, skills, and character traits will you nurture as their father?",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "My Parenting Priorities",
+   "fields": [
+    {
+     "name": "prio_consistency",
+     "type": "check",
+     "label": "Consistent and dependable physical presence"
+    },
+    {
+     "name": "prio_respect_coparent",
+     "type": "check",
+     "label": "Speaking respectfully about their mother in front of the children"
+    },
+    {
+     "name": "prio_conflict_free",
+     "type": "check",
+     "label": "Keeping adult money and legal matters away from the children"
+    },
+    {
+     "name": "prio_extracurricular",
+     "type": "check",
+     "label": "Supporting sports, 4-H, Scouts, and creative interests"
+    },
+    {
+     "name": "prio_routines",
+     "type": "check",
+     "label": "Structured routines, healthy sleep, and fair discipline"
+    },
+    {
+     "name": "prio_open_comm",
+     "type": "check",
+     "label": "A safe space to share feelings without judgment"
+    },
+    {
+     "name": "prio_academics",
+     "type": "check",
+     "label": "Active involvement in school, projects, and with teachers"
+    },
+    {
+     "name": "prio_moral_values",
+     "type": "check",
+     "label": "Teaching accountability, hard work, and integrity"
+    },
+    {
+     "name": "priority_elaboration",
+     "type": "long",
+     "label": "How will you put these priorities into practice each week?",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Children's Current Needs",
+   "fields": [
+    {
+     "name": "needs_c1_dev",
+     "type": "long",
+     "label": "Child 1: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c1_action",
+     "type": "long",
+     "label": "Child 1: Father's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c2_dev",
+     "type": "long",
+     "label": "Child 2: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c2_action",
+     "type": "long",
+     "label": "Child 2: Father's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c3_dev",
+     "type": "long",
+     "label": "Child 3: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c3_action",
+     "type": "long",
+     "label": "Child 3: Father's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c4_dev",
+     "type": "long",
+     "label": "Child 4: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c4_action",
+     "type": "long",
+     "label": "Child 4: Father's plan",
+     "unit": ""
+    },
+    {
+     "name": "needs_c5_dev",
+     "type": "long",
+     "label": "Child 5: Key need",
+     "unit": ""
+    },
+    {
+     "name": "needs_c5_action",
+     "type": "long",
+     "label": "Child 5: Father's plan",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Commitments I Am Making as a Father",
+   "fields": [
+    {
+     "name": "commit_no_badmouth",
+     "type": "check",
+     "label": "No disparagement: I will never criticize or speak badly of the children's mother in front of them or where they can hear, and I will correct others who do."
+    },
+    {
+     "name": "commit_no_messenger",
+     "type": "check",
+     "label": "Direct communication: I will never use my children as messengers or informants about their mother's home, relationships, or personal life."
+    },
+    {
+     "name": "commit_transitions",
+     "type": "check",
+     "label": "Peaceful exchanges: I will keep drop-offs and pick-ups on time, calm, and free of tension or confrontation."
+    },
+    {
+     "name": "commit_call_access",
+     "type": "check",
+     "label": "Contact with their mother: I will support reasonable phone, video, or message contact between the children and their mother without listening in or interfering."
+    },
+    {
+     "name": "specific_commitments",
+     "type": "long",
+     "label": "Any other commitments you are making",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Goals for the Next 12 Months",
+   "fields": [
+    {
+     "name": "goals_12mo",
+     "type": "long",
+     "label": "My 12-month goals",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How the Children Are Doing Overall",
+   "fields": [
+    {
+     "name": "rate_joy",
+     "type": "radio",
+     "label": "Confidence and joy: laughter, security, and natural enthusiasm",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_academic",
+     "type": "radio",
+     "label": "School: handles schoolwork without constant dread or distress",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_trans",
+     "type": "radio",
+     "label": "Moving between homes: comfortable going between both homes",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    },
+    {
+     "name": "rate_sleep",
+     "type": "radio",
+     "label": "Sleep and health: restful sleep, steady appetite, active play",
+     "options": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5"
+     }
+    }
+   ]
+  },
+  {
+   "title": "What Helps the Children Feel Secure in My Home",
+   "fields": [
+    {
+     "name": "home_security",
+     "type": "long",
+     "label": "Routines, rituals, and habits that help them feel grounded and happy with you",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Changes in Mood or Behaviour I Have Noticed",
+   "fields": [
+    {
+     "name": "observed_stressors",
+     "type": "long",
+     "label": "What you've noticed (for example after exchanges or stressful times) and how you help",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "School Counselors & Educators",
+   "fields": [
+    {
+     "name": "school_counselor_allowed",
+     "type": "check",
+     "label": "Either parent or the school may arrange school counselor check-ins without unnecessary delay."
+    },
+    {
+     "name": "counselor_neutral",
+     "type": "check",
+     "label": "School counselors stay neutral supporters of the children and are not drawn into court disputes."
+    },
+    {
+     "name": "school_records_equal",
+     "type": "check",
+     "label": "Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes."
+    }
+   ]
+  },
+  {
+   "title": "If Outside Support Is Needed",
+   "fields": [
+    {
+     "name": "protocol_support",
+     "type": "check",
+     "label": "I support these guidelines."
+    }
+   ]
+  },
+  {
+   "title": "My Support Plan",
+   "fields": [
+    {
+     "name": "counseling_strategy",
+     "type": "long",
+     "label": "How you will support your children's learning and emotional growth",
+     "unit": ""
+    },
+    {
+     "name": "covenant_commit",
+     "type": "check",
+     "label": "I will follow this covenant during my parenting time."
+    }
+   ]
+  },
+  {
+   "title": "Paths to Grow: Progress for Each Child",
+   "fields": [
+    {
+     "name": "ptg_c1_now",
+     "type": "long",
+     "label": "Child 1: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c1_goal",
+     "type": "long",
+     "label": "Child 1: Father's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c2_now",
+     "type": "long",
+     "label": "Child 2: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c2_goal",
+     "type": "long",
+     "label": "Child 2: Father's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c3_now",
+     "type": "long",
+     "label": "Child 3: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c3_goal",
+     "type": "long",
+     "label": "Child 3: Father's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c4_now",
+     "type": "long",
+     "label": "Child 4: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c4_goal",
+     "type": "long",
+     "label": "Child 4: Father's 1-year goal",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c5_now",
+     "type": "long",
+     "label": "Child 5: Where they are now",
+     "unit": ""
+    },
+    {
+     "name": "ptg_c5_goal",
+     "type": "long",
+     "label": "Child 5: Father's 1-year goal",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Activity Costs & Balance",
+   "fields": [
+    {
+     "name": "father_cost_share",
+     "type": "text",
+     "label": "Father",
+     "unit": "%"
+    },
+    {
+     "name": "mother_cost_share",
+     "type": "text",
+     "label": "Mother",
+     "unit": "%"
+    },
+    {
+     "name": "max_activities",
+     "type": "text",
+     "label": "Most activities per child at one time",
+     "unit": "Leaves room for family time and rest"
+    }
+   ]
+  },
+  {
+   "title": "Bullying Concerns",
+   "fields": [
+    {
+     "name": "bullying_concerns",
+     "type": "long",
+     "label": "Concerns you know about (which child, where, and what happened)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How the Child Can Be Better Supported",
+   "fields": [
+    {
+     "name": "bully_school_action",
+     "type": "long",
+     "label": "Working with the school",
+     "unit": ""
+    },
+    {
+     "name": "bully_confidence_action",
+     "type": "long",
+     "label": "Building confidence",
+     "unit": ""
+    },
+    {
+     "name": "bully_coparent_action",
+     "type": "long",
+     "label": "Parent-to-parent communication",
+     "unit": ""
+    },
+    {
+     "name": "bully_digital_action",
+     "type": "long",
+     "label": "Online safety",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Events: Both Parents Welcome",
+   "fields": [
+    {
+     "name": "attend_greet_freely",
+     "type": "check",
+     "label": "The children may hug and greet both parents freely, without guilt."
+    },
+    {
+     "name": "attend_no_friction",
+     "type": "check",
+     "label": "I won't sit or stand in a way meant to cause friction."
+    }
+   ]
+  },
+  {
+   "title": "Phones, Screens & Social Media",
+   "fields": [
+    {
+     "name": "phone_age",
+     "type": "text",
+     "label": "Age for first smartphone",
+     "unit": ""
+    },
+    {
+     "name": "social_age",
+     "type": "text",
+     "label": "Age for social media accounts",
+     "unit": ""
+    },
+    {
+     "name": "curfew_school",
+     "type": "text",
+     "label": "School-night device curfew",
+     "unit": ""
+    },
+    {
+     "name": "curfew_weekend",
+     "type": "text",
+     "label": "Weekend screen time",
+     "unit": ""
+    },
+    {
+     "sub": "Each child's devices"
+    },
+    {
+     "name": "dev_c1_devices",
+     "type": "long",
+     "label": "Child 1: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c1_owner",
+     "type": "long",
+     "label": "Child 1: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c1_apps",
+     "type": "long",
+     "label": "Child 1: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_devices",
+     "type": "long",
+     "label": "Child 2: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_owner",
+     "type": "long",
+     "label": "Child 2: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c2_apps",
+     "type": "long",
+     "label": "Child 2: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_devices",
+     "type": "long",
+     "label": "Child 3: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_owner",
+     "type": "long",
+     "label": "Child 3: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c3_apps",
+     "type": "long",
+     "label": "Child 3: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_devices",
+     "type": "long",
+     "label": "Child 4: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_owner",
+     "type": "long",
+     "label": "Child 4: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c4_apps",
+     "type": "long",
+     "label": "Child 4: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_devices",
+     "type": "long",
+     "label": "Child 5: Devices now",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_owner",
+     "type": "long",
+     "label": "Child 5: Who owns it and who pays",
+     "unit": ""
+    },
+    {
+     "name": "dev_c5_apps",
+     "type": "long",
+     "label": "Child 5: Apps and social media allowed",
+     "unit": ""
+    },
+    {
+     "sub": "Same rules in both homes"
+    },
+    {
+     "name": "controls_app",
+     "type": "text",
+     "label": "Parental-controls app and settings both homes use",
+     "unit": ""
+    },
+    {
+     "name": "device_free_times",
+     "type": "text",
+     "label": "Device-free times",
+     "unit": ""
+    },
+    {
+     "name": "purchase_rules",
+     "type": "text",
+     "label": "Who approves app downloads and purchases, and the spending limit",
+     "unit": ""
+    },
+    {
+     "name": "phone_travels",
+     "type": "check",
+     "label": "Phone travels with the child: Neither parent keeps a child's phone from the other home."
+    },
+    {
+     "name": "charge_central",
+     "type": "check",
+     "label": "Shared charging spot: No phones, tablets, or internet-connected screens in bedrooms overnight."
+    },
+    {
+     "name": "passwords_shared",
+     "type": "check",
+     "label": "Shared access: Both parents can access the children's device passcodes, accounts, and parental controls."
+    },
+    {
+     "sub": "Contact & privacy"
+    },
+    {
+     "name": "call_window",
+     "type": "text",
+     "label": "Regular call or video time with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "call_protection",
+     "type": "check",
+     "label": "Calls stay open: Taking away a child's phone as a consequence won't cut off their contact with their mother."
+    },
+    {
+     "name": "no_reading_messages",
+     "type": "check",
+     "label": "Parents don't read a child's messages to find out about the other parent's home."
+    },
+    {
+     "name": "location_child_safety",
+     "type": "check",
+     "label": "If a child's phone shares its location, it's for the child's safety only, and both parents have the same access or neither does."
+    },
+    {
+     "name": "no_tracking_coparent",
+     "type": "check",
+     "label": "No tracking the other parent: AirTags, location sharing, and tracking features are never used to follow the other parent."
+    },
+    {
+     "sub": "Posting online"
+    },
+    {
+     "name": "no_post_coparent",
+     "type": "check",
+     "label": "Neither parent posts about the other parent, the separation, or court matters."
+    },
+    {
+     "name": "no_child_social_pressure",
+     "type": "check",
+     "label": "Neither parent asks a child to post, unfollow, block, or message anyone because of adult conflict."
+    },
+    {
+     "name": "no_location_posts",
+     "type": "check",
+     "label": "Children's photos are never posted with school names, locations, or live check-ins."
+    },
+    {
+     "name": "photo_posting_rule",
+     "type": "text",
+     "label": "Can children's photos be posted publicly?",
+     "unit": ""
+    },
+    {
+     "sub": "Online safety"
+    },
+    {
+     "name": "gaming_chat_rules",
+     "type": "text",
+     "label": "Rules for gaming chat and messaging with people they don't know",
+     "unit": ""
+    },
+    {
+     "name": "notify_online_24h",
+     "type": "check",
+     "label": "We tell each other within 24 hours about cyberbullying, unwanted contact from adults, or anything sexual sent to or from a child."
+    }
+   ]
+  },
+  {
+   "title": "Parenting Schedule",
+   "fields": [
+    {
+     "name": "sched_regular",
+     "type": "long",
+     "label": "Regular schedule you propose",
+     "unit": ""
+    },
+    {
+     "name": "sched_exchanges",
+     "type": "text",
+     "label": "Where and when exchanges happen",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Holidays & Special Days",
+   "fields": [
+    {
+     "name": "holidays_plan",
+     "type": "long",
+     "label": "How you propose to share holidays, birthdays and school breaks",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Major Decisions",
+   "fields": [
+    {
+     "name": "decision_making",
+     "type": "long",
+     "label": "How you propose to make major decisions together (school, health, religion, activities)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "Other Child Costs",
+   "fields": [
+    {
+     "name": "expenses_plan",
+     "type": "long",
+     "label": "How you propose to share other costs (medical, school, childcare)",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "If a Parent Wants to Move",
+   "fields": [
+    {
+     "name": "relocation_notice_days",
+     "type": "text",
+     "label": "Written notice before either parent moves",
+     "unit": "days"
+    },
+    {
+     "name": "relocation_plan",
+     "type": "long",
+     "label": "What you propose if a move would change the schedule or school",
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "title": "How We'll Handle Disagreements",
+   "fields": [
+    {
+     "name": "dis_keep_from_children",
+     "type": "check",
+     "label": "Disagreements are never discussed in front of the children or through them."
+    },
+    {
+     "name": "dis_in_writing",
+     "type": "check",
+     "label": "Important decisions, and the reasons for them, are put in writing in the app."
+    },
+    {
+     "name": "dis_child_voice",
+     "type": "check",
+     "label": "Older children's views are heard, but the adults make the decision."
+    },
+    {
+     "sub": "Medical & dental decisions"
+    },
+    {
+     "name": "med_emergency",
+     "type": "check",
+     "label": "Emergencies: Either parent may get emergency care right away and tells the other parent as soon as possible."
+    },
+    {
+     "name": "med_emergency_hours",
+     "type": "text",
+     "label": "Tell the other parent within",
+     "unit": "hours"
+    },
+    {
+     "name": "med_routine",
+     "type": "check",
+     "label": "Routine care (checkups, dentist, scheduled vaccines) doesn't need advance agreement; the other parent is told the results."
+    },
+    {
+     "name": "med_records",
+     "type": "check",
+     "label": "Both parents can talk directly with the children's doctors and see their records."
+    },
+    {
+     "name": "med_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "med_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "med_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "med_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "med_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "School & education decisions"
+    },
+    {
+     "name": "edu_daily",
+     "type": "check",
+     "label": "Day-to-day school matters (homework, projects, field trips) are handled by the parent with the children at the time."
+    },
+    {
+     "name": "edu_deadlines",
+     "type": "check",
+     "label": "If a school deadline is coming, we decide before it, even if that means a shorter discussion."
+    },
+    {
+     "name": "edu_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "edu_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "edu_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "edu_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "edu_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "Counseling & mental health"
+    },
+    {
+     "name": "couns_section5",
+     "type": "check",
+     "label": "We use the counselor-selection guidelines in Section 5."
+    },
+    {
+     "name": "couns_urgent",
+     "type": "check",
+     "label": "If a child may be at risk of harming themselves or others, either parent gets help right away and tells the other parent immediately."
+    },
+    {
+     "name": "couns_continue",
+     "type": "check",
+     "label": "Counseling already underway continues while we work out a disagreement."
+    },
+    {
+     "name": "couns_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "couns_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "couns_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "couns_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "couns_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "sub": "Extracurricular activities"
+    },
+    {
+     "name": "extra_continue",
+     "type": "check",
+     "label": "Activities already agreed continue while we work out a disagreement."
+    },
+    {
+     "name": "extra_written",
+     "type": "check",
+     "label": "A new activity that costs money or uses the other parent's time starts only after both parents agree in writing."
+    },
+    {
+     "name": "extra_child_interest",
+     "type": "check",
+     "label": "The child's own interest and commitment count heavily."
+    },
+    {
+     "name": "extra_notice",
+     "type": "text",
+     "label": "How and how soon you'll raise it with the other parent",
+     "unit": ""
+    },
+    {
+     "name": "extra_opinion",
+     "type": "text",
+     "label": "Who you'll ask for a neutral opinion",
+     "unit": ""
+    },
+    {
+     "name": "extra_days",
+     "type": "text",
+     "label": "Days to try to agree before the next step",
+     "unit": ""
+    },
+    {
+     "name": "extra_final",
+     "type": "radio",
+     "label": "If you still can't agree",
+     "options": {
+      "mediator": "Go to a mediator",
+      "coordinator": "Ask a parenting coordinator",
+      "court_order": "Follow the parent who has the final say in our court order",
+      "status_quo": "Keep things as they are until we agree"
+     }
+    },
+    {
+     "name": "extra_notes",
+     "type": "long",
+     "label": "Anything else about these decisions",
+     "unit": ""
+    },
+    {
+     "name": "review_months",
+     "type": "text",
+     "label": "Review this statement and any agreement",
+     "unit": "months, or sooner if a child's needs change."
+    }
+   ]
+  }
+ ]
+}

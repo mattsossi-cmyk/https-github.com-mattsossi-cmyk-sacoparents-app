@@ -18,7 +18,6 @@ def resolve_all(state):
         st = L.status_of(it)
         if st == "discussion":
             state = L.apply_action(state, "father", {"action": "use_option", "id": item_id, "fromRole": "mother"})
-            state = L.apply_action(state, "mother", {"action": "accept", "id": item_id})
         elif st == "empty":
             state = L.apply_action(state, "mother", {"action": "propose", "id": item_id, "leaveOut": True})
             state = L.apply_action(state, "father", {"action": "accept", "id": item_id})
@@ -92,12 +91,28 @@ class Actions(unittest.TestCase):
         self.assertEqual(L.status_of(s["items"]["commit_no_badmouth"]), "agreed")
         self.assertEqual(s["items"]["commit_no_badmouth"]["log"][-1]["by"], "father")
 
-    def test_use_option_then_accept(self):
+    def test_choosing_the_other_parents_answer_is_agreed(self):
         s = L.apply_action(self.s, "father", {"action": "use_option", "id": "phone_age", "fromRole": "mother"})
-        self.assertEqual(s["items"]["phone_age"]["accepted"], {"father": True, "mother": False})
-        s = L.apply_action(s, "mother", {"action": "accept", "id": "phone_age"})
+        self.assertEqual(s["items"]["phone_age"]["accepted"], {"father": True, "mother": True})
         self.assertEqual(s["items"]["phone_age"]["value"], "13")
         self.assertEqual(L.status_of(s["items"]["phone_age"]), "agreed")
+
+    def test_choosing_your_own_answer_needs_the_other_parent(self):
+        s = L.apply_action(self.s, "father", {"action": "use_option", "id": "phone_age", "fromRole": "father"})
+        self.assertEqual(s["items"]["phone_age"]["accepted"], {"father": True, "mother": False})
+        s = L.apply_action(s, "mother", {"action": "accept", "id": "phone_age"})
+        self.assertEqual((s["items"]["phone_age"]["value"], L.status_of(s["items"]["phone_age"])), ("12", "agreed"))
+
+    def test_every_change_is_a_new_version_but_notes_are_not(self):
+        v = self.s["version"]
+        s = L.apply_action(self.s, "father", {"action": "accept", "id": "commit_no_badmouth"})
+        self.assertEqual(s["version"], v + 1)
+        s = L.apply_action(s, "mother", {"action": "note", "id": "phone_age", "text": "hi"})
+        s = L.apply_action(s, "mother", {"action": "comment", "section": "schedule", "text": "Can we talk Sunday?"})
+        self.assertEqual(s["version"], v + 1)
+        self.assertEqual(s["sectionNotes"]["schedule"][0]["text"], "Can we talk Sunday?")
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "mother", {"action": "comment", "section": "nope", "text": "x"})
 
     def test_leave_out(self):
         s = L.apply_action(self.s, "father", {"action": "propose", "id": "commit_no_badmouth", "leaveOut": True})
@@ -153,10 +168,30 @@ class Signing(unittest.TestCase):
         with self.assertRaises(L.AgreementError):
             L.apply_action(s, "father", {"action": "propose", "id": "phone_age", "value": "14"})
         self.assertFalse(L.can_withdraw(s))
+        approved = s["version"]
+        self.assertEqual(s["finalHash"], s["signatures"]["mother"]["hash"])
+        self.assertEqual(s["signatures"]["father"]["version"], approved)
         s = L.apply_action(s, "father", {"action": "start_change"})
-        self.assertEqual((s["version"], s["status"], len(s["history"])), (2, "draft", 1))
+        self.assertEqual((s["version"], s["status"], len(s["history"])), (approved + 1, "draft", 1))
         self.assertEqual(s["signatures"], {"mother": None, "father": None})
         self.assertEqual(s["history"][0]["signatures"]["father"]["name"], "Marcus")
+        self.assertEqual(len(s["history"][0]["hash"]), 64)
+
+    def test_approval_must_match_the_version_read(self):
+        s = resolve_all(self.s)
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"] - 1})
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"]})
+        self.assertEqual(s["signatures"]["mother"]["hash"], L.version_hash(s))
+
+    def test_hash_covers_wording_not_notes(self):
+        s = resolve_all(self.s)
+        h = L.version_hash(s)
+        self.assertEqual(L.version_hash(L.apply_action(s, "mother", {"action": "note", "id": "phone_age", "text": "x"})), h)
+        s2 = L.apply_action(s, "mother", {"action": "propose", "id": "phone_age", "value": "15"})
+        s2 = L.apply_action(s2, "father", {"action": "accept", "id": "phone_age"})
+        self.assertNotEqual(L.version_hash(s2), h)
+        self.assertIn("15", L.version_text(s2))
 
     def test_change_after_one_signature_clears_it(self):
         s = resolve_all(self.s)
@@ -166,6 +201,24 @@ class Signing(unittest.TestCase):
 
     def test_withdraw_only_before_first_version(self):
         self.assertTrue(L.can_withdraw(self.s))
+
+
+class Sections(unittest.TestCase):
+    def test_sections_cover_every_item_once(self):
+        from agreement_sections import item_defs, SECTION_IDS
+        ids = [d["id"] for d in item_defs([1, 2])]
+        self.assertEqual(len(ids), len(set(ids)))
+        for needed in ("schedule", "holidays", "decisions", "education", "healthcare", "communication",
+                       "expenses", "relocation", "disputes"):
+            self.assertIn(needed, SECTION_IDS)
+
+    def test_new_proposals_are_shared_and_compared(self):
+        m = L.shared_subset(signed(sched_regular="Alternate weeks", relocation_notice_days="60", purpose="private"))
+        f = L.shared_subset(signed(sched_regular="alternate  weeks", relocation_notice_days="90"))
+        self.assertNotIn("purpose", m)
+        s = L.new_agreement({"mother": m, "father": f}, {})
+        self.assertEqual(L.status_of(s["items"]["sched_regular"]), "agreed")
+        self.assertEqual(L.status_of(s["items"]["relocation_notice_days"]), "discussion")
 
 
 class SharingLater(unittest.TestCase):

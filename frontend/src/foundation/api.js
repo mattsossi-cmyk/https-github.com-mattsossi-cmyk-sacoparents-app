@@ -25,5 +25,32 @@ export const sendAgreementAction = (change) =>
 export const withdrawAgreement = () => request('/coparenting-agreement', { method: 'DELETE' });
 export const getReadiness = () => request('/coparenting-agreement/readiness');
 
+export const getStatementAlign = () => request('/foundation-statement/align');
+export const sendStatementAlign = () => request('/foundation-statement/align', { method: 'POST' });
+
+// Downloads a PDF the server builds for this parent (their own statement, or the final approved agreement).
+export async function downloadFile(path, filename) {
+  let res;
+  try {
+    res = await api.get(path, { responseType: 'blob' });
+  } catch (e) {
+    let detail = '';
+    try {
+      detail = JSON.parse(await e.response.data.text()).detail;
+    } catch (ignored) {
+      detail = '';
+    }
+    throw new Error((typeof detail === 'string' && detail) || "Couldn't download it. Please try again.");
+  }
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 export const getPreviewSubmit = () => request('/preview-submit/me');
 export const sendPreviewSubmit = () => request('/preview-submit/me', { method: 'POST' });

@@ -1,41 +1,42 @@
-// The parent's private Foundation Statement, with autosave and the optional "Share" step.
-// The statement itself is the HTML file in public/foundation/, shown in a same-site frame.
-// onShared -> open the Co-Parenting Agreement page after sharing.
+// The parent's private Foundation Statement, with autosave. After signing: Print, Download, Share with Align and the
+// Co-Parenting Agreement step. The statement itself is the HTML file in public/foundation/, shown in a same-site frame.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { getStatement, getSharePreview, saveStatement, shareStatement } from './api';
-import { HoldNotice } from './AgreementHold';
+import { PenLine } from 'lucide-react';
+
+import { getStatement, saveStatement } from './api';
+import { fitFrame } from './frameFit';
+import { SignedStatementActions } from './SignedStatementActions';
+
+export { SHARED_PARTS } from './sharedParts';
 
 const SAVE_DELAY_MS = 800;
 
-export const SHARED_PARTS = [
-  "Your children's initials and ages",
-  'Commitments about communication and exchanges',
-  'School and counselor positions, and the outside support guidelines',
-  'The activities covenant, cost split and activity limit',
-  "Each child's 1-year goal",
-  'Bullying response steps (not what happened)',
-  'Event attendance',
-  "Phones, screens and social media rules, including each child's devices",
-  'How to handle disagreements, and the review period',
-];
-
-function formatDate(iso) {
-  if (!iso) return '';
-  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+function UnsignedNote({ onGoToSign }) {
+  return (
+    <section className="mx-4 mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" data-testid="statement-share-card">
+      <h2 className="text-lg font-bold text-slate-900">When you&rsquo;re ready, sign it</h2>
+      <p className="mt-2 text-slate-700">
+        Sign your statement in the last section. Then you can print it, download it, share your proposals with Align, or start a
+        Co-Parenting Agreement with your co-parent.
+      </p>
+      <button type="button" onClick={onGoToSign} data-testid="statement-go-to-sign" className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-4 font-bold text-slate-800 transition-colors hover:bg-slate-50">
+        <PenLine size={17} aria-hidden="true" /> Go to the signing section
+      </button>
+    </section>
+  );
 }
 
-export default function FoundationStatementPage({ onShared, hold = false }) {
+export default function FoundationStatementPage({ readiness, onShared }) {
   const [loaded, setLoaded] = useState(null); // { role, data, sharedAt }
   const [saveStatus, setSaveStatus] = useState('');
   const [signed, setSigned] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const frameRef = useRef(null);
   const timerRef = useRef(null);
   const pendingRef = useRef(null);
   const savingRef = useRef(Promise.resolve());
+  const unfitRef = useRef(() => {});
 
   useEffect(() => {
     getStatement()
@@ -44,6 +45,7 @@ export default function FoundationStatementPage({ onShared, hold = false }) {
         setSigned(Boolean(res.data && res.data.signed_at && res.data.sig_typed));
       })
       .catch((e) => setError(e.message));
+    return () => unfitRef.current();
   }, []);
 
   const flush = useCallback(() => {
@@ -74,6 +76,8 @@ export default function FoundationStatementPage({ onShared, hold = false }) {
     };
   }, [flush]);
 
+  const frameApi = () => frameRef.current && frameRef.current.contentWindow && frameRef.current.contentWindow.FoundationStatement;
+
   const onFrameLoad = () => {
     const win = frameRef.current && frameRef.current.contentWindow;
     if (!win || !win.FoundationStatement || !loaded) return;
@@ -83,37 +87,24 @@ export default function FoundationStatementPage({ onShared, hold = false }) {
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(flush, SAVE_DELAY_MS);
     });
+    unfitRef.current();
+    unfitRef.current = fitFrame(frameRef.current);
   };
 
-  const openPreview = async () => {
-    setError('');
+  const print = async () => {
     await flush();
-    try {
-      setPreview(await getSharePreview());
-    } catch (e) {
-      setError(e.message);
-    }
+    if (frameApi()) frameApi().print();
   };
-
-  const confirmShare = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await shareStatement();
-      setPreview(null);
-      if (onShared) onShared();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
+  const goToSign = () => {
+    const fs = frameApi();
+    if (fs) fs.goTo(fs.lastSection());
   };
 
   if (error && !loaded) return <p className="p-6 text-red-700" role="alert" data-testid="statement-load-error">{error}</p>;
   if (!loaded) return <p className="p-6 text-slate-500" data-testid="statement-loading">Loading your statement…</p>;
 
   return (
-    <div className="flex flex-col gap-4" data-testid="statement-page" data-role={loaded.role}>
+    <div className="flex flex-col gap-4" data-testid="statement-page" data-role={loaded.role} data-signed={signed ? 'yes' : 'no'}>
       <div className="flex items-center justify-between px-4 pt-4 text-sm text-slate-600">
         <span>Only you can see this statement.</span>
         <span aria-live="polite" data-testid="statement-save-status">{saveStatus}</span>
@@ -129,75 +120,10 @@ export default function FoundationStatementPage({ onShared, hold = false }) {
         style={{ height: '80vh' }}
       />
 
-      <div className="mx-4 mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" data-testid="statement-share-card">
-        <h2 className="text-lg font-bold text-slate-900">Share with your co-parent (optional)</h2>
-        {hold && <HoldNotice />}
-        {!hold && !signed && (
-          <p className="mt-2 text-slate-700">
-            Sign your statement at the end of the last section first. Then you can choose to share your proposals
-            to start a Co-Parenting Agreement.
-          </p>
-        )}
-        {!hold && signed && (
-          <>
-            <p className="mt-2 text-slate-700">
-              Sharing sends only your proposals for both homes to a draft Co-Parenting Agreement. Everything else in
-              your statement stays private.
-            </p>
-            {loaded.sharedAt && (
-              <p className="mt-2 text-sm text-slate-500">
-                You shared on {formatDate(loaded.sharedAt)}. Share again to update your proposals in the draft.
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={openPreview}
-              data-testid="statement-share-btn"
-              className="mt-4 rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700"
-            >
-              {loaded.sharedAt ? 'Share updated proposals' : 'Share with my co-parent'}
-            </button>
-          </>
-        )}
-        {error && <p className="mt-3 text-red-700" role="alert" data-testid="statement-share-error">{error}</p>}
-      </div>
-
-      {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="share-title" data-testid="statement-share-dialog">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
-            <h2 id="share-title" className="text-xl font-bold text-slate-900">What will be shared</h2>
-            <p className="mt-2 text-slate-700" data-testid="statement-share-count">
-              {preview.answersToShare} of your answers from these parts will go into the draft Co-Parenting Agreement:
-            </p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-700">
-              {SHARED_PARTS.map((p) => <li key={p}>{p}</li>)}
-            </ul>
-            <p className="mt-3 font-semibold text-slate-900">Everything else in your statement stays private.</p>
-            <p className="mt-1 text-sm text-slate-500">
-              That includes your purpose and vision, priorities, each child's needs and current standing, ratings,
-              observations, bullying concerns and your support plan.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={confirmShare}
-                data-testid="statement-share-confirm"
-                className="rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
-              >
-                {busy ? 'Sharing…' : 'Share'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreview(null)}
-                data-testid="statement-share-cancel"
-                className="rounded-md border border-slate-300 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+      {signed ? (
+        <SignedStatementActions role={loaded.role} readiness={readiness} sharedAt={loaded.sharedAt} flush={flush} onPrint={print} onShared={onShared} />
+      ) : (
+        <UnsignedNote onGoToSign={goToSign} />
       )}
     </div>
   );
