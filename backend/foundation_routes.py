@@ -1,0 +1,243 @@
+"""
+SA CoParents - API routes for Foundation Statements and the Co-Parenting Agreement (FastAPI + MongoDB/Motor).
+
+Add to the existing server, for example in server.py:
+
+    from foundation_routes import create_foundation_router, ensure_indexes, Parent
+
+    def to_parent(user) -> Parent:
+        # Map the app's logged-in user to a Parent. role must be "mother" or "father";
+        # family_id links the two co-parents (whatever the app already uses for that).
+        return Parent(user_id=user["id"], role=user["parent_role"], family_id=user["family_id"],
+                      name=user.get("full_name", ""))
+
+    app.include_router(create_foundation_router(db, get_current_user, to_parent, notify_coparent))
+
+    @app.on_event("startup")
+    async def _foundation_indexes():
+        await ensure_indexes(db)
+
+All routes live under /api. Privacy rules enforced here:
+  * A Foundation Statement is only ever read or written by its own parent.
+  * Sharing copies only SHARED_FIELDS, and only after the parent has signed their statement.
+  * Every agreement change goes through agreement_logic.apply_action with the logged-in
+    parent's role, so nobody can accept or sign for the other parent.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Awaitable, Callable, Dict, Optional
+
+from fastapi import APIRouter, Body, Depends, HTTPException
+
+import agreement_logic as logic
+
+
+@dataclass
+class Parent:
+    user_id: str
+    role: str        # "mother" or "father"
+    family_id: str   # shared by the two co-parents
+    name: str = ""
+
+
+# notify(family_id, to_role, message) -> sends an in-app / push notification to the other parent.
+Notifier = Callable[[str, str, str], Awaitable[None]]
+
+MAX_RETRIES = 3
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def ensure_indexes(db) -> None:
+    await db.foundation_statements.create_index("user_id", unique=True)
+    await db.foundation_shares.create_index([("family_id", 1), ("role", 1)], unique=True)
+    await db.coparenting_agreements.create_index("family_id", unique=True)
+
+
+# gate(parent, need) -> raises HTTPException when the agreement is paused ("use") or can't start yet ("start").
+Gate = Callable[[Parent, str], Awaitable[None]]
+
+
+def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Parent],
+                             notify: Optional[Notifier] = None, gate: Optional[Gate] = None) -> APIRouter:
+    router = APIRouter(prefix="/api")
+
+    async def current_parent(user=Depends(get_current_user)) -> Parent:
+        parent = to_parent(user)
+        if parent.role not in logic.ROLES or not parent.family_id:
+            raise HTTPException(403, "Your account isn't set up as a Mother or Father in a family yet.")
+        return parent
+
+    async def tell_other(parent: Parent, message: str) -> None:
+        if notify:
+            other = "father" if parent.role == "mother" else "mother"
+            await notify(parent.family_id, other, message)
+
+    def first_name(parent: Parent) -> str:
+        return (parent.name or logic.ROLE_LABEL[parent.role]).split(" ")[0]
+
+    async def agreement_view(parent: Parent, doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        if not doc:
+            return {"agreement": None, "viewer": parent.role, "rev": 0, "needsResponse": 0}
+        return {
+            "agreement": doc["state"],
+            "viewer": parent.role,
+            "rev": doc["rev"],
+            "needsResponse": logic.needs_response(doc["state"], parent.role),
+        }
+
+    async def family_names(family_id: str) -> Dict[str, str]:
+        names = {"mother": "", "father": ""}
+        async for s in db.foundation_statements.find({"family_id": family_id}, {"_id": 0, "role": 1, "data.parent_name": 1}):
+            names[s["role"]] = (s.get("data") or {}).get("parent_name", "")
+        return names
+
+    # ---------------------------------------------------------------- Foundation Statement (private)
+
+    @router.get("/foundation-statement")
+    async def get_statement(parent: Parent = Depends(current_parent)):
+        doc = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0})
+        share = await db.foundation_shares.find_one({"family_id": parent.family_id, "role": parent.role}, {"_id": 0, "shared_at": 1})
+        return {
+            "role": parent.role,
+            "data": (doc or {}).get("data", {}),
+            "updatedAt": (doc or {}).get("updated_at"),
+            "sharedAt": (share or {}).get("shared_at"),
+        }
+
+    @router.put("/foundation-statement")
+    async def save_statement(body: Dict[str, Any] = Body(...), parent: Parent = Depends(current_parent)):
+        try:
+            data = logic.clean_statement(body.get("data"))
+        except logic.AgreementError as e:
+            raise HTTPException(400, str(e))
+        now = _now()
+        await db.foundation_statements.update_one(
+            {"user_id": parent.user_id},
+            {"$set": {"user_id": parent.user_id, "family_id": parent.family_id, "role": parent.role,
+                      "data": data, "updated_at": now}},
+            upsert=True,
+        )
+        return {"updatedAt": now, "signed": logic.is_signed(data)}
+
+    @router.get("/foundation-statement/share-preview")
+    async def share_preview(parent: Parent = Depends(current_parent)):
+        doc = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1})
+        data = (doc or {}).get("data", {})
+        subset = logic.shared_subset(data)
+        answered = sum(1 for v in subset.values() if not logic._is_empty(v))
+        return {"signed": logic.is_signed(data), "answersToShare": answered, "fields": logic.SHARED_FIELDS}
+
+    @router.post("/foundation-statement/share")
+    async def share_statement(parent: Parent = Depends(current_parent)):
+        doc = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1})
+        data = (doc or {}).get("data", {})
+        if not logic.is_signed(data):
+            raise HTTPException(400, "Please sign your Foundation Statement before sharing.")
+        if gate:
+            await gate(parent, "start")
+
+        now = _now()
+        await db.foundation_shares.update_one(
+            {"family_id": parent.family_id, "role": parent.role},
+            {"$set": {"family_id": parent.family_id, "role": parent.role, "user_id": parent.user_id,
+                      "data": logic.shared_subset(data), "shared_at": now}},
+            upsert=True,
+        )
+
+        shares: Dict[str, Optional[Dict[str, Any]]] = {"mother": None, "father": None}
+        async for s in db.foundation_shares.find({"family_id": parent.family_id}, {"_id": 0}):
+            shares[s["role"]] = s["data"]
+        names = await family_names(parent.family_id)
+
+        for _ in range(MAX_RETRIES):
+            existing = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})
+            try:
+                state = logic.apply_share(existing["state"] if existing else None, shares, names)
+            except logic.AgreementError as e:
+                raise HTTPException(409, str(e))
+            if existing is None:
+                try:
+                    await db.coparenting_agreements.insert_one(
+                        {"family_id": parent.family_id, "rev": 1, "state": state, "updated_at": now})
+                except Exception:   # the other parent created it at the same moment; retry as an update
+                    continue
+                new_doc = {"rev": 1, "state": state}
+            else:
+                res = await db.coparenting_agreements.update_one(
+                    {"family_id": parent.family_id, "rev": existing["rev"]},
+                    {"$set": {"state": state, "rev": existing["rev"] + 1, "updated_at": now}},
+                )
+                if res.matched_count == 0:
+                    continue
+                new_doc = {"rev": existing["rev"] + 1, "state": state}
+            await tell_other(parent, f"{first_name(parent)} shared proposals for your Co-Parenting Agreement.")
+            return await agreement_view(parent, new_doc)
+        raise HTTPException(409, "The agreement was being updated at the same time. Please try again.")
+
+    # ---------------------------------------------------------------- Co-Parenting Agreement (shared)
+
+    @router.get("/coparenting-agreement")
+    async def get_agreement(parent: Parent = Depends(current_parent)):
+        if gate:
+            await gate(parent, "use")
+        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})
+        return await agreement_view(parent, doc)
+
+    @router.post("/coparenting-agreement/actions")
+    async def agreement_action(payload: Dict[str, Any] = Body(...), parent: Parent = Depends(current_parent)):
+        if gate:
+            await gate(parent, "start" if payload.get("action") == "sign" else "use")
+        for _ in range(MAX_RETRIES):
+            doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})
+            if not doc:
+                raise HTTPException(404, "There's no Co-Parenting Agreement yet.")
+            try:
+                state = logic.apply_action(doc["state"], parent.role, payload)
+            except logic.AgreementError as e:
+                raise HTTPException(400, str(e))
+            res = await db.coparenting_agreements.update_one(
+                {"family_id": parent.family_id, "rev": doc["rev"]},
+                {"$set": {"state": state, "rev": doc["rev"] + 1, "updated_at": _now()}},
+            )
+            if res.matched_count == 1:
+                new_doc = {"rev": doc["rev"] + 1, "state": state}
+                if state["status"] == "in_effect" and doc["state"]["status"] != "in_effect":
+                    await tell_other(parent, "Your Co-Parenting Agreement is signed by both parents and now in effect.")
+                elif payload.get("action") == "sign":
+                    await tell_other(parent, f"{first_name(parent)} signed the Co-Parenting Agreement. It's ready for your signature.")
+                else:
+                    await tell_other(parent, f"{first_name(parent)} updated your Co-Parenting Agreement.")
+                return await agreement_view(parent, new_doc)
+        raise HTTPException(409, "The other parent changed the agreement at the same time. Please refresh and try again.")
+
+    @router.delete("/coparenting-agreement")
+    async def withdraw_agreement(parent: Parent = Depends(current_parent)):
+        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})
+        if not doc:
+            return {"deleted": False}
+        if not logic.can_withdraw(doc["state"]):
+            raise HTTPException(409, "A signed agreement can't be deleted. Start a change instead.")
+        await db.coparenting_agreements.delete_one({"family_id": parent.family_id, "rev": doc["rev"]})
+        await db.foundation_shares.delete_many({"family_id": parent.family_id})
+        await tell_other(parent, f"{first_name(parent)} stopped sharing, so the draft Co-Parenting Agreement was deleted.")
+        return {"deleted": True}
+
+    # ---------------------------------------------------------------- "Download my information"
+
+    @router.get("/my-information/foundation")
+    async def export_mine(parent: Parent = Depends(current_parent)):
+        """Add this to the existing download: the parent's own statement plus the shared agreement."""
+        stmt = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1, "updated_at": 1})
+        agr = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
+        return {
+            "foundationStatement": stmt,
+            "coParentingAgreement": (agr or {}).get("state"),
+        }
+
+    return router

@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SA CoParents - Child-Focused Foundation Statement (Mother's Version)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0f2d4a;
+      --blue: #1e4b75;
+      --gold: #c59b27;
+      --gold-soft: #fdfaf3;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --card: #f8fafc;
+      --danger: #b91c1c;
+      --success: #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #525659;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* ---------- Toolbar (screen only) ---------- */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 45, 74, 0.97);
+      color: #fff;
+      padding: 10px 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+    .toolbar-inner {
+      max-width: 8.5in;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; letter-spacing: 0.4px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar-note { width: 100%; font-size: 12px; color: #cbd5e1; }
+    .status { font-size: 13px; color: #86efac; min-height: 1em; }
+
+    .btn {
+      font: 600 14px 'Inter', sans-serif;
+      padding: 9px 14px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+    .btn-primary { background: var(--gold); color: #111; }
+    .btn-primary:hover { background: #e5b32f; }
+    .btn-outline { background: transparent; color: #e2e8f0; border-color: #94a3b8; }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+    .btn-sign { background: var(--navy); color: #fff; }
+    .btn-sign:hover { background: var(--blue); }
+
+    /* ---------- Document ---------- */
+    .doc { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 20px 12px 0; }
+    .sheet {
+      width: 100%;
+      max-width: 8.5in;
+      background: #fff;
+      padding: 28px 32px 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      border-radius: 4px;
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 42px; height: 42px; flex-shrink: 0; }
+    .brand-name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 20px; color: var(--navy); line-height: 1.1; }
+    .brand-sub { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+    .badge-wrap { text-align: right; flex-shrink: 0; }
+    .badge {
+      display: inline-block;
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .sec-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+
+    .sheet-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 20px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .sheet-foot .foot-left { font-weight: 600; color: var(--navy); }
+    .sheet-foot .foot-mid { font-style: italic; }
+    .sheet-foot .foot-right { font-weight: 700; }
+
+    .sheet-body { display: flex; flex-direction: column; gap: 14px; }
+
+    h2.section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 19px;
+      color: var(--navy);
+      border-left: 4px solid var(--gold);
+      padding-left: 9px;
+      line-height: 1.25;
+    }
+    h3.subhead { font-size: 15px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+    .section-subtitle { font-size: 13px; color: var(--muted); font-style: italic; margin-top: -8px; }
+    .lead { font-size: 14px; color: #334155; }
+
+    .card { background: var(--card); border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .callout { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 10px 12px; font-size: 13px; color: #475569; border-radius: 0 4px 4px 0; }
+    .about-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #1e3a5f; }
+    .covenant { background: #f0fdf4; border: 1px solid #86efac; border-left: 4px solid var(--success); padding: 10px 12px; border-radius: 4px; font-size: 13px; color: #14532d; }
+    .warning { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid var(--danger); padding: 10px 12px; border-radius: 4px; font-size: 13px; color: #991b1b; }
+
+    /* Disagreement area cards */
+    .area { border-left: 4px solid var(--blue); }
+    .area-title { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--navy); }
+
+    /* ---------- Fields ---------- */
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field > label, .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .hint { font-size: 12px; font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+    input[type="text"], input[type="date"], input[type="number"], textarea {
+      width: 100%;
+      font: 16px 'Inter', sans-serif;
+      color: #0f172a;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(30, 75, 117, 0.18);
+    }
+    textarea { resize: none; overflow: hidden; line-height: 1.45; min-height: 64px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .children-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .child-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .child-card .child-head { font-size: 12px; font-weight: 700; color: var(--navy); border-bottom: 1px solid var(--border); padding-bottom: 3px; }
+    .child-card input { font-size: 15px; padding: 6px 8px; }
+
+    .check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #334155; padding: 3px 0; cursor: pointer; }
+    .check input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--navy); }
+    .check-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+
+    /* Ratings */
+    fieldset.rating { border: none; border-bottom: 1px dotted #cbd5e1; padding: 8px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    fieldset.rating:last-child { border-bottom: none; }
+    fieldset.rating legend { float: left; width: 58%; font-size: 14px; color: #334155; padding: 0; }
+    .scale { display: flex; gap: 6px; }
+    .scale label { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 600; color: var(--navy); gap: 2px; min-width: 32px; cursor: pointer; }
+    .scale input { width: 20px; height: 20px; accent-color: var(--navy); }
+
+    /* Single-choice lists */
+    fieldset.choice { border: none; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+    fieldset.choice legend { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; padding: 0; }
+
+    /* Tables */
+    table.rtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .rtable th, .rtable td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+    .rtable th { background: #f1f5f9; color: var(--navy); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .rtable td textarea { min-height: 56px; font-size: 15px; }
+    .child-label { font-weight: 700; color: var(--navy); }
+    .empty-row td { color: var(--muted); font-style: italic; text-align: center; }
+    .is-hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Small inline inputs */
+    .inline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+    .inline-row input { width: 80px; }
+    .error-msg { font-size: 13px; color: var(--danger); min-height: 1em; }
+
+    /* Signature */
+    .sign-box { border: 1px dashed var(--border); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .sig-status { font-size: 14px; font-weight: 600; }
+    .sig-status.signed { color: var(--success); }
+    .sig-status.unsigned { color: var(--muted); }
+    .sig-status.warn { color: var(--danger); }
+
+    /* Print-only pieces */
+    .print-only, .print-text { display: none; }
+    .wet-sign { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 8px; }
+    .wet-line { border-bottom: 1px solid #334155; height: 28px; margin-bottom: 4px; }
+    .wet-label { font-size: 9pt; font-weight: 700; color: var(--navy); text-transform: uppercase; }
+    .screen-note { font-size: 13px; color: var(--muted); font-style: italic; }
+
+    /* ---------- Phones ---------- */
+    @media screen and (max-width: 680px) {
+      .doc { padding: 12px 8px 0; gap: 16px; }
+      .sheet { padding: 18px 14px 16px; }
+      .sheet-head { flex-direction: column; align-items: flex-start; }
+      .badge-wrap { text-align: left; }
+      .grid-2, .check-list { grid-template-columns: 1fr; }
+      .children-grid { grid-template-columns: 1fr 1fr; }
+      fieldset.rating legend { width: 100%; float: none; margin-bottom: 4px; }
+      .rtable thead { display: none; }
+      .rtable, .rtable tbody, .rtable tr, .rtable td { display: block; width: 100%; }
+      .rtable tr { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; padding: 6px; background: #fff; }
+      .rtable td { border: none; padding: 6px 4px; }
+      .rtable td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--navy);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .sheet-foot { flex-direction: column; }
+    }
+
+    /* ---------- Print: US Letter ---------- */
+    @page { size: letter portrait; margin: 0.45in 0.55in; }
+
+    @media print {
+      body { background: #fff; font-size: 10pt; padding: 0; }
+      .toolbar, .no-print, .screen-note { display: none !important; }
+      .print-only { display: block; }
+      .doc { padding: 0; gap: 0; display: block; }
+      .sheet { max-width: none; box-shadow: none; border-radius: 0; padding: 0; break-before: page; page-break-before: always; }
+      .sheet:first-child { break-before: auto; page-break-before: auto; }
+      .sheet-head, .callout, .covenant, .warning, fieldset.rating, .rtable tr, .sign-box, .wet-sign, .field, .check { break-inside: avoid; page-break-inside: avoid; }
+      h2.section-title, h3.subhead, .area-title { break-after: avoid; page-break-after: avoid; }
+      h2.section-title { font-size: 13pt; }
+      .lead, .check, .callout, .about-note, .covenant, .warning, .rtable { font-size: 9pt; }
+      .field > label, .field-label, fieldset.choice legend { font-size: 8pt; }
+      input[type="text"], input[type="date"], input[type="number"] { font-size: 9.5pt; padding: 3px 6px; background: transparent; border-color: #cbd5e1; }
+      textarea { display: none !important; }
+      .print-text {
+        display: block;
+        white-space: pre-wrap;
+        font-size: 9.5pt;
+        line-height: 1.4;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 5px 7px;
+        min-height: 40px;
+      }
+      .check input, .scale input { width: 13px; height: 13px; }
+      .sheet-foot { font-size: 7.5pt; }
+      ::placeholder { color: transparent !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen toolbar -->
+  <div class="toolbar no-print">
+    <div class="toolbar-inner">
+      <div class="toolbar-title">SA CoParents • Mother's Foundation Statement</div>
+      <div class="toolbar-actions">
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-outline" id="saveBtn">Save draft</button>
+        <button type="button" class="btn btn-outline" id="resetBtn">Reset</button>
+        <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
+      </div>
+      <div class="toolbar-note">Drafts save in this browser only. Don't save on a shared phone or computer.</div>
+    </div>
+  </div>
+
+  <form id="foundationForm" autocomplete="off" novalidate>
+    <main class="doc">
+
+      <!-- ================= SECTION 1 ================= -->
+      <section class="sheet" data-sub="Child-Focused Foundation Statement">
+        <div class="sheet-body">
+          <div class="callout">
+            <strong>MOTHER'S STATEMENT PRINCIPLE:</strong> This statement records a mother's long-term commitment to active involvement, unconditional support, and emotional presence in her children's lives.
+          </div>
+
+          <div class="about-note">
+            <strong>About this statement:</strong> It records one mother's own goals and commitments and stays private. It is not a legal agreement or court order. Where it describes what "both parents" will do, that is this mother's proposal. Those proposals are the only part that can be shared, and only if you choose to start a Co-Parenting Agreement.
+          </div>
+
+          <div class="card">
+            <div class="grid-2">
+              <div class="field">
+                <label for="parent_name">Mother's full name</label>
+                <input type="text" id="parent_name" name="parent_name" placeholder="Full legal name" autocomplete="name">
+              </div>
+              <div class="field">
+                <label for="statement_date">Date completed</label>
+                <input type="date" id="statement_date" name="statement_date">
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 6px;">
+              <span class="field-label">Children covered by this statement <span class="hint">(up to 5; use initials to protect privacy)</span></span>
+              <div class="children-grid" id="childrenGrid"></div>
+            </div>
+          </div>
+
+          <h2 class="section-title">My Purpose for My Children</h2>
+          <p class="section-subtitle">A mother's foundational vision of security, character, and lifelong support</p>
+          <div class="field">
+            <label for="purpose">State your main purpose as a mother: what you want your children to remember and feel about your role in their lives, and the emotional safety you pledge to protect.</label>
+            <textarea id="purpose" name="purpose" rows="5" placeholder="Example: My purpose as a mother is to be a rock of security, integrity, and warmth for my children. I want them to know their mother is fully present, invested in their dreams, and models respect, honesty, and resilience..."></textarea>
+          </div>
+
+          <h2 class="section-title">Vision for My Children's Future</h2>
+          <div class="field">
+            <label for="vision">What kind of people do you hope your children become? What values, skills, and character traits will you nurture as their mother?</label>
+            <textarea id="vision" name="vision" rows="5" placeholder="Example: I hope to raise confident, kind, and capable children who feel secure in both homes. I will encourage perseverance, curiosity in learning, and the strength to face hard things with dignity..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 2 ================= -->
+      <section class="sheet" data-sub="Child-Focused Foundation Statement">
+        <div class="sheet-body">
+          <h2 class="section-title">My Parenting Priorities</h2>
+          <p class="section-subtitle">Core principles guiding my decisions as a mother and co-parent</p>
+
+          <div class="card">
+            <p class="lead"><strong>Tick the commitments most important for your children:</strong></p>
+            <div class="check-list">
+              <label class="check"><input type="checkbox" name="prio_consistency"><span>Consistent and dependable physical presence</span></label>
+              <label class="check"><input type="checkbox" name="prio_respect_coparent"><span>Speaking respectfully about their father in front of the children</span></label>
+              <label class="check"><input type="checkbox" name="prio_conflict_free"><span>Keeping adult money and legal matters away from the children</span></label>
+              <label class="check"><input type="checkbox" name="prio_extracurricular"><span>Supporting sports, 4-H, Scouts, and creative interests</span></label>
+              <label class="check"><input type="checkbox" name="prio_routines"><span>Structured routines, healthy sleep, and fair discipline</span></label>
+              <label class="check"><input type="checkbox" name="prio_open_comm"><span>A safe space to share feelings without judgment</span></label>
+              <label class="check"><input type="checkbox" name="prio_academics"><span>Active involvement in school, projects, and with teachers</span></label>
+              <label class="check"><input type="checkbox" name="prio_moral_values"><span>Teaching accountability, hard work, and integrity</span></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="priority_elaboration">How will you put these priorities into practice each week?</label>
+            <textarea id="priority_elaboration" name="priority_elaboration" rows="4" placeholder="Describe what these priorities look like during your parenting time..."></textarea>
+          </div>
+
+          <h2 class="section-title">Children's Current Needs</h2>
+          <p class="lead">For each child, note a key need right now and how you will meet it.</p>
+          <table class="rtable">
+            <thead>
+              <tr>
+                <th style="width: 18%;">Child</th>
+                <th style="width: 38%;">Key emotional or developmental need</th>
+                <th style="width: 44%;">Mother's plan to meet this need</th>
+              </tr>
+            </thead>
+            <tbody id="needsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 3 ================= -->
+      <section class="sheet" data-sub="Child-Focused Foundation Statement">
+        <div class="sheet-body">
+          <h2 class="section-title">Commitments I Am Making as a Mother</h2>
+          <p class="section-subtitle">Personal promises for the wellbeing of my children</p>
+
+          <div class="card">
+            <label class="check"><input type="checkbox" name="commit_no_badmouth"><span><strong>No disparagement:</strong> I will never criticize or speak badly of the children's father in front of them or where they can hear, and I will correct others who do.</span></label>
+            <label class="check"><input type="checkbox" name="commit_no_messenger"><span><strong>Direct communication:</strong> I will never use my children as messengers or informants about their father's home, relationships, or personal life.</span></label>
+            <label class="check"><input type="checkbox" name="commit_transitions"><span><strong>Peaceful exchanges:</strong> I will keep drop-offs and pick-ups on time, calm, and free of tension or confrontation.</span></label>
+            <label class="check"><input type="checkbox" name="commit_call_access"><span><strong>Contact with their father:</strong> I will support reasonable phone, video, or message contact between the children and their father without listening in or interfering.</span></label>
+          </div>
+
+          <div class="field">
+            <label for="specific_commitments">Any other commitments you are making</label>
+            <textarea id="specific_commitments" name="specific_commitments" rows="4" placeholder="For example: consistency, managing frustration, health, lifestyle, or a parenting class you'll complete..."></textarea>
+          </div>
+
+          <h2 class="section-title">Goals for the Next 12 Months</h2>
+          <p class="section-subtitle">What progress you want to see over the next year</p>
+          <div class="field">
+            <label for="goals_12mo">My 12-month goals</label>
+            <textarea id="goals_12mo" name="goals_12mo" rows="5" placeholder="1. Be on time for every school drop-off and exchange.&#10;2. Set up a homework and reading space for each school-age child.&#10;3. Keep communication with their father respectful and focused on the children..."></textarea>
+          </div>
+
+          <p class="screen-note">You'll sign the statement at the end, in the last section.</p>
+          <div class="wet-sign print-only">
+            <div><div class="wet-line"></div><div class="wet-label">Mother's signature (if signing by hand)</div></div>
+            <div><div class="wet-line"></div><div class="wet-label">Date</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 4 ================= -->
+      <section class="sheet" data-sub="Supplement: Paths to Grow &amp; Wellbeing">
+        <div class="sheet-body">
+          <div class="callout">
+            <strong>PATHS TO GROW:</strong> Focused on whole-child progress (school, activities, character, and confidence) while avoiding labels that can stick to a child.
+          </div>
+
+          <h2 class="section-title">How the Children Are Doing Overall</h2>
+          <p class="section-subtitle">Mother's observations. 1 = needs attention, 5 = thriving.</p>
+
+          <div class="card" id="ratingsCard"></div>
+
+          <h2 class="section-title">What Helps the Children Feel Secure in My Home</h2>
+          <div class="field">
+            <label for="home_security">Routines, rituals, and habits that help them feel grounded and happy with you</label>
+            <textarea id="home_security" name="home_security" rows="4" placeholder="For example: family dinners, bedtime reading, weekend outdoor time..."></textarea>
+          </div>
+
+          <h2 class="section-title">Changes in Mood or Behaviour I Have Noticed</h2>
+          <div class="field">
+            <label for="observed_stressors">What you've noticed (for example after exchanges or stressful times) and how you help</label>
+            <textarea id="observed_stressors" name="observed_stressors" rows="4" placeholder="Describe what you've seen and what helps, without blaming either home..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 5 ================= -->
+      <section class="sheet" data-sub="Educational Support &amp; Neutral Guidance">
+        <div class="sheet-body">
+          <h2 class="section-title">School Counselors &amp; Educators</h2>
+          <p class="section-subtitle">Working with teachers and school counselors so the children can thrive</p>
+
+          <div class="card">
+            <p class="lead"><strong>Mother's position on school counselor check-ins:</strong></p>
+            <label class="check"><input type="checkbox" name="school_counselor_allowed"><span>Either parent or the school may arrange school counselor check-ins without unnecessary delay.</span></label>
+            <label class="check"><input type="checkbox" name="counselor_neutral"><span>School counselors stay neutral supporters of the children and are not drawn into court disputes.</span></label>
+            <label class="check"><input type="checkbox" name="school_records_equal"><span>Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes.</span></label>
+          </div>
+
+          <h2 class="section-title">If Outside Support Is Needed</h2>
+          <p class="lead">If tutoring, coaching, or counseling is needed, the mother proposes these guidelines:</p>
+          <table class="rtable">
+            <thead>
+              <tr><th style="width: 28%;">Area</th><th>Mother's proposed standard</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Area"><strong>Choosing a professional</strong></td>
+                <td data-label="Mother's proposed standard">A licensed, objective professional chosen by both parents. If they can't agree within 14 days, the school counselor or pediatrician suggests 3 options and the parents take turns crossing one off.</td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Parent involvement</strong></td>
+                <td data-label="Mother's proposed standard">Both parents have an equal chance to attend the first meeting and parent feedback sessions.</td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Child's privacy</strong></td>
+                <td data-label="Mother's proposed standard">Sessions stay a private, safe space for the child. Parents won't question the child about what was said.</td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Not for court</strong></td>
+                <td data-label="Mother's proposed standard">Support providers are there for the child's growth and healing, not as witnesses in custody matters.</td>
+              </tr>
+            </tbody>
+          </table>
+          <label class="check"><input type="checkbox" name="protocol_support"><span>I support these guidelines.</span></label>
+
+          <h2 class="section-title">My Support Plan</h2>
+          <div class="field">
+            <label for="counseling_strategy">How you will support your children's learning and emotional growth</label>
+            <textarea id="counseling_strategy" name="counseling_strategy" rows="5" placeholder="Example: I will check school portals, keep reading routines, and contact teachers early. If a child seems sad or anxious for a long time, I will work with their father to find qualified support and follow its advice at home..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 6 ================= -->
+      <section class="sheet" data-sub="Supplement: Paths to Grow (Up to 5 Children)">
+        <div class="sheet-body">
+          <div class="covenant">
+            <strong>ACTIVITIES &amp; SOCIAL EVENTS COVENANT (MOTHER'S PROPOSAL):</strong><br>
+            <em>"A child's school, activities (sports, 4-H, Scouts, arts, music) and time with friends belong to the child. Neither parent will keep a child from practices, games, meetings, club activities, or important social events just because they fall during that parent's time. Both parents will provide transport, gear, and encouragement, whoever's day it is."</em>
+          </div>
+          <label class="check"><input type="checkbox" name="covenant_commit"><span>I will follow this covenant during my parenting time.</span></label>
+
+          <h2 class="section-title">Paths to Grow: Progress for Each Child</h2>
+          <p class="section-subtitle">Where each child is now, and where you hope they'll be in a year</p>
+          <table class="rtable">
+            <thead>
+              <tr>
+                <th style="width: 16%;">Child</th>
+                <th style="width: 42%;">Where they are now</th>
+                <th style="width: 42%;">Mother's 1-year goal</th>
+              </tr>
+            </thead>
+            <tbody id="ptgBody"></tbody>
+          </table>
+
+          <h2 class="section-title">Activity Costs &amp; Balance</h2>
+          <div class="grid-2">
+            <div class="card">
+              <span class="field-label">Proposed split of activity costs</span>
+              <div class="inline-row">
+                <label for="father_cost_share">Father</label>
+                <input type="number" id="father_cost_share" name="father_cost_share" min="0" max="100" inputmode="numeric" placeholder="50"><span>%</span>
+                <label for="mother_cost_share">Mother</label>
+                <input type="number" id="mother_cost_share" name="mother_cost_share" min="0" max="100" inputmode="numeric" placeholder="50"><span>%</span>
+              </div>
+              <div class="error-msg" id="costError" role="alert"></div>
+            </div>
+            <div class="card">
+              <label class="field-label" for="max_activities">Most activities per child at one time</label>
+              <div class="inline-row">
+                <input type="number" id="max_activities" name="max_activities" min="1" max="4" inputmode="numeric" placeholder="2">
+                <span class="hint">Leaves room for family time and rest</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 7 ================= -->
+      <section class="sheet" data-sub="Peer Safety &amp; Bullying Plan">
+        <div class="sheet-body">
+          <h2 class="section-title">Bullying Concerns</h2>
+          <p class="section-subtitle">Supporting the child through parent teamwork, school advocacy, and confidence</p>
+
+          <div class="warning">
+            <strong>ANTI-BULLYING PLEDGE:</strong> If a child says they feel bullied, left out, threatened, or harassed (at school, in sports, or online), I will respond calmly and without defensiveness, won't blame the other parent's home, and will work with their father on concrete steps to protect them.
+          </div>
+
+          <div class="field">
+            <label for="bullying_concerns">Concerns you know about <span class="hint">(which child, where, and what happened)</span></label>
+            <textarea id="bullying_concerns" name="bullying_concerns" rows="4" placeholder="Describe any reported or observed incidents, how often, and how the child seemed affected..."></textarea>
+          </div>
+
+          <h2 class="section-title">How the Child Can Be Better Supported</h2>
+          <p class="lead">Steps you recommend for both parents, the school, and mentors:</p>
+          <table class="rtable">
+            <thead>
+              <tr><th style="width: 30%;">Area</th><th>Steps the mother recommends</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Area"><label for="bully_school_action"><strong>Working with the school</strong></label></td>
+                <td data-label="Steps the mother recommends"><textarea id="bully_school_action" name="bully_school_action" rows="2" placeholder="e.g. Joint meeting with the principal; seating change; hallway supervision..."></textarea></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><label for="bully_confidence_action"><strong>Building confidence</strong></label></td>
+                <td data-label="Steps the mother recommends"><textarea id="bully_confidence_action" name="bully_confidence_action" rows="2" placeholder="e.g. Martial arts for confidence, practicing what to say, encouraging good friendships..."></textarea></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><label for="bully_coparent_action"><strong>Parent-to-parent communication</strong></label></td>
+                <td data-label="Steps the mother recommends"><textarea id="bully_coparent_action" name="bully_coparent_action" rows="2" placeholder="e.g. Tell each other the same day if the child reports an incident; consistent message in both homes..."></textarea></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><label for="bully_digital_action"><strong>Online safety</strong></label></td>
+                <td data-label="Steps the mother recommends"><textarea id="bully_digital_action" name="bully_digital_action" rows="2" placeholder="e.g. Review group chats, block numbers in both homes, supervise gaming chat..."></textarea></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 class="section-title">Events: Both Parents Welcome</h2>
+          <div class="card">
+            <p class="lead">Both parents may attend public recitals, games, 4-H shows, graduations, and award ceremonies. I commit that:</p>
+            <label class="check"><input type="checkbox" name="attend_greet_freely"><span>The children may hug and greet both parents freely, without guilt.</span></label>
+            <label class="check"><input type="checkbox" name="attend_no_friction"><span>I won't sit or stand in a way meant to cause friction.</span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 8 ================= -->
+      <section class="sheet" data-sub="Smartphones, Social Media &amp; Digital Safety">
+        <div class="sheet-body">
+          <h2 class="section-title">Phones, Screens &amp; Social Media</h2>
+          <p class="section-subtitle">Proposed rules for both homes</p>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="field">
+                <label for="phone_age">Age for first smartphone</label>
+                <input type="text" id="phone_age" name="phone_age" placeholder="e.g. 13 / starting 8th grade">
+              </div>
+              <div class="field">
+                <label for="social_age">Age for social media accounts</label>
+                <input type="text" id="social_age" name="social_age" placeholder="e.g. 14 / starting high school">
+              </div>
+            </div>
+            <div class="card">
+              <div class="field">
+                <label for="curfew_school">School-night device curfew</label>
+                <input type="text" id="curfew_school" name="curfew_school" placeholder="e.g. 8:30 PM, devices charged in the kitchen">
+              </div>
+              <div class="field">
+                <label for="curfew_weekend">Weekend screen time</label>
+                <input type="text" id="curfew_weekend" name="curfew_weekend" placeholder="e.g. Up to 2 hours a day for fun">
+              </div>
+            </div>
+          </div>
+
+          <h3 class="subhead">Each child's devices</h3>
+          <table class="rtable">
+            <thead>
+              <tr>
+                <th style="width: 16%;">Child</th>
+                <th style="width: 26%;">Devices now</th>
+                <th style="width: 28%;">Who owns it and who pays</th>
+                <th style="width: 30%;">Apps &amp; social media allowed</th>
+              </tr>
+            </thead>
+            <tbody id="devBody"></tbody>
+          </table>
+
+          <h3 class="subhead">Same rules in both homes</h3>
+          <div class="card">
+            <div class="field">
+              <label for="controls_app">Parental-controls app and settings both homes use</label>
+              <input type="text" id="controls_app" name="controls_app" placeholder="e.g. Apple Screen Time or Google Family Link, same limits">
+            </div>
+            <div class="field">
+              <label for="device_free_times">Device-free times</label>
+              <input type="text" id="device_free_times" name="device_free_times" placeholder="e.g. Meals, homework, and the hour before bed">
+            </div>
+            <div class="field">
+              <label for="purchase_rules">Who approves app downloads and purchases, and the spending limit</label>
+              <input type="text" id="purchase_rules" name="purchase_rules" placeholder="e.g. Either parent approves free apps; purchases over $10 need both">
+            </div>
+            <label class="check"><input type="checkbox" name="phone_travels"><span><strong>Phone travels with the child:</strong> Neither parent keeps a child's phone from the other home.</span></label>
+            <label class="check"><input type="checkbox" name="charge_central"><span><strong>Shared charging spot:</strong> No phones, tablets, or internet-connected screens in bedrooms overnight.</span></label>
+            <label class="check"><input type="checkbox" name="passwords_shared"><span><strong>Shared access:</strong> Both parents can access the children's device passcodes, accounts, and parental controls.</span></label>
+          </div>
+
+          <h3 class="subhead">Contact &amp; privacy</h3>
+          <div class="card">
+            <div class="field">
+              <label for="call_window">Regular call or video time with the other parent</label>
+              <input type="text" id="call_window" name="call_window" placeholder="e.g. 7:00 to 7:30 PM each evening">
+            </div>
+            <label class="check"><input type="checkbox" name="call_protection"><span><strong>Calls stay open:</strong> Taking away a child's phone as a consequence won't cut off their contact with their father.</span></label>
+            <label class="check"><input type="checkbox" name="no_reading_messages"><span>Parents don't read a child's messages to find out about the other parent's home.</span></label>
+            <label class="check"><input type="checkbox" name="location_child_safety"><span>If a child's phone shares its location, it's for the child's safety only, and both parents have the same access or neither does.</span></label>
+            <label class="check"><input type="checkbox" name="no_tracking_coparent"><span><strong>No tracking the other parent:</strong> AirTags, location sharing, and tracking features are never used to follow the other parent.</span></label>
+          </div>
+
+          <h3 class="subhead">Posting online</h3>
+          <div class="card">
+            <label class="check"><input type="checkbox" name="no_post_coparent"><span>Neither parent posts about the other parent, the separation, or court matters.</span></label>
+            <label class="check"><input type="checkbox" name="no_child_social_pressure"><span>Neither parent asks a child to post, unfollow, block, or message anyone because of adult conflict.</span></label>
+            <label class="check"><input type="checkbox" name="no_location_posts"><span>Children's photos are never posted with school names, locations, or live check-ins.</span></label>
+            <div class="field">
+              <label for="photo_posting_rule">Can children's photos be posted publicly?</label>
+              <input type="text" id="photo_posting_rule" name="photo_posting_rule" placeholder="e.g. Private accounts only; no public posts of the children">
+            </div>
+          </div>
+
+          <h3 class="subhead">Online safety</h3>
+          <div class="card">
+            <div class="field">
+              <label for="gaming_chat_rules">Rules for gaming chat and messaging with people they don't know</label>
+              <input type="text" id="gaming_chat_rules" name="gaming_chat_rules" placeholder="e.g. Chat with friends only; no voice chat with strangers">
+            </div>
+            <label class="check"><input type="checkbox" name="notify_online_24h"><span>We tell each other within 24 hours about cyberbullying, unwanted contact from adults, or anything sexual sent to or from a child.</span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SECTION 9 ================= -->
+      <section class="sheet" data-sub="Handling Disagreements &amp; Final Affirmation">
+        <div class="sheet-body">
+          <h2 class="section-title">How We'll Handle Disagreements</h2>
+          <p class="section-subtitle">Your proposal for working through big decisions with the children's father</p>
+
+          <div class="about-note">
+            If your court order says which parent has the final say on medical, school, or counseling decisions, the court order applies. This section is about how you'll talk it through first and keep the children out of it.
+          </div>
+
+          <div class="card">
+            <p class="lead"><strong>For every disagreement:</strong></p>
+            <label class="check"><input type="checkbox" name="dis_keep_from_children"><span>Disagreements are never discussed in front of the children or through them.</span></label>
+            <label class="check"><input type="checkbox" name="dis_in_writing"><span>Important decisions, and the reasons for them, are put in writing in the app.</span></label>
+            <label class="check"><input type="checkbox" name="dis_child_voice"><span>Older children's views are heard, but the adults make the decision.</span></label>
+          </div>
+
+          <div id="areasWrap" style="display: flex; flex-direction: column; gap: 14px;"></div>
+
+          <div class="card">
+            <label class="field-label" for="review_months">Review this statement and any agreement</label>
+            <div class="inline-row">
+              <span>Every</span>
+              <input type="number" id="review_months" name="review_months" min="1" max="24" inputmode="numeric" placeholder="12">
+              <span>months, or sooner if a child's needs change.</span>
+            </div>
+          </div>
+
+          <h2 class="section-title">Final Affirmation</h2>
+          <p class="lead">This Foundation Statement is completed by the mother as a living plan for her care, love, and protection of her children. It is not a legal agreement or court order.</p>
+
+          <div class="sign-box">
+            <label class="check"><input type="checkbox" id="confirm_sign" name="confirm_sign"><span>I confirm, in good faith, that this statement reflects my own goals and commitments.</span></label>
+            <div class="field">
+              <label for="sig_typed">Type your full name to sign</label>
+              <input type="text" id="sig_typed" name="sig_typed" placeholder="Full name">
+            </div>
+            <input type="hidden" id="signed_at" name="signed_at">
+            <div class="no-print">
+              <button type="button" class="btn btn-sign" id="signBtn">Sign statement</button>
+            </div>
+            <div id="sigStatus" class="sig-status unsigned" role="status" aria-live="polite">Not signed yet.</div>
+          </div>
+
+          <div class="wet-sign print-only">
+            <div><div class="wet-line"></div><div class="wet-label">Mother's signature (if signing by hand)</div></div>
+            <div><div class="wet-line"></div><div class="wet-label">Date</div></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </form>
+
+  <script>
+    /*
+      SA CoParents - Foundation Statement (Mother's Version)
+      Mother's and Father's files are built from one template and use the same field names.
+
+      For the app (Emergent): replace the browser draft storage with the parent's account.
+        window.FoundationStatement.role          -> "mother"
+        window.FoundationStatement.getData()     -> plain object of every answer
+        window.FoundationStatement.setData(obj)  -> fill the form from a saved object
+        window.FoundationStatement.clear()       -> empty the form
+        document 'foundation:change' event       -> fires after any edit (use it to autosave)
+      Field names in getData() are stable and safe to use as database keys.
+    */
+    (function () {
+      const ROLE = 'Mother';
+      const STORAGE_KEY = 'sa_coparents_mother_foundation_v4';
+      const MAX_CHILDREN = 5;
+      const form = document.getElementById('foundationForm');
+      const SIG_FIELDS = ['confirm_sign', 'sig_typed', 'signed_at'];
+
+      const LOGO = '<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">' +
+        '<rect x="4" y="4" width="92" height="92" rx="16" fill="#0f2d4a"/>' +
+        '<circle cx="36" cy="38" r="10" fill="#c59b27"/><circle cx="64" cy="38" r="10" fill="#c59b27"/>' +
+        '<path d="M22 68C22 56 32 48 50 48C68 48 78 56 78 68V76H22V68Z" fill="#ffffff" fill-opacity="0.9"/></svg>';
+
+      const RATINGS = [
+        { name: 'rate_joy', label: '<strong>Confidence and joy:</strong> laughter, security, and natural enthusiasm' },
+        { name: 'rate_academic', label: '<strong>School:</strong> handles schoolwork without constant dread or distress' },
+        { name: 'rate_trans', label: '<strong>Moving between homes:</strong> comfortable going between both homes' },
+        { name: 'rate_sleep', label: '<strong>Sleep and health:</strong> restful sleep, steady appetite, active play' }
+      ];
+
+      const FINAL_STEPS = [
+        { value: 'mediator', text: 'Go to a mediator' },
+        { value: 'coordinator', text: 'Ask a parenting coordinator' },
+        { value: 'court_order', text: 'Follow the parent who has the final say in our court order' },
+        { value: 'status_quo', text: 'Keep things as they are until we agree' }
+      ];
+
+      const AREAS = [
+        {
+          key: 'med',
+          title: 'Medical &amp; dental decisions',
+          desc: 'Non-emergency treatment, medications, surgery, specialists, and changing doctors.',
+          opinion: 'e.g. Pediatrician or second opinion',
+          days: '5',
+          extras:
+            '<label class="check"><input type="checkbox" name="med_emergency"><span><strong>Emergencies:</strong> Either parent may get emergency care right away and tells the other parent as soon as possible.</span></label>' +
+            '<div class="inline-row"><label for="med_emergency_hours">Tell the other parent within</label>' +
+            '<input type="number" id="med_emergency_hours" name="med_emergency_hours" min="1" max="72" inputmode="numeric" placeholder="2"><span>hours</span></div>' +
+            '<label class="check"><input type="checkbox" name="med_routine"><span>Routine care (checkups, dentist, scheduled vaccines) doesn\'t need advance agreement; the other parent is told the results.</span></label>' +
+            '<label class="check"><input type="checkbox" name="med_records"><span>Both parents can talk directly with the children\'s doctors and see their records.</span></label>'
+        },
+        {
+          key: 'edu',
+          title: 'School &amp; education decisions',
+          desc: 'Changing schools, special programs, IEP or 504 plans, repeating a grade, and tutoring.',
+          opinion: 'e.g. Teacher or school counselor',
+          days: '7',
+          extras:
+            '<label class="check"><input type="checkbox" name="edu_daily"><span>Day-to-day school matters (homework, projects, field trips) are handled by the parent with the children at the time.</span></label>' +
+            '<label class="check"><input type="checkbox" name="edu_deadlines"><span>If a school deadline is coming, we decide before it, even if that means a shorter discussion.</span></label>'
+        },
+        {
+          key: 'couns',
+          title: 'Counseling &amp; mental health',
+          desc: 'Starting, changing, or stopping counseling, choosing a counselor, and evaluations.',
+          opinion: 'e.g. Pediatrician or school counselor',
+          days: '7',
+          extras:
+            '<label class="check"><input type="checkbox" name="couns_section5"><span>We use the counselor-selection guidelines in Section 5.</span></label>' +
+            '<label class="check"><input type="checkbox" name="couns_urgent"><span>If a child may be at risk of harming themselves or others, either parent gets help right away and tells the other parent immediately.</span></label>' +
+            '<label class="check"><input type="checkbox" name="couns_continue"><span>Counseling already underway continues while we work out a disagreement.</span></label>'
+        },
+        {
+          key: 'extra',
+          title: 'Extracurricular activities',
+          desc: 'Starting, stopping, or adding activities, travel teams, costs, and schedules.',
+          opinion: 'e.g. Coach or instructor',
+          days: '7',
+          extras:
+            '<label class="check"><input type="checkbox" name="extra_continue"><span>Activities already agreed continue while we work out a disagreement.</span></label>' +
+            '<label class="check"><input type="checkbox" name="extra_written"><span>A new activity that costs money or uses the other parent\'s time starts only after both parents agree in writing.</span></label>' +
+            '<label class="check"><input type="checkbox" name="extra_child_interest"><span>The child\'s own interest and commitment count heavily.</span></label>'
+        }
+      ];
+
+      /* ---------- Build repeated parts ---------- */
+      function buildHeadersAndFooters() {
+        const sections = document.querySelectorAll('section.sheet');
+        const total = sections.length;
+        sections.forEach(function (sec, idx) {
+          const n = idx + 1;
+          const head = document.createElement('div');
+          head.className = 'sheet-head';
+          head.innerHTML =
+            '<div class="brand">' + LOGO +
+              '<div><div class="brand-name">SA CoParents</div>' +
+              '<div class="brand-sub">' + sec.dataset.sub + '</div></div></div>' +
+            '<div class="badge-wrap"><span class="badge">' + ROLE + '\'s Version</span>' +
+              '<span class="sec-num">Section ' + n + ' of ' + total + '</span></div>';
+          sec.insertBefore(head, sec.firstChild);
+
+          const foot = document.createElement('div');
+          foot.className = 'sheet-foot';
+          foot.innerHTML =
+            '<span class="foot-left">© 2026 SA CoParents • sacoparentsapp.online</span>' +
+            '<span class="foot-mid">Child-Focused Foundation Statement • ' + ROLE + '\'s Version</span>' +
+            '<span class="foot-right">Section ' + n + ' of ' + total + '</span>';
+          sec.appendChild(foot);
+        });
+      }
+
+      function childCell(i) {
+        return '<td data-label="Child"><span class="child-label" data-child-label="' + i + '">Child ' + i + '</span></td>';
+      }
+      function areaCell(label, name, i, placeholder) {
+        return '<td data-label="' + label + '"><textarea id="' + name + '" name="' + name + '" rows="2" aria-label="Child ' + i + ': ' + label + '" placeholder="' + placeholder + '"></textarea></td>';
+      }
+      function emptyRow(cols) {
+        return '<tr class="empty-row" data-empty-row><td colspan="' + cols + '">Add your children\'s initials in Section 1 to fill this in.</td></tr>';
+      }
+
+      function buildChildren() {
+        let g = '', nRows = '', pRows = '', dRows = '';
+        for (let i = 1; i <= MAX_CHILDREN; i++) {
+          g += '<div class="child-card"><div class="child-head">Child ' + i + '</div>' +
+               '<input type="text" id="child' + i + '_init" name="child' + i + '_init" placeholder="Initials" aria-label="Child ' + i + ' initials">' +
+               '<input type="text" id="child' + i + '_age" name="child' + i + '_age" placeholder="Age / grade" aria-label="Child ' + i + ' age or grade">' +
+               '</div>';
+
+          nRows += '<tr data-child-row="' + i + '">' + childCell(i) +
+            areaCell('Key need', 'needs_c' + i + '_dev', i, 'e.g. Needs reassurance around schedule changes...') +
+            areaCell(ROLE + '\'s plan', 'needs_c' + i + '_action', i, 'e.g. Predictable calendar; one-on-one reading time...') +
+            '</tr>';
+
+          pRows += '<tr data-child-row="' + i + '">' + childCell(i) +
+            areaCell('Where they are now', 'ptg_c' + i + '_now', i, 'Interests, school, friendships, what\'s going well...') +
+            areaCell(ROLE + '\'s 1-year goal', 'ptg_c' + i + '_goal', i, 'Where you hope they\'ll be in a year...') +
+            '</tr>';
+
+          dRows += '<tr data-child-row="' + i + '">' + childCell(i) +
+            areaCell('Devices now', 'dev_c' + i + '_devices', i, 'e.g. Tablet; no phone yet') +
+            areaCell('Who owns it and who pays', 'dev_c' + i + '_owner', i, 'e.g. Phone on Mother\'s plan; repairs split 50/50') +
+            areaCell('Apps and social media allowed', 'dev_c' + i + '_apps', i, 'e.g. Messages with family only; no social media yet') +
+            '</tr>';
+        }
+        document.getElementById('childrenGrid').innerHTML = g;
+        document.getElementById('needsBody').innerHTML = emptyRow(3) + nRows;
+        document.getElementById('ptgBody').innerHTML = emptyRow(3) + pRows;
+        document.getElementById('devBody').innerHTML = emptyRow(4) + dRows;
+      }
+
+      function buildRatings() {
+        document.getElementById('ratingsCard').innerHTML = RATINGS.map(function (r) {
+          let opts = '';
+          for (let v = 1; v <= 5; v++) {
+            opts += '<label><input type="radio" name="' + r.name + '" value="' + v + '">' + v + '</label>';
+          }
+          return '<fieldset class="rating"><legend>' + r.label + '</legend><div class="scale">' + opts + '</div></fieldset>';
+        }).join('');
+      }
+
+      function buildAreas() {
+        document.getElementById('areasWrap').innerHTML = AREAS.map(function (a) {
+          const k = a.key;
+          const finals = FINAL_STEPS.map(function (f) {
+            return '<label class="check"><input type="radio" name="' + k + '_final" value="' + f.value + '"><span>' + f.text + '</span></label>';
+          }).join('');
+          return '<div class="card area">' +
+            '<h3 class="area-title">' + a.title + '</h3>' +
+            '<p class="lead">' + a.desc + '</p>' +
+            a.extras +
+            '<div class="field"><label for="' + k + '_notice">How and how soon you\'ll raise it with the other parent</label>' +
+              '<input type="text" id="' + k + '_notice" name="' + k + '_notice" placeholder="e.g. In the app, within 48 hours"></div>' +
+            '<div class="field"><label for="' + k + '_opinion">Who you\'ll ask for a neutral opinion</label>' +
+              '<input type="text" id="' + k + '_opinion" name="' + k + '_opinion" placeholder="' + a.opinion + '"></div>' +
+            '<div class="inline-row"><label for="' + k + '_days">Days to try to agree before the next step</label>' +
+              '<input type="number" id="' + k + '_days" name="' + k + '_days" min="1" max="60" inputmode="numeric" placeholder="' + a.days + '"></div>' +
+            '<fieldset class="choice"><legend>If you still can\'t agree</legend>' + finals + '</fieldset>' +
+            '<div class="field"><label for="' + k + '_notes">Anything else about these decisions</label>' +
+              '<textarea id="' + k + '_notes" name="' + k + '_notes" rows="2" placeholder="Optional"></textarea></div>' +
+            '</div>';
+        }).join('');
+      }
+
+      /* ---------- Children: labels and visible rows ---------- */
+      function refreshChildren() {
+        let any = false;
+        for (let i = 1; i <= MAX_CHILDREN; i++) {
+          const init = form.elements['child' + i + '_init'].value.trim();
+          const age = form.elements['child' + i + '_age'].value.trim();
+          const has = init !== '';
+          if (has) any = true;
+          const text = has ? init + (age ? ' (' + age + ')' : '') : 'Child ' + i;
+          document.querySelectorAll('[data-child-label="' + i + '"]').forEach(function (el) { el.textContent = text; });
+          document.querySelectorAll('[data-child-row="' + i + '"]').forEach(function (row) { row.classList.toggle('is-hidden', !has); });
+        }
+        document.querySelectorAll('[data-empty-row]').forEach(function (row) { row.classList.toggle('is-hidden', any); });
+      }
+
+      /* ---------- Text boxes grow; print shows full text ---------- */
+      function setupTextareas() {
+        form.querySelectorAll('textarea').forEach(function (ta) {
+          const mirror = document.createElement('div');
+          mirror.className = 'print-text';
+          mirror.setAttribute('aria-hidden', 'true');
+          ta.insertAdjacentElement('afterend', mirror);
+        });
+      }
+      function grow(ta) {
+        ta.style.height = 'auto';
+        ta.style.height = ta.scrollHeight + 2 + 'px';
+      }
+      function mirror(ta) {
+        const m = ta.nextElementSibling;
+        if (m && m.classList.contains('print-text')) m.textContent = ta.value;
+      }
+      function syncTextareas() {
+        form.querySelectorAll('textarea').forEach(function (ta) { grow(ta); mirror(ta); });
+      }
+
+      /* ---------- Cost split ---------- */
+      function checkCosts() {
+        const f = form.elements['father_cost_share'].value;
+        const m = form.elements['mother_cost_share'].value;
+        document.getElementById('costError').textContent =
+          (f !== '' && m !== '' && Number(f) + Number(m) !== 100) ? 'Father and Mother should add up to 100%.' : '';
+      }
+
+      /* ---------- Signing ---------- */
+      function formatSigned(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) +
+          ' at ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      }
+      function showSigStatus(msg, cls) {
+        const el = document.getElementById('sigStatus');
+        el.textContent = msg;
+        el.className = 'sig-status ' + cls;
+      }
+      function refreshSignature() {
+        const at = form.elements['signed_at'].value;
+        const name = form.elements['sig_typed'].value.trim();
+        if (at && name) showSigStatus('Signed electronically by ' + name + ' on ' + formatSigned(at) + '.', 'signed');
+        else showSigStatus('Not signed yet.', 'unsigned');
+      }
+      function sign() {
+        if (!form.elements['confirm_sign'].checked) { showSigStatus('Please tick the confirmation box first.', 'warn'); return; }
+        if (!form.elements['sig_typed'].value.trim()) { showSigStatus('Please type your full name to sign.', 'warn'); return; }
+        form.elements['signed_at'].value = new Date().toISOString();
+        refreshSignature();
+        notifyChange();
+      }
+      function clearSignature(msg) {
+        if (!form.elements['signed_at'].value) return;
+        form.elements['signed_at'].value = '';
+        showSigStatus(msg, 'warn');
+      }
+
+      /* ---------- Data in / out ---------- */
+      function getData() {
+        const data = {};
+        Array.prototype.forEach.call(form.elements, function (el) {
+          if (!el.name) return;
+          if (el.type === 'checkbox') data[el.name] = el.checked;
+          else if (el.type === 'radio') {
+            if (!(el.name in data)) data[el.name] = null;
+            if (el.checked) data[el.name] = el.value;
+          } else data[el.name] = el.value;
+        });
+        return data;
+      }
+      function setData(data) {
+        data = data || {};
+        Array.prototype.forEach.call(form.elements, function (el) {
+          if (!el.name || !(el.name in data)) return;
+          const v = data[el.name];
+          if (el.type === 'checkbox') el.checked = !!v;
+          else if (el.type === 'radio') el.checked = (v !== null && String(v) === el.value);
+          else el.value = v == null ? '' : v;
+        });
+        refreshAll();
+      }
+      function clear() {
+        form.reset();
+        form.elements['signed_at'].value = '';
+        refreshAll();
+      }
+      function refreshAll() {
+        refreshChildren();
+        syncTextareas();
+        checkCosts();
+        refreshSignature();
+      }
+      function notifyChange() {
+        document.dispatchEvent(new CustomEvent('foundation:change', { detail: getData() }));
+      }
+
+      /* ---------- Browser draft (stand-alone use only) ---------- */
+      let toastTimer;
+      function toast(msg) {
+        const el = document.getElementById('status');
+        el.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.textContent = ''; }, 2600);
+      }
+      function saveDraft() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(getData()));
+          toast('Draft saved in this browser.');
+        } catch (e) {
+          toast('Couldn\'t save here. Print or save as PDF instead.');
+        }
+      }
+      function loadDraft() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) setData(JSON.parse(raw));
+        } catch (e) { /* storage unavailable: start empty */ }
+      }
+      function resetForm() {
+        if (!window.confirm('Clear every answer on the ' + ROLE + '\'s Statement? This can\'t be undone.')) return;
+        clear();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+        toast('Form cleared.');
+        notifyChange();
+      }
+
+      /* ---------- Start ---------- */
+      buildHeadersAndFooters();
+      buildChildren();
+      buildRatings();
+      buildAreas();
+      setupTextareas();
+
+      form.addEventListener('input', function (e) {
+        const t = e.target;
+        if (t.tagName === 'TEXTAREA') { grow(t); mirror(t); }
+        if (/^child\d_/.test(t.name || '')) refreshChildren();
+        if (t.name === 'father_cost_share' || t.name === 'mother_cost_share') checkCosts();
+        if (t.type !== 'checkbox' && t.type !== 'radio') {
+          if (SIG_FIELDS.indexOf(t.name) === -1) {
+            if (form.elements['signed_at'].value) form.elements['confirm_sign'].checked = false;
+            clearSignature('You changed your answers after signing. Please sign again.');
+          } else if (t.name === 'sig_typed') {
+            clearSignature('Name changed. Please sign again.');
+          }
+        }
+        notifyChange();
+      });
+      form.addEventListener('change', function (e) {
+        const t = e.target;
+        if (t.type !== 'checkbox' && t.type !== 'radio') return;
+        if (SIG_FIELDS.indexOf(t.name) === -1) {
+          if (form.elements['signed_at'].value) form.elements['confirm_sign'].checked = false;
+          clearSignature('You changed your answers after signing. Please sign again.');
+        } else if (t.name === 'confirm_sign' && !t.checked) {
+          clearSignature('Confirmation removed. Please sign again.');
+        }
+        notifyChange();
+      });
+      form.addEventListener('submit', function (e) { e.preventDefault(); });
+
+      document.getElementById('signBtn').addEventListener('click', sign);
+      document.getElementById('saveBtn').addEventListener('click', saveDraft);
+      document.getElementById('resetBtn').addEventListener('click', resetForm);
+      document.getElementById('printBtn').addEventListener('click', function () { syncTextareas(); window.print(); });
+      window.addEventListener('beforeprint', syncTextareas);
+      window.addEventListener('resize', function () { form.querySelectorAll('textarea').forEach(grow); });
+
+      loadDraft();
+      refreshAll();
+
+      window.FoundationStatement = { role: 'mother', getData: getData, setData: setData, clear: clear };
+    })();
+  </script>
+</body>
+</html>

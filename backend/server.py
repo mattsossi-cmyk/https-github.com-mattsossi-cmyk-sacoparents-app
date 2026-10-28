@@ -107,6 +107,10 @@ from foundation_builder_routes import router as foundation_builder_router  # noq
 from foundation_status_routes import router as foundation_status_router  # noqa: E402
 from foundation_align_share import router as foundation_align_share_router  # noqa: E402
 from foundation_card_routes import router as foundation_card_router  # noqa: E402
+from foundation_routes import create_foundation_router, ensure_indexes as ensure_foundation_indexes  # noqa: E402
+from foundation_hookup import foundation_user, make_gate, make_notifier, router as agreement_readiness_router, to_parent  # noqa: E402
+from notifications import ensure_indexes as ensure_notification_indexes, router as notifications_router  # noqa: E402
+from preview_submit_routes import router as preview_submit_router  # noqa: E402
 from align_live_check import router as align_live_check_router  # noqa: E402
 from account_export import router as account_export_router  # noqa: E402
 from self_journey_routes import router as self_journey_router  # noqa: E402
@@ -289,6 +293,9 @@ api_router.include_router(foundation_builder_router)
 api_router.include_router(foundation_status_router)
 api_router.include_router(foundation_align_share_router)
 api_router.include_router(foundation_card_router)
+api_router.include_router(agreement_readiness_router)
+api_router.include_router(notifications_router)
+api_router.include_router(preview_submit_router)
 api_router.include_router(align_live_check_router)
 api_router.include_router(account_export_router)
 api_router.include_router(self_journey_router)
@@ -305,6 +312,9 @@ api_router.include_router(case_safety_internal_router)
 api_router.include_router(plan_options_router)
 api_router.include_router(help_router)
 app.include_router(api_router)
+# Foundation Statements + Co-Parenting Agreement (foundation_routes.py; its routes carry their own /api prefix).
+app.include_router(create_foundation_router(app.state.db, foundation_user, to_parent, make_notifier(app.state.db),
+                                            make_gate(app.state.db)))
 
 # CORS — allow credentials for cookie-based auth.
 #
@@ -343,6 +353,8 @@ app.add_middleware(
 async def startup_log():
     logger.info("SA CoParents backend ready. DB=%s", os.environ.get("DB_NAME"))
     await ensure_case_safety_indexes(app.state.db)
+    await ensure_foundation_indexes(app.state.db)
+    await ensure_notification_indexes(app.state.db)
     await seed_help_services(app.state.db)
     # Contract sanity: every duration advertised by the joint-artefact
     # share-link dialogs MUST be in `auth.SHARE_TOKEN_WINDOWS`. If not,

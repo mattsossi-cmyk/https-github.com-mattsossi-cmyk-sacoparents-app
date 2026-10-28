@@ -22,6 +22,9 @@ import { JourneyArtCard } from "./selfJourney/JourneyArtCard";
 import { ASSESS_ART, ASSESS_ORDER, NEEDS_ART, PP_ART } from "./selfJourney/selfJourneyArt";
 import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessProgressRing";
 import { JourneyCelebration } from "./selfJourney/JourneyCelebration";
+import SelfJourneyFinish from "../../foundation/SelfJourneyFinish";
+import { FoundationLinks } from "../../foundation/FoundationLinks";
+import { NotificationBell } from "../../components/notifications/NotificationBell";
 import { useJourneySummary } from "./selfJourney/useJourneySummary";
 import { useCoparentingDone } from "./selfJourney/useCoparentingDone";
 import { useChildNeeds } from "./childNeeds/useChildNeeds";
@@ -891,6 +894,7 @@ export function JourneyShell({
   const nextAssess = ASSESS_ORDER.find((k) => !assessDone[k]);
   const journeySummary = useJourneySummary(user?.user_id);
   const [celebrating, setCelebrating] = useState(false);
+  const [fsPrompt, setFsPrompt] = useState(false);
   // First time a parent reaches 5 of 5 on the Self Journey: confetti once, saved on the account.
   useEffect(() => {
     if (view !== "self" || nextAssess || journeySummary.celebrated || assessOpen || cpAssessOpen) return;
@@ -1013,6 +1017,7 @@ export function JourneyShell({
             Back
           </button>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <button
               type="button"
               data-testid="door-switch"
@@ -1114,7 +1119,8 @@ export function JourneyShell({
   if (view === "door") {
     return (
       <div data-testid="journey-shell" className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex justify-end items-center gap-2">
+          <NotificationBell />
           <button
             type="button"
             data-testid="journey-quick-exit"
@@ -1285,6 +1291,7 @@ export function JourneyShell({
           title="Self Journey"
           subtitle="Take the next step to build a safer, calmer, and more child-focused future."
         />
+        <FoundationLinks />
         {/* Same steps as the Journey page; each step opens here, in place. */}
         <JourneyFlow
           embedded
@@ -1483,10 +1490,24 @@ export function JourneyShell({
 
       <JourneyCelebration
         open={celebrating}
-        onClose={() => setCelebrating(false)}
+        onClose={() => {
+          setCelebrating(false);
+          setFsPrompt(true);
+        }}
         onPdf={journeySummary.downloadPdf}
         downloading={journeySummary.downloading}
       />
+      {fsPrompt && (
+        <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/50" role="dialog" aria-modal="true" aria-label="Prepare your Foundation Statement" data-testid="sj-finish-overlay">
+          <SelfJourneyFinish
+            onSkip={() => setFsPrompt(false)}
+            onStart={() => {
+              setFsPrompt(false);
+              navigate("/foundation-statement");
+            }}
+          />
+        </div>
+      )}
       {journeyOverlays}
     </div>
   );

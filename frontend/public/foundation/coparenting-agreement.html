@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SA CoParents - Co-Parenting Agreement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0f2d4a;
+      --blue: #1e4b75;
+      --gold: #c59b27;
+      --gold-soft: #fdfaf3;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --card: #f8fafc;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --amber: #b45309;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #525659;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 45, 74, 0.97);
+      color: #fff;
+      padding: 10px 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+    .toolbar-inner { max-width: 8.5in; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+    .toolbar-title { font-family: 'Cinzel', serif; font-weight: 700; font-size: 15px; letter-spacing: 0.4px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .summary { width: 100%; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #e2e8f0; align-items: center; }
+    .summary strong { color: #fff; }
+    .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #e2e8f0; cursor: pointer; }
+    .toggle input { width: 18px; height: 18px; accent-color: var(--gold); }
+    .demo-switch { display: inline-flex; gap: 4px; background: rgba(255,255,255,0.1); padding: 3px; border-radius: 6px; font-size: 13px; }
+    .demo-switch button { background: transparent; color: #e2e8f0; border: 0; padding: 4px 10px; border-radius: 4px; font: 600 13px 'Inter', sans-serif; cursor: pointer; }
+    .demo-switch button[aria-pressed="true"] { background: var(--gold); color: #111; }
+
+    .btn {
+      font: 600 14px 'Inter', sans-serif;
+      padding: 8px 13px;
+      min-height: 38px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #111; }
+    .btn-primary:hover:not(:disabled) { background: #e5b32f; }
+    .btn-outline-light { background: transparent; color: #e2e8f0; border-color: #94a3b8; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover:not(:disabled) { background: var(--blue); }
+    .btn-ghost { background: #fff; color: var(--navy); border-color: var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #fecaca; }
+    .btn-small { font-size: 13px; padding: 6px 10px; min-height: 34px; }
+
+    /* ---------- Document ---------- */
+    .doc { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 20px 12px 0; }
+    .sheet { width: 100%; max-width: 8.5in; background: #fff; padding: 28px 32px 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); border-radius: 4px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid var(--navy); padding-bottom: 8px; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 42px; height: 42px; flex-shrink: 0; }
+    .brand-name { font-family: 'Cinzel', serif; font-weight: 700; font-size: 20px; color: var(--navy); line-height: 1.1; }
+    .brand-sub { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+    .badge-wrap { text-align: right; flex-shrink: 0; }
+    .badge { display: inline-block; background: var(--navy); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; }
+    .sec-num { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .sheet-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 20px; font-size: 11px; color: var(--muted); }
+    .sheet-foot .foot-left { font-weight: 600; color: var(--navy); }
+    .sheet-foot .foot-mid { font-style: italic; }
+    .sheet-foot .foot-right { font-weight: 700; }
+    .sheet-body { display: flex; flex-direction: column; gap: 12px; }
+
+    h2.section-title { font-family: 'Playfair Display', serif; font-size: 19px; color: var(--navy); border-left: 4px solid var(--gold); padding-left: 9px; line-height: 1.25; }
+    h3.subhead { font-size: 15px; font-weight: 700; color: var(--navy); margin-top: 6px; }
+    .section-subtitle { font-size: 13px; color: var(--muted); font-style: italic; margin-top: -6px; }
+    .lead { font-size: 14px; color: #334155; }
+    .about-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #1e3a5f; }
+    .banner { border-radius: 6px; padding: 12px 14px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .banner.in-effect { background: #f0fdf4; border: 1px solid #86efac; color: #14532d; }
+    .banner.draft { background: var(--gold-soft); border: 1px solid #ecd9a6; color: #5b4510; }
+    .flash { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+    .empty-state { text-align: center; padding: 30px 10px; color: var(--muted); }
+
+    /* ---------- Items ---------- */
+    .item { border: 1px solid #e2e8f0; border-left: 4px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+    .item.st-agreed { border-left-color: var(--success); }
+    .item.st-proposed { border-left-color: var(--blue); }
+    .item.st-discussion { border-left-color: var(--amber); }
+    .item.st-empty { border-left-color: var(--muted); }
+    .item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .item-label { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.3px; }
+    .pill { flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .pill.agreed { background: #dcfce7; color: #14532d; }
+    .pill.proposed { background: #dbeafe; color: #1e3a8a; }
+    .pill.waiting { background: #e2e8f0; color: #334155; }
+    .pill.discussion { background: #fef3c7; color: #78350f; }
+    .pill.empty { background: #e2e8f0; color: #334155; }
+    .item-value { font-size: 14px; color: #1e293b; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .item-value.muted { color: var(--muted); font-style: italic; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .option { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .option-who { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+    .option-text { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .waiting-note { font-size: 13px; color: var(--muted); font-style: italic; }
+    .item-log { font-size: 12px; color: var(--muted); }
+    .notes { display: flex; flex-direction: column; gap: 4px; }
+    .note { font-size: 13px; background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 8px; overflow-wrap: anywhere; }
+    .note b { color: var(--navy); }
+    .note-row { display: flex; gap: 6px; }
+    .note-row input { flex: 1; }
+    .left-out { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .left-out-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      font: 16px 'Inter', sans-serif;
+      color: #0f172a;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(30, 75, 117, 0.18); }
+    textarea { resize: vertical; min-height: 80px; line-height: 1.45; }
+    .edit { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+    .edit-label { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; }
+    .inline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+    .inline-row input { width: 80px; }
+    .check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #334155; cursor: pointer; }
+    .check input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--navy); }
+    .error-msg { font-size: 13px; color: var(--danger); min-height: 1em; }
+
+    /* ---------- Signatures ---------- */
+    .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sign-box { border: 1px dashed var(--border); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .sign-who { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--navy); }
+    .sig-done { color: var(--success); font-weight: 600; font-size: 14px; }
+    .sig-wait { color: var(--muted); font-size: 14px; }
+    .history { font-size: 13px; color: var(--muted); }
+    .history li { margin-left: 18px; }
+    .print-only { display: none; }
+    .wet-sign { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-top: 10px; }
+    .wet-line { border-bottom: 1px solid #334155; height: 28px; margin-bottom: 4px; }
+    .wet-label { font-size: 9pt; font-weight: 700; color: var(--navy); text-transform: uppercase; }
+
+    /* ---------- Phones ---------- */
+    @media screen and (max-width: 680px) {
+      .toolbar { position: static; }
+      .doc { padding: 12px 8px 0; gap: 16px; }
+      .sheet { padding: 18px 14px 16px; }
+      .sheet-head { flex-direction: column; align-items: flex-start; }
+      .badge-wrap { text-align: left; }
+      .options, .sign-grid { grid-template-columns: 1fr; }
+      .item-head { flex-direction: column; gap: 4px; }
+      .sheet-foot { flex-direction: column; }
+    }
+
+    /* ---------- Print ---------- */
+    @page { size: letter portrait; margin: 0.45in 0.55in; }
+    @media print {
+      body { background: #fff; font-size: 10pt; padding: 0; }
+      .toolbar, .no-print, .flash { display: none !important; }
+      .print-only { display: block; }
+      .doc { padding: 0; gap: 0; display: block; }
+      .sheet { max-width: none; box-shadow: none; border-radius: 0; padding: 0; break-before: page; page-break-before: always; }
+      .sheet:first-child { break-before: auto; page-break-before: auto; }
+      .item, .sign-box, .banner, .wet-sign { break-inside: avoid; page-break-inside: avoid; }
+      h2.section-title, h3.subhead { break-after: avoid; page-break-after: avoid; }
+      h2.section-title { font-size: 13pt; }
+      .item { padding: 6px 8px; gap: 4px; }
+      .item-value, .option-text, .lead, .about-note, .banner { font-size: 9pt; }
+      .item-label, .pill { font-size: 7.5pt; }
+      .options { grid-template-columns: 1fr 1fr; }
+      .sign-grid { grid-template-columns: 1fr 1fr; }
+      .sheet-foot { font-size: 7.5pt; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar no-print">
+    <div class="toolbar-inner">
+      <div class="toolbar-title">SA CoParents • Co-Parenting Agreement</div>
+      <div class="toolbar-actions">
+        <div class="demo-switch" id="demoSwitch" hidden>
+          <button type="button" data-viewer="mother">View as Mother</button>
+          <button type="button" data-viewer="father">View as Father</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="printBtn">Print / Save PDF</button>
+      </div>
+      <div class="summary" id="summary" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <main class="doc" id="doc"></main>
+
+  <script>
+    /*
+      SA CoParents - Co-Parenting Agreement
+
+      The agreement is the only thing shared between parents in the Self Journey.
+      It is built from the items each parent chose to share from their Foundation Statement
+      (same field names in the Mother's and Father's files).
+
+      For the app (Emergent):
+        CoParentingAgreement.start({ mother, father, names, viewer })
+            mother / father : the shared items from each parent's statement (getData() output
+                              filtered to the shared list), or null if that parent hasn't shared yet
+            names           : { mother: 'First Last', father: 'First Last' }
+            viewer          : 'mother' or 'father' (who is looking at the page)
+        CoParentingAgreement.load(state, viewer)   -> show a saved agreement
+        CoParentingAgreement.getState()            -> the full agreement to save (plain JSON)
+        CoParentingAgreement.setViewer(role)
+        CoParentingAgreement.connect(fn)   -> server mode: fn(change) sends the change to the server and
+                                              resolves with the updated agreement (or rejects with an Error)
+        CoParentingAgreement.isBusy()      -> true while the parent is typing (don't refresh then)
+        document 'agreement:change'   -> fires after every change (save state, notify the other parent)
+        document 'agreement:withdraw' -> a parent stopped sharing before signing (delete the draft)
+      Open this file with ?demo=1 to try it with sample answers and switch between parents.
+    */
+    (function () {
+      const ROLES = ['mother', 'father'];
+      const ROLE_LABEL = { mother: 'Mother', father: 'Father' };
+      const FINAL_TEXT = {
+        mediator: 'Go to a mediator',
+        coordinator: 'Ask a parenting coordinator',
+        court_order: 'Follow the parent who has the final say in our court order',
+        status_quo: 'Keep things as they are until we agree'
+      };
+      const MAX_CHILDREN = 5;
+      const LOGO = '<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">' +
+        '<rect x="4" y="4" width="92" height="92" rx="16" fill="#0f2d4a"/>' +
+        '<circle cx="36" cy="38" r="10" fill="#c59b27"/><circle cx="64" cy="38" r="10" fill="#c59b27"/>' +
+        '<path d="M22 68C22 56 32 48 50 48C68 48 78 56 78 68V76H22V68Z" fill="#ffffff" fill-opacity="0.9"/></svg>';
+
+      let state = null;
+      let viewer = 'mother';
+      let remote = null;   // set by connect(): every change is sent to the server instead of made here
+      const ui = { onlyMine: false, editing: null, flash: '' };
+      const doc = document.getElementById('doc');
+
+      /* ---------- Helpers ---------- */
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function other(role) { return role === 'mother' ? 'father' : 'mother'; }
+      function who(role) {
+        const n = state && state.names && state.names[role];
+        return n ? esc(n.split(' ')[0]) + ' (' + ROLE_LABEL[role] + ')' : ROLE_LABEL[role];
+      }
+      function norm(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); }
+      function isEmpty(v) { return v === undefined || v === null || v === false || String(v).trim() === '' || v === '/'; }
+      function fmt(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) +
+          ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      }
+      function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+      /* ---------- What the agreement contains ---------- */
+      function pick(id) { return function (s) { return s[id]; }; }
+      function check(id, text) { return { id: id, type: 'check', text: text, from: pick(id) }; }
+      function text(id, label, long) { return { id: id, type: long ? 'long' : 'text', label: label, from: pick(id) }; }
+      function num(id, label, unit) { return { id: id, type: 'number', label: label, unit: unit || '', from: pick(id) }; }
+      function sub(t) { return { sub: t }; }
+
+      function childLabel(i) {
+        const it = state && state.items['child' + i];
+        if (it) {
+          if (it.value) return it.value;
+          if (it.options) return it.options.mother || it.options.father;
+        }
+        return 'Child ' + i;
+      }
+
+      function buildSections(slots) {
+        const children = slots.map(function (i) {
+          return {
+            id: 'child' + i, type: 'text', label: 'Child ' + i + ' (initials and age)',
+            from: function (s) {
+              const a = (s['child' + i + '_init'] || '').trim();
+              if (!a) return '';
+              const g = (s['child' + i + '_age'] || '').trim();
+              return g ? a + ' (' + g + ')' : a;
+            }
+          };
+        });
+        const goals = slots.map(function (i) {
+          return { id: 'ptg_c' + i + '_goal', type: 'long', childLabel: i, label: '1-year goal', from: pick('ptg_c' + i + '_goal') };
+        });
+        const devices = [];
+        slots.forEach(function (i) {
+          devices.push({ id: 'dev_c' + i + '_devices', type: 'text', childLabel: i, label: 'Devices now', from: pick('dev_c' + i + '_devices') });
+          devices.push({ id: 'dev_c' + i + '_owner', type: 'text', childLabel: i, label: 'Who owns it and who pays', from: pick('dev_c' + i + '_owner') });
+          devices.push({ id: 'dev_c' + i + '_apps', type: 'text', childLabel: i, label: 'Apps and social media allowed', from: pick('dev_c' + i + '_apps') });
+        });
+
+        function area(key, title, extras, hoursItem) {
+          const list = [sub(title)].concat(extras);
+          if (hoursItem) list.push(hoursItem);
+          return list.concat([
+            text(key + '_notice', 'How and how soon to raise it'),
+            text(key + '_opinion', 'Who gives a neutral opinion'),
+            num(key + '_days', 'Days to try to agree before the next step', 'days'),
+            { id: key + '_final', type: 'choice', label: 'If we still can\'t agree', from: pick(key + '_final') },
+            text(key + '_notes', 'Other notes', true)
+          ]);
+        }
+
+        return [
+          { title: 'Parents & Children', subtitle: 'Who this agreement covers', items: children },
+          { title: 'Our Shared Purpose', subtitle: 'Written together, in your own words',
+            items: [{ id: 'shared_purpose', type: 'long', joint: true, label: 'Our shared purpose for the children', from: function () { return ''; } }] },
+          { title: 'Communication & Exchanges', items: [
+            check('commit_no_badmouth', 'Neither parent criticizes or speaks badly of the other parent in front of the children or where they can hear, and each corrects others who do.'),
+            check('commit_no_messenger', 'Neither parent uses the children as messengers or informants about the other parent\'s home, relationships, or personal life.'),
+            check('commit_call_access', 'Both parents support reasonable phone, video, or message contact between the children and the other parent, without listening in or interfering.'),
+            check('commit_transitions', 'Drop-offs and pick-ups are on time, calm, and free of tension or confrontation.'),
+            check('dis_keep_from_children', 'Disagreements are never discussed in front of the children or through them.'),
+            check('dis_in_writing', 'Important decisions, and the reasons for them, are put in writing in the app.')
+          ] },
+          { title: 'School', items: [
+            check('school_counselor_allowed', 'Either parent or the school may arrange school counselor check-ins without unnecessary delay.'),
+            check('counselor_neutral', 'School counselors stay neutral supporters of the children and are not drawn into court disputes.'),
+            check('school_records_equal', 'Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes.')
+          ] },
+          { title: 'Activities & Friends', items: [
+            check('covenant_commit', 'Activities & social events: A child\'s school, activities, and time with friends belong to the child. Neither parent keeps a child from practices, games, meetings, club activities, or important social events because they fall during that parent\'s time. Both parents provide transport, gear, and encouragement, whoever\'s day it is.'),
+            { id: 'cost_split', type: 'split', label: 'Activity cost split', from: function (s) {
+              const f = s.father_cost_share == null ? '' : String(s.father_cost_share).trim();
+              const m = s.mother_cost_share == null ? '' : String(s.mother_cost_share).trim();
+              return (f === '' && m === '') ? '' : f + '/' + m;
+            } },
+            num('max_activities', 'Most activities per child at one time', 'activities'),
+            check('attend_greet_freely', 'The children may hug and greet both parents freely at events, without guilt.'),
+            check('attend_no_friction', 'Neither parent sits or stands at events in a way meant to cause friction.')
+          ] },
+          { title: 'Counseling & Outside Support', items: [
+            check('protocol_support', 'Outside support guidelines: A licensed, objective professional is chosen by both parents. If they can\'t agree within 14 days, the school counselor or pediatrician suggests 3 options and the parents take turns crossing one off. Both parents have an equal chance to attend the first meeting and feedback sessions. Sessions stay private for the child, and parents won\'t question the child about them. Providers are there for the child, not as witnesses in custody matters.')
+          ] },
+          { title: 'Bullying Response', subtitle: 'What both parents do if a child is bullied, left out, or harassed', items: [
+            text('bully_school_action', 'Working with the school', true),
+            text('bully_confidence_action', 'Building confidence', true),
+            text('bully_coparent_action', 'Parent-to-parent communication', true),
+            text('bully_digital_action', 'Online safety', true)
+          ] },
+          { title: 'Phones, Screens & Social Media', items: [].concat(
+            [text('phone_age', 'Age for first smartphone'), text('social_age', 'Age for social media accounts'),
+             text('curfew_school', 'School-night device curfew'), text('curfew_weekend', 'Weekend screen time')],
+            devices.length ? [sub('Each child\'s devices')].concat(devices) : [],
+            [sub('Same rules in both homes'),
+             text('controls_app', 'Parental-controls app and settings in both homes'),
+             text('device_free_times', 'Device-free times'),
+             text('purchase_rules', 'Downloads and purchases'),
+             check('phone_travels', 'A child\'s phone travels with them. Neither parent keeps it from the other home.'),
+             check('charge_central', 'No phones, tablets, or internet-connected screens in bedrooms overnight; devices charge in a shared spot.'),
+             check('passwords_shared', 'Both parents can access the children\'s device passcodes, accounts, and parental controls.'),
+             sub('Contact & privacy'),
+             text('call_window', 'Regular call or video time with the other parent'),
+             check('call_protection', 'Taking away a child\'s phone as a consequence won\'t cut off their contact with the other parent.'),
+             check('no_reading_messages', 'Parents don\'t read a child\'s messages to find out about the other parent\'s home.'),
+             check('location_child_safety', 'If a child\'s phone shares its location, it\'s for the child\'s safety only, and both parents have the same access or neither does.'),
+             check('no_tracking_coparent', 'AirTags, location sharing, and tracking features are never used to follow the other parent.'),
+             sub('Posting online'),
+             check('no_post_coparent', 'Neither parent posts about the other parent, the separation, or court matters.'),
+             check('no_child_social_pressure', 'Neither parent asks a child to post, unfollow, block, or message anyone because of adult conflict.'),
+             check('no_location_posts', 'Children\'s photos are never posted with school names, locations, or live check-ins.'),
+             text('photo_posting_rule', 'Posting children\'s photos publicly'),
+             sub('Online safety'),
+             text('gaming_chat_rules', 'Gaming chat and messaging with people they don\'t know'),
+             check('notify_online_24h', 'Both parents tell each other within 24 hours about cyberbullying, unwanted contact from adults, or anything sexual sent to or from a child.')]
+          ) },
+          { title: 'Each Child\'s 1-Year Goals', subtitle: 'Paths to Grow: where we hope each child will be in a year', items: goals },
+          { title: 'Handling Disagreements', subtitle: 'If our court order says which parent has the final say on any of these, the court order applies.', items: [].concat(
+            [check('dis_child_voice', 'Older children\'s views are heard, but the adults make the decision.')],
+            area('med', 'Medical & dental decisions', [
+              check('med_emergency', 'In an emergency, either parent may get care right away and tells the other parent as soon as possible.'),
+              check('med_routine', 'Routine care (checkups, dentist, scheduled vaccines) doesn\'t need advance agreement; the other parent is told the results.'),
+              check('med_records', 'Both parents can talk directly with the children\'s doctors and see their records.')
+            ], num('med_emergency_hours', 'Tell the other parent about emergency care within', 'hours')),
+            area('edu', 'School & education decisions', [
+              check('edu_daily', 'Day-to-day school matters (homework, projects, field trips) are handled by the parent with the children at the time.'),
+              check('edu_deadlines', 'If a school deadline is coming, we decide before it, even if that means a shorter discussion.')
+            ]),
+            area('couns', 'Counseling & mental health', [
+              check('couns_section5', 'Counselors are chosen using the outside support guidelines in this agreement.'),
+              check('couns_urgent', 'If a child may be at risk of harming themselves or others, either parent gets help right away and tells the other parent immediately.'),
+              check('couns_continue', 'Counseling already underway continues while we work out a disagreement.')
+            ]),
+            area('extra', 'Extracurricular activities', [
+              check('extra_continue', 'Activities already agreed continue while we work out a disagreement.'),
+              check('extra_written', 'A new activity that costs money or uses the other parent\'s time starts only after both parents agree in writing.'),
+              check('extra_child_interest', 'The child\'s own interest and commitment count heavily.')
+            ])
+          ) },
+          { title: 'Review', items: [num('review_months', 'Review this agreement every', 'months')] }
+        ];
+      }
+
+      function allDefs() {
+        const out = [];
+        buildSections(state.childSlots).forEach(function (s) {
+          s.items.forEach(function (d) { if (!d.sub) out.push(d); });
+        });
+        return out;
+      }
+
+      /* ---------- Building the first draft from both shares ---------- */
+      function newItem() {
+        return { value: null, leaveOut: false, accepted: { mother: false, father: false }, options: null, notes: [], log: [] };
+      }
+      function initItem(def, mv, fv) {
+        const it = newItem();
+        if (def.type === 'check') {
+          const mt = mv === true, ft = fv === true;
+          if (mt || ft) {
+            it.value = true;
+            it.accepted = { mother: mt, father: ft };
+          } else {
+            it.leaveOut = true;
+            it.accepted = { mother: true, father: true };
+          }
+          return it;
+        }
+        const me = isEmpty(mv), fe = isEmpty(fv);
+        if (me && fe) {
+          if (!def.joint) { it.leaveOut = true; it.accepted = { mother: true, father: true }; }
+          return it;
+        }
+        if (me || fe) {
+          it.value = me ? String(fv) : String(mv);
+          it.accepted = { mother: !me, father: !fe };
+          return it;
+        }
+        if (norm(mv) === norm(fv)) {
+          it.value = String(mv);
+          it.accepted = { mother: true, father: true };
+          return it;
+        }
+        it.options = { mother: String(mv), father: String(fv) };
+        return it;
+      }
+
+      function start(opts) {
+        opts = opts || {};
+        const m = opts.mother || null, f = opts.father || null;
+        const slots = [];
+        for (let i = 1; i <= MAX_CHILDREN; i++) {
+          const has = [m, f].some(function (s) { return s && String(s['child' + i + '_init'] || '').trim(); });
+          if (has) slots.push(i);
+        }
+        state = {
+          version: 1,
+          status: 'draft',
+          createdAt: new Date().toISOString(),
+          names: opts.names || {},
+          sharedBy: { mother: !!m, father: !!f },
+          childSlots: slots,
+          items: {},
+          signatures: { mother: null, father: null },
+          effectiveAt: null,
+          history: []
+        };
+        allDefs().forEach(function (def) {
+          state.items[def.id] = initItem(def, m ? def.from(m) : '', f ? def.from(f) : '');
+        });
+        if (opts.viewer) viewer = opts.viewer;
+        ui.editing = null;
+        render();
+        changed();
+      }
+
+      /* ---------- Status ---------- */
+      function statusOf(it) {
+        const a = it.accepted;
+        if (a.mother && a.father) return it.leaveOut ? 'out' : 'agreed';
+        if (a.mother || a.father) return 'proposed';
+        if (it.options) return 'discussion';
+        return 'empty';
+      }
+      function proposerOf(it) { return it.accepted.mother ? 'mother' : 'father'; }
+      function needsMe(it) {
+        const st = statusOf(it);
+        return st === 'discussion' || st === 'empty' || (st === 'proposed' && !it.accepted[viewer]);
+      }
+      function counts() {
+        const c = { total: 0, agreed: 0, mine: 0, waiting: 0, open: 0 };
+        allDefs().forEach(function (d) {
+          const it = state.items[d.id];
+          const st = statusOf(it);
+          if (st === 'out') return;
+          c.total++;
+          if (st === 'agreed') c.agreed++;
+          else c.open++;
+          if (needsMe(it)) c.mine++;
+          else if (st === 'proposed') c.waiting++;
+        });
+        return c;
+      }
+      function readyToSign() {
+        return allDefs().every(function (d) {
+          const st = statusOf(state.items[d.id]);
+          return st === 'agreed' || st === 'out';
+        });
+      }
+
+      /* ---------- Server mode ---------- */
+      function send(payload) {
+        ui.flash = '';
+        Promise.resolve(remote(payload)).then(function (saved) {
+          if (saved !== undefined) load(saved);
+        }).catch(function (err) {
+          ui.flash = (err && err.message) || 'That change couldn\'t be saved. Please try again.';
+          render();
+        });
+      }
+
+      /* ---------- Changes ---------- */
+      function changed() {
+        document.dispatchEvent(new CustomEvent('agreement:change', { detail: clone(state) }));
+      }
+      function canEdit() {
+        if (state.status !== 'draft') return false;
+        if (state.signatures.mother || state.signatures.father) {
+          state.signatures = { mother: null, father: null };
+          ui.flash = 'The agreement changed, so any signatures were cleared. Both parents will need to sign again.';
+        }
+        return true;
+      }
+      function log(it, action) {
+        it.log.push({ by: viewer, action: action, at: new Date().toISOString() });
+      }
+      function propose(id, value, leaveOut, action) {
+        if (remote) {
+          ui.editing = null;
+          send(leaveOut ? { action: 'propose', id: id, leaveOut: true } : { action: 'propose', id: id, value: value });
+          return;
+        }
+        if (!canEdit()) return;
+        const it = state.items[id];
+        it.value = leaveOut ? it.value : value;
+        it.leaveOut = !!leaveOut;
+        it.options = null;
+        it.accepted = { mother: false, father: false };
+        it.accepted[viewer] = true;
+        log(it, action);
+        ui.editing = null;
+        render(); changed();
+      }
+      function accept(id) {
+        if (remote) { send({ action: 'accept', id: id }); return; }
+        if (!canEdit()) return;
+        const it = state.items[id];
+        it.accepted[viewer] = true;
+        log(it, it.leaveOut ? 'agreed to leave this out' : 'accepted');
+        render(); changed();
+      }
+      function addNote(id, textValue) {
+        const t = String(textValue || '').trim();
+        if (!t || state.status !== 'draft') return;
+        if (remote) { send({ action: 'note', id: id, text: t }); return; }
+        state.items[id].notes.push({ by: viewer, text: t, at: new Date().toISOString() });
+        render(); changed();
+      }
+      function sign(name) {
+        if (!readyToSign() || state.status !== 'draft') return;
+        if (remote) { send({ action: 'sign', name: name }); return; }
+        state.signatures[viewer] = { name: name, at: new Date().toISOString() };
+        if (state.signatures.mother && state.signatures.father) {
+          state.status = 'in_effect';
+          state.effectiveAt = new Date().toISOString();
+        }
+        ui.flash = '';
+        render(); changed();
+      }
+      function startChange() {
+        if (state.status !== 'in_effect') return;
+        if (!window.confirm('Start a new version? The current version stays in effect until both parents sign the new one.')) return;
+        if (remote) { send({ action: 'start_change' }); return; }
+        state.history.push({ version: state.version, effectiveAt: state.effectiveAt, signatures: clone(state.signatures), items: clone(state.items) });
+        state.version += 1;
+        state.status = 'draft';
+        state.signatures = { mother: null, father: null };
+        state.effectiveAt = null;
+        render(); changed();
+      }
+      function withdraw() {
+        if (!window.confirm('Stop sharing and delete this draft agreement for both parents? Your Foundation Statement stays private and is not affected.')) return;
+        document.dispatchEvent(new CustomEvent('agreement:withdraw', { detail: { by: viewer } }));
+        if (remote) return;   // the app deletes it on the server, then calls load(null)
+        state = null;
+        render();
+      }
+
+      /* ---------- Display ---------- */
+      function display(def, v) {
+        if (def.type === 'check') return esc(def.text);
+        if (def.type === 'choice') return esc(FINAL_TEXT[v] || v);
+        if (def.type === 'split') {
+          const p = String(v).split('/');
+          return 'Father ' + esc(p[0] || '?') + '% · Mother ' + esc(p[1] || '?') + '%';
+        }
+        if (def.type === 'number') return esc(v) + (def.unit ? ' ' + esc(def.unit) : '');
+        return esc(v);
+      }
+      function labelFor(def) {
+        if (def.childLabel) return esc(childLabel(def.childLabel)) + ': ' + esc(def.label);
+        return def.label ? esc(def.label) : '';
+      }
+
+      function pillFor(it) {
+        const st = statusOf(it);
+        if (st === 'agreed') return '<span class="pill agreed">Agreed</span>';
+        if (st === 'discussion') return '<span class="pill discussion">Needs discussion</span>';
+        if (st === 'empty') return '<span class="pill empty">Needs a draft</span>';
+        const by = proposerOf(it);
+        if (by === viewer) return '<span class="pill waiting">Waiting for ' + ROLE_LABEL[other(viewer)] + '</span>';
+        return '<span class="pill proposed">Proposed by ' + ROLE_LABEL[by] + '</span>';
+      }
+
+      function editForm(def, it) {
+        const id = def.id;
+        const cur = it.value != null ? it.value : (it.options ? it.options[viewer] || '' : '');
+        let field = '';
+        if (def.type === 'long') {
+          field = '<textarea data-edit="value" aria-label="' + labelFor(def) + '">' + esc(cur) + '</textarea>';
+        } else if (def.type === 'text') {
+          field = '<input type="text" data-edit="value" value="' + esc(cur) + '" aria-label="' + labelFor(def) + '">';
+        } else if (def.type === 'number') {
+          field = '<div class="inline-row"><input type="number" min="0" data-edit="value" value="' + esc(cur) + '" aria-label="' + labelFor(def) + '"><span>' + esc(def.unit) + '</span></div>';
+        } else if (def.type === 'choice') {
+          field = Object.keys(FINAL_TEXT).map(function (k) {
+            return '<label class="check"><input type="radio" name="edit_' + id + '" data-edit="choice" value="' + k + '"' + (cur === k ? ' checked' : '') + '><span>' + esc(FINAL_TEXT[k]) + '</span></label>';
+          }).join('');
+        } else if (def.type === 'split') {
+          const p = String(cur || '/').split('/');
+          field = '<div class="inline-row"><label>Father <input type="number" min="0" max="100" data-edit="f" value="' + esc(p[0]) + '"></label><span>%</span>' +
+                  '<label>Mother <input type="number" min="0" max="100" data-edit="m" value="' + esc(p[1]) + '"></label><span>%</span></div>' +
+                  '<div class="error-msg" data-edit-error></div>';
+        }
+        return '<div class="edit no-print" data-edit-form="' + id + '">' +
+          '<span class="edit-label">Your suggested wording</span>' + field +
+          '<div class="actions"><button type="button" class="btn btn-navy btn-small" data-action="save-edit" data-id="' + id + '">Send suggestion</button>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="cancel-edit">Cancel</button></div></div>';
+      }
+
+      function actionsFor(def, it) {
+        if (state.status !== 'draft') return '';
+        const id = def.id;
+        const st = statusOf(it);
+        const b = function (action, label, cls) {
+          return '<button type="button" class="btn ' + (cls || 'btn-ghost') + ' btn-small" data-action="' + action + '" data-id="' + id + '">' + label + '</button>';
+        };
+        const isCheck = def.type === 'check';
+        const out = [];
+        if (st === 'proposed' && !it.accepted[viewer]) {
+          if (it.leaveOut) {
+            out.push(b('accept', 'Agree to leave out', 'btn-navy'));
+            out.push(isCheck ? b('keep', 'Keep it in') : b('edit', 'Keep it, with my wording'));
+          } else {
+            out.push(b('accept', 'Accept', 'btn-navy'));
+            if (!isCheck) out.push(b('edit', 'Suggest a change'));
+            out.push(b('leave-out', 'Propose leaving out', 'btn-danger'));
+          }
+        } else if (st === 'proposed') {
+          out.push('<span class="waiting-note">Waiting for ' + ROLE_LABEL[other(viewer)] + ' to respond.</span>');
+          if (!isCheck) out.push(b('edit', 'Change my suggestion'));
+        } else if (st === 'agreed') {
+          if (!isCheck) out.push(b('edit', 'Suggest a change'));
+          out.push(b('leave-out', 'Propose leaving out', 'btn-danger'));
+        } else if (st === 'discussion') {
+          out.push(b('edit', 'Suggest different wording'));
+          out.push(b('leave-out', 'Propose leaving out', 'btn-danger'));
+        } else if (st === 'empty') {
+          out.push(b('edit', 'Write a first draft', 'btn-navy'));
+          out.push(b('leave-out', 'Propose leaving out', 'btn-danger'));
+        }
+        return '<div class="actions no-print">' + out.join('') + '</div>';
+      }
+
+      function itemHTML(def, it) {
+        const st = statusOf(it);
+        let body = '';
+        if (st === 'discussion') {
+          body = '<div class="options">' + ROLES.map(function (r) {
+            return '<div class="option"><span class="option-who">' + ROLE_LABEL[r] + '\'s answer</span>' +
+              '<span class="option-text">' + display(def, it.options[r]) + '</span>' +
+              (state.status === 'draft' ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="use-option" data-role="' + r + '" data-id="' + def.id + '">Use this</button>' : '') +
+              '</div>';
+          }).join('') + '</div>';
+        } else if (st === 'empty') {
+          body = '<div class="item-value muted">' + (def.joint ? 'Either parent can write a first draft. The other can accept it or suggest changes.' : 'No answer yet.') + '</div>';
+        } else if (it.leaveOut) {
+          body = '<div class="item-value muted">' + ROLE_LABEL[proposerOf(it)] + ' proposes leaving this out' +
+            (it.value != null && it.value !== true ? ': "' + display(def, it.value) + '"' : (def.type === 'check' ? ': "' + esc(def.text) + '"' : '')) + '</div>';
+        } else {
+          body = '<div class="item-value">' + display(def, it.value) + '</div>';
+        }
+
+        const last = it.log.length ? it.log[it.log.length - 1] : null;
+        const logLine = last ? '<div class="item-log">Last change: ' + ROLE_LABEL[last.by] + ' ' + esc(last.action) + ' · ' + esc(fmt(last.at)) + '</div>' : '';
+        const notes = it.notes.map(function (n) {
+          return '<div class="note"><b>' + ROLE_LABEL[n.by] + ':</b> ' + esc(n.text) + ' <span class="item-log">· ' + esc(fmt(n.at)) + '</span></div>';
+        }).join('');
+        const noteInput = state.status === 'draft'
+          ? '<div class="note-row no-print"><input type="text" placeholder="Add a note for ' + ROLE_LABEL[other(viewer)] + '" data-note-for="' + def.id + '" aria-label="Add a note">' +
+            '<button type="button" class="btn btn-ghost btn-small" data-action="note" data-id="' + def.id + '">Add</button></div>'
+          : '';
+
+        const label = labelFor(def);
+        return '<div class="item st-' + (st === 'proposed' ? 'proposed' : st) + '" id="item-' + def.id + '">' +
+          '<div class="item-head"><span class="item-label">' + (label || '&nbsp;') + '</span>' + pillFor(it) + '</div>' +
+          body +
+          (ui.editing === def.id ? editForm(def, it) : actionsFor(def, it)) +
+          logLine +
+          (notes ? '<div class="notes">' + notes + '</div>' : '') +
+          noteInput +
+          '</div>';
+      }
+
+      function sheet(sub, body, n, total) {
+        const tag = state.status === 'in_effect' ? 'In effect · Version ' + state.version : 'Draft · Version ' + state.version;
+        return '<section class="sheet">' +
+          '<div class="sheet-head"><div class="brand">' + LOGO +
+            '<div><div class="brand-name">SA CoParents</div><div class="brand-sub">' + sub + '</div></div></div>' +
+            '<div class="badge-wrap"><span class="badge">Joint Agreement</span><span class="sec-num">' + tag + '</span></div></div>' +
+          '<div class="sheet-body">' + body + '</div>' +
+          '<div class="sheet-foot"><span class="foot-left">© 2026 SA CoParents • sacoparentsapp.online</span>' +
+            '<span class="foot-mid">Co-Parenting Agreement</span>' +
+            '<span class="foot-right">Part ' + n + ' of ' + total + '</span></div>' +
+          '</section>';
+      }
+
+      function introHTML() {
+        const c = counts();
+        let banner;
+        if (state.status === 'in_effect') {
+          banner = '<div class="banner in-effect"><span><strong>In effect</strong> since ' + esc(fmt(state.effectiveAt)) + '. Version ' + state.version + ', signed by both parents.</span>' +
+            '<button type="button" class="btn btn-ghost btn-small no-print" data-action="start-change">Start a change</button></div>';
+        } else {
+          banner = '<div class="banner draft"><span><strong>Draft, version ' + state.version + '.</strong> ' + c.agreed + ' of ' + c.total + ' items agreed. ' +
+            (c.mine ? c.mine + ' need your response.' : 'Nothing is waiting on you.') + '</span></div>';
+        }
+        const shared = ROLES.map(function (r) {
+          return who(r) + (state.sharedBy[r] ? ' shared their proposals' : ' hasn\'t shared yet and can respond to each item directly');
+        }).join('. ') + '.';
+        return '<div class="about-note">This agreement records what both parents have agreed. It is not a court order. If it conflicts with your court order, the court order applies. ' +
+          'Each parent\'s Foundation Statement stays private; only the items they chose to share appear here.</div>' +
+          banner +
+          (ui.flash ? '<div class="flash" role="alert">' + esc(ui.flash) + '</div>' : '') +
+          '<p class="lead">' + shared + '</p>';
+      }
+
+      function sectionHTML(sec) {
+        const parts = [];
+        const outs = [];
+        let pendingSub = null;
+        sec.items.forEach(function (d) {
+          if (d.sub) { pendingSub = d.sub; return; }
+          const it = state.items[d.id];
+          const st = statusOf(it);
+          if (st === 'out') { outs.push(d); return; }
+          if (ui.onlyMine && !needsMe(it)) return;
+          if (pendingSub) { parts.push('<h3 class="subhead">' + esc(pendingSub) + '</h3>'); pendingSub = null; }
+          parts.push(itemHTML(d, it));
+        });
+        let outHTML = '';
+        if (outs.length && !ui.onlyMine) {
+          outHTML = '<div class="left-out"><span>Left out of the agreement (' + outs.length + '):</span>' +
+            outs.map(function (d) {
+              const t = d.type === 'check' ? d.text : (d.childLabel ? childLabel(d.childLabel) + ': ' : '') + d.label;
+              const btn = state.status === 'draft'
+                ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="' + (d.type === 'check' ? 'keep' : 'edit') + '" data-id="' + d.id + '">Propose adding</button>'
+                : '';
+              return '<div class="left-out-row"><span>' + esc(t.length > 110 ? t.slice(0, 107) + '…' : t) + '</span>' + btn + '</div>' +
+                (ui.editing === d.id ? editForm(d, state.items[d.id]) : '');
+            }).join('') + '</div>';
+        }
+        if (!parts.length && !outHTML) {
+          return ui.onlyMine ? '' : '<p class="lead">Nothing here yet.</p>';
+        }
+        return parts.join('') + outHTML;
+      }
+
+      function signHTML() {
+        const ready = readyToSign();
+        const c = counts();
+        const boxes = ROLES.map(function (r) {
+          const sig = state.signatures[r];
+          let inner;
+          if (sig) {
+            inner = '<span class="sig-done">Signed by ' + esc(sig.name) + ' · ' + esc(fmt(sig.at)) + '</span>';
+          } else if (r !== viewer || state.status !== 'draft') {
+            inner = '<span class="sig-wait">Not signed yet.</span>';
+          } else if (!ready) {
+            inner = '<span class="sig-wait">You can sign once every item is agreed or left out (' + c.open + ' still open).</span>';
+          } else {
+            inner = '<label class="check"><input type="checkbox" id="signConfirm"><span>I agree to everything in this version of the Co-Parenting Agreement.</span></label>' +
+              '<input type="text" id="signName" placeholder="Type your full name" aria-label="Type your full name to sign" value="' + esc((state.names && state.names[r]) || '') + '">' +
+              '<button type="button" class="btn btn-navy" data-action="sign">Sign agreement</button>' +
+              '<div class="error-msg" id="signError" role="alert"></div>';
+          }
+          return '<div class="sign-box"><span class="sign-who">' + who(r) + '</span>' + inner + '</div>';
+        }).join('');
+
+        const hist = state.history.length
+          ? '<div class="history"><strong>Earlier versions</strong><ul>' + state.history.map(function (h) {
+              return '<li>Version ' + h.version + ', in effect ' + esc(fmt(h.effectiveAt)) + '</li>';
+            }).join('') + '</ul></div>'
+          : '';
+        const stop = (state.status === 'draft' && state.version === 1)
+          ? '<div class="no-print"><button type="button" class="btn btn-danger btn-small" data-action="withdraw">Stop sharing and delete this draft</button></div>'
+          : '';
+        return '<h2 class="section-title">Signatures</h2>' +
+          '<p class="lead">Both parents sign the same version. Any change after signing creates a new version that both must sign again.</p>' +
+          '<div class="sign-grid">' + boxes + '</div>' +
+          '<div class="wet-sign print-only"><div><div class="wet-line"></div><div class="wet-label">Mother\'s signature (if signing by hand)</div></div><div><div class="wet-line"></div><div class="wet-label">Date</div></div></div>' +
+          '<div class="wet-sign print-only"><div><div class="wet-line"></div><div class="wet-label">Father\'s signature (if signing by hand)</div></div><div><div class="wet-line"></div><div class="wet-label">Date</div></div></div>' +
+          hist + stop;
+      }
+
+      function renderSummary() {
+        const el = document.getElementById('summary');
+        if (!state) { el.innerHTML = ''; return; }
+        const c = counts();
+        el.innerHTML = '<span>Viewing as <strong>' + who(viewer) + '</strong></span>' +
+          '<span><strong>' + c.agreed + '</strong> of ' + c.total + ' agreed</span>' +
+          '<span><strong>' + c.mine + '</strong> need your response</span>' +
+          '<span><strong>' + c.waiting + '</strong> waiting on ' + ROLE_LABEL[other(viewer)] + '</span>' +
+          (state.status === 'draft' ? '<label class="toggle"><input type="checkbox" id="onlyMine"' + (ui.onlyMine ? ' checked' : '') + '> Only show what needs my response</label>' : '');
+      }
+
+      function render() {
+        renderSummary();
+        document.querySelectorAll('#demoSwitch button').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.viewer === viewer));
+        });
+        if (!state) {
+          doc.innerHTML = '<section class="sheet"><div class="empty-state">No Co-Parenting Agreement yet. One starts when a parent shares their Foundation Statement proposals.</div></section>';
+          return;
+        }
+        const sections = buildSections(state.childSlots);
+        const total = sections.length + 1;
+        let html = '';
+        sections.forEach(function (sec, idx) {
+          const inner = sectionHTML(sec);
+          if (ui.onlyMine && !inner) return;
+          const head = (idx === 0 ? introHTML() : '') +
+            '<h2 class="section-title">' + esc(sec.title) + '</h2>' +
+            (sec.subtitle ? '<p class="section-subtitle">' + esc(sec.subtitle) + '</p>' : '');
+          html += sheet(esc(sec.title), head + inner, idx + 1, total);
+        });
+        html += sheet('Signatures', signHTML(), total, total);
+        doc.innerHTML = html;
+        if (ui.editing) {
+          const f = doc.querySelector('[data-edit-form="' + ui.editing + '"] [data-edit]');
+          if (f) f.focus();
+        }
+      }
+
+      /* ---------- Events ---------- */
+      function findDef(id) {
+        return allDefs().filter(function (d) { return d.id === id; })[0];
+      }
+      doc.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const def = id ? findDef(id) : null;
+        if (action === 'accept') accept(id);
+        else if (action === 'keep') propose(id, true, false, 'proposed including this');
+        else if (action === 'leave-out') propose(id, null, true, 'proposed leaving this out');
+        else if (action === 'use-option' && remote) send({ action: 'use_option', id: id, fromRole: btn.dataset.role });
+        else if (action === 'use-option') propose(id, state.items[id].options[btn.dataset.role], false, 'chose ' + ROLE_LABEL[btn.dataset.role] + '\'s answer');
+        else if (action === 'edit') { ui.editing = id; render(); }
+        else if (action === 'cancel-edit') { ui.editing = null; render(); }
+        else if (action === 'save-edit') {
+          const form = doc.querySelector('[data-edit-form="' + id + '"]');
+          let value;
+          if (def.type === 'choice') {
+            const r = form.querySelector('[data-edit="choice"]:checked');
+            if (!r) return;
+            value = r.value;
+          } else if (def.type === 'split') {
+            const f = form.querySelector('[data-edit="f"]').value.trim();
+            const m = form.querySelector('[data-edit="m"]').value.trim();
+            if (f === '' || m === '' || Number(f) + Number(m) !== 100) {
+              form.querySelector('[data-edit-error]').textContent = 'Father and Mother should add up to 100%.';
+              return;
+            }
+            value = f + '/' + m;
+          } else {
+            value = form.querySelector('[data-edit="value"]').value.trim();
+            if (!value) return;
+          }
+          propose(id, value, false, 'suggested this wording');
+        }
+        else if (action === 'note') {
+          const input = doc.querySelector('[data-note-for="' + id + '"]');
+          addNote(id, input && input.value);
+        }
+        else if (action === 'sign') {
+          const ok = document.getElementById('signConfirm').checked;
+          const name = document.getElementById('signName').value.trim();
+          const err = document.getElementById('signError');
+          if (!ok) { err.textContent = 'Please tick the box to confirm.'; return; }
+          if (!name) { err.textContent = 'Please type your full name.'; return; }
+          sign(name);
+        }
+        else if (action === 'start-change') startChange();
+        else if (action === 'withdraw') withdraw();
+      });
+      doc.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.matches('[data-note-for]')) {
+          e.preventDefault();
+          addNote(e.target.dataset.noteFor, e.target.value);
+        }
+      });
+      document.getElementById('summary').addEventListener('change', function (e) {
+        if (e.target.id === 'onlyMine') { ui.onlyMine = e.target.checked; render(); }
+      });
+      document.getElementById('printBtn').addEventListener('click', function () {
+        const was = ui.onlyMine;
+        ui.onlyMine = false; ui.editing = null; render();
+        window.print();
+        ui.onlyMine = was; render();
+      });
+      document.getElementById('demoSwitch').addEventListener('click', function (e) {
+        const b = e.target.closest('[data-viewer]');
+        if (b) setViewer(b.dataset.viewer);
+      });
+
+      function setViewer(role) {
+        if (ROLES.indexOf(role) === -1) return;
+        viewer = role;
+        ui.editing = null;
+        ui.flash = '';
+        render();
+      }
+      function load(saved, role) {
+        state = saved ? clone(saved) : null;
+        if (role) viewer = role;
+        ui.editing = null;
+        render();
+      }
+
+      window.CoParentingAgreement = {
+        start: start,
+        load: load,
+        getState: function () { return state ? clone(state) : null; },
+        setViewer: setViewer,
+        connect: function (fn) { remote = typeof fn === 'function' ? fn : null; },
+        isBusy: function () {
+          if (ui.editing) return true;
+          return Array.prototype.some.call(doc.querySelectorAll('[data-note-for], #signName'), function (el) {
+            return el.value.trim() !== '' && el.id !== 'signName';
+          });
+        }
+      };
+
+      /* ---------- Demo (?demo=1) ---------- */
+      const DEMO = {
+        names: { mother: 'Elena Rostova', father: 'Marcus Rostova' },
+        mother: {
+          child1_init: 'M.R.', child1_age: '8', child2_init: 'J.R.', child2_age: '11',
+          commit_no_badmouth: true, commit_no_messenger: true, commit_transitions: true, commit_call_access: true,
+          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true, protocol_support: true,
+          covenant_commit: true, father_cost_share: '50', mother_cost_share: '50', max_activities: '2',
+          ptg_c1_goal: 'Earn her first 4-H county ribbon and join the swim club.',
+          ptg_c2_goal: 'Keep A/B honor roll through the move to middle school.',
+          bully_coparent_action: 'Tell each other the same day if a child reports an incident.',
+          attend_greet_freely: true, attend_no_friction: true,
+          phone_age: '13 / starting 8th grade', social_age: '14', curfew_school: '8:30 PM, charged in the kitchen', curfew_weekend: 'Up to 2 hours a day',
+          dev_c2_devices: 'Tablet', dev_c2_owner: 'Bought by Mother; repairs split 50/50', dev_c2_apps: 'Messages with family only',
+          controls_app: 'Apple Screen Time, same limits', phone_travels: true, charge_central: true, passwords_shared: true,
+          call_window: '7:00 to 7:30 PM', call_protection: true, no_reading_messages: true, no_tracking_coparent: true,
+          no_post_coparent: true, no_child_social_pressure: true, no_location_posts: true, photo_posting_rule: 'Private accounts only',
+          notify_online_24h: true,
+          dis_keep_from_children: true, dis_in_writing: true, dis_child_voice: true,
+          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true,
+          med_notice: 'In the app, within 48 hours', med_opinion: 'The pediatrician', med_days: '5', med_final: 'mediator',
+          edu_daily: true, edu_notice: 'In the app, within 48 hours', edu_opinion: 'School counselor', edu_days: '7', edu_final: 'coordinator',
+          couns_section5: true, couns_urgent: true, couns_continue: true, couns_final: 'mediator',
+          extra_continue: true, extra_written: true, extra_child_interest: true, extra_days: '7', extra_final: 'status_quo',
+          review_months: '12'
+        },
+        father: {
+          child1_init: 'M.R.', child1_age: '8', child2_init: 'J.R.', child2_age: '11',
+          commit_no_badmouth: true, commit_no_messenger: true, commit_transitions: true, commit_call_access: true,
+          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true,
+          covenant_commit: true, father_cost_share: '40', mother_cost_share: '60', max_activities: '2',
+          ptg_c1_goal: 'Complete her first 4-H showmanship project.',
+          bully_school_action: 'Joint meeting with the vice principal; bus seat near the driver.',
+          bully_coparent_action: 'Tell each other the same day if a child reports an incident.',
+          attend_greet_freely: true,
+          phone_age: '12', social_age: '14', curfew_school: '8:30 PM, charged in the kitchen', curfew_weekend: '9:30 PM, up to 2 hours',
+          controls_app: 'Apple Screen Time, same limits', phone_travels: true, charge_central: true, passwords_shared: true,
+          call_window: '7:00 to 7:30 PM', call_protection: true, no_tracking_coparent: true, location_child_safety: true,
+          no_post_coparent: true, no_child_social_pressure: true, gaming_chat_rules: 'Friends-only chat; no voice chat with strangers',
+          notify_online_24h: true,
+          dis_keep_from_children: true, dis_in_writing: true,
+          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true,
+          med_notice: 'In the app, within 48 hours', med_opinion: 'The pediatrician', med_days: '3', med_final: 'mediator',
+          edu_daily: true, edu_deadlines: true, edu_notice: 'In the app, within 48 hours', edu_opinion: 'Teacher', edu_days: '7', edu_final: 'mediator',
+          couns_urgent: true, couns_continue: true, couns_final: 'mediator',
+          extra_continue: true, extra_written: true, extra_days: '7', extra_final: 'status_quo',
+          review_months: '6'
+        }
+      };
+
+      if (/[?&]demo=1\b/.test(location.search)) {
+        document.getElementById('demoSwitch').hidden = false;
+        start({ mother: DEMO.mother, father: DEMO.father, names: DEMO.names, viewer: 'mother' });
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>

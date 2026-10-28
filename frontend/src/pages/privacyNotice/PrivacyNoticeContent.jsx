@@ -68,19 +68,32 @@ export function PrivacyNoticeContent() {
           SACOparentsAlign, and your Foundation Statement is sent only if you choose to share it (see below).
         </p>
         <p id="foundation-align" data-testid="privacy-notice-foundation-align" className="scroll-mt-6">
-          <strong>Sharing your Foundation Statement with SACOparentsAlign.</strong> Your Foundation Statement stays in this app unless you choose to
-          share it. You can share your statement card or the longer step-by-step statement. What you type on the card stays on your screen until
-          you tap &ldquo;Save&rdquo;; the saved copy is kept in your account, only you can see it, and &ldquo;Clear&rdquo; deletes it. &ldquo;Save and
-          share with Align&rdquo; shows you exactly what will be sent, and nothing is sent until you confirm; confirming marks your card finished. For
-          the longer statement, a &ldquo;Share with Align&rdquo; button appears after you mark it finished, and nothing is sent until you tap it. Each
-          send is your statement as it is at that moment and replaces the copy you sent before, whichever of the two it was. To share, you enter the
+          <strong>Sharing your step-by-step Foundation Statement with SACOparentsAlign.</strong> Your step-by-step Foundation Statement stays in
+          this app unless you choose to share it. A &ldquo;Share with Align&rdquo; button appears after you mark it finished, and nothing is sent
+          until you tap it. Each send is your statement as it is at that moment and replaces the copy you sent before. To share, you enter the
           invitation code SACOparentsAlign gave you, once. We keep it encrypted in your account, never show it back, and use it only when you share;
           you can remove it at any time. We send that code, the date you finished, a title such as &ldquo;Mother&apos;s Foundation
           Statement&rdquo;, the statement text (up to 5,000 characters) and your answers by topic: your child&apos;s initials and ages, your shared
-          purpose, hopes and goals, your child&apos;s needs, principles and values, your commitments and, from the card, how you will support your
-          child&apos;s emotional wellness, the classes and events you will go to, how you will support their relationship with their other parent and
-          how you will communicate when you disagree. Parent names, email addresses, your role and
-          your case code are not sent, and your co-parent&apos;s statement is never sent with yours.
+          purpose, hopes and goals, your child&apos;s needs, principles and values, and your commitments. Parent names, email addresses, your role and
+          your case code are not sent, and your co-parent&apos;s statement is never sent with yours. Your Mother&apos;s or Father&apos;s Foundation
+          Statement (below) is never sent to SACOparentsAlign.
+        </p>
+        <p id="foundation-statement-agreement" data-testid="privacy-notice-foundation-agreement" className="scroll-mt-6">
+          <strong>Your Mother&apos;s or Father&apos;s Foundation Statement and the Co-Parenting Agreement.</strong> Your statement saves to your
+          account as you type. Only you can see it: your co-parent never can. After you sign it, you can choose to share only your proposals for
+          both homes to start a draft Co-Parenting Agreement: your children&apos;s initials and ages, your commitments about communication and
+          exchanges, school and counselor positions and the outside support guidelines, the activities covenant, cost split and activity limit,
+          each child&apos;s 1-year goal, the bullying response steps (not what happened), event attendance, phone, screen and social media rules
+          including each child&apos;s devices, and how to handle disagreements and the review period. The name you typed at the top of your
+          statement is shown on the agreement. Your purpose and vision, priorities, each child&apos;s needs and current standing, ratings,
+          observations, bullying concerns and your support plan stay private. Both parents can see the agreement and work through it item by
+          item; each change records which parent made it and when, and your co-parent gets an update inside the app (never an email) when you
+          share, change or sign. It takes effect only when you both sign the same version; later changes need a new version you both sign, and
+          earlier versions are kept. Before the first version is signed, either parent can stop sharing, which deletes the draft and both
+          parents&apos; shared proposals. The agreement opens only when both parents have finished the safety check and the Self Journey, and it
+          pauses for both parents if the safety screening shows a concern, with the same screen for both that never says who or why.
+          &ldquo;Download my information&rdquo; includes your statement and the agreement. Deleting your account deletes your statement and your
+          shared proposals; the agreement stays for your co-parent.
         </p>
         <p data-testid="privacy-notice-foundation-align-keep">
           <strong>What SACOparentsAlign does with it.</strong> SACOparentsAlign holds it privately for you only. The professionals assigned to your case,

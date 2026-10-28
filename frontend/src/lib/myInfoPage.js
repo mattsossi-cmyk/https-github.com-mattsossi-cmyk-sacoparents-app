@@ -2,6 +2,12 @@
 const LABELS = {
   agreements: "Agreements",
   foundation_builder: "Foundation Statement",
+  foundation_statements: "Your Foundation Statement (Mother's or Father's version)",
+  foundation_cards: "Foundation Statement card",
+  my_foundation: "Your Foundation Statement and your Co-Parenting Agreement",
+  foundation_shares: "Proposals you shared for your Co-Parenting Agreement",
+  notifications: "In-app updates",
+  preview_submissions: "Preview test sends (no content)",
   foundation_card_guide_chats: "Foundation Statement wording helper chats",
   foundation_align_shares: "Foundation Statement sharing with SACOparentsAlign",
   journal_entries: "Journal",
@@ -42,7 +48,7 @@ table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;
 td{padding:4px 8px;word-break:break-word}td table th{width:40%}ol{margin:0;padding-left:20px}@media print{body{padding:0}}
 </style></head><body>
 <h1>Your SA CoParents information</h1><p class="muted">Downloaded ${esc(when)}</p>
-<p class="note">This is a copy of what your SA CoParents account holds. Sign-in details, codes and anything stored encrypted are left out, and so are shared records that also hold your co-parent&#39;s information (you can see those in the app). Assessment answers that were never saved aren&#39;t here because we never had them. To keep it, print it or choose &ldquo;Save as PDF&rdquo;. On a shared device, delete this file from Downloads when you&#39;re done.</p>
+<p class="note">This is a copy of what your SA CoParents account holds. Sign-in details, codes and anything stored encrypted are left out, and so are shared records that also hold your co-parent&#39;s information (you can see those in the app), except your Co-Parenting Agreement, which you both can see. Assessment answers that were never saved aren&#39;t here because we never had them. To keep it, print it or choose &ldquo;Save as PDF&rdquo;. On a shared device, delete this file from Downloads when you&#39;re done.</p>
 <section><h2>Your account</h2><div class="rec">${table(data.account)}</div></section>
 ${parts.join("\n")}
 </body></html>`;

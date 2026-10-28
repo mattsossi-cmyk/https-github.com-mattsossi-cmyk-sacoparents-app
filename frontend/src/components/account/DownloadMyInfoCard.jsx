@@ -28,6 +28,13 @@ export function DownloadMyInfoCard() {
     setMsg("");
     try {
       const { data } = await api.get("/me/information");
+      try {
+        const { data: own } = await api.get("/my-information/foundation");
+        delete data.sections.foundation_statements;
+        data.sections.my_foundation = [own];
+      } catch {
+        // Not set up as the mother or father on a case yet: the general copy above is complete.
+      }
       save(myInfoHtml(data));
       setMsg("Downloaded. Open the file to read, print or save it as a PDF.");
     } catch {

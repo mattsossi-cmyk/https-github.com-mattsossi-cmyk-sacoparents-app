@@ -1,11 +1,24 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Lock } from "lucide-react";
 
 import { TITLE } from "../../lib/parentStatement";
 import { useFoundationStatus } from "../../lib/useFoundationStatus";
-import { ParentStatementCard } from "./ParentStatementCard";
+import FoundationStatementPage from "../../foundation/FoundationStatementPage";
+import { PreviewSendBox } from "../../foundation/PreviewSendBox";
+import { useReadiness } from "../../foundation/useReadiness";
 import "./momDadStatements.css";
+
+function OwnStatement() {
+  const navigate = useNavigate();
+  const { readiness } = useReadiness();
+  return (
+    <>
+      <FoundationStatementPage hold={readiness?.state === "hold"} onShared={() => navigate("/coparenting-agreement")} />
+      <PreviewSendBox />
+    </>
+  );
+}
 
 const CARD_FOR = { mother: "Mom", father: "Dad" };
 
@@ -50,7 +63,7 @@ function PickRoleFirst({ status, setRole }) {
   );
 }
 
-// The signed-in parent's own private statement card only: saved on Save, sent to Align only after they confirm.
+// The signed-in parent's own private Mother's or Father's Foundation Statement only (never the other version).
 export function MomDadStatements() {
   const { status, setRole } = useFoundationStatus();
   const parent = CARD_FOR[status?.label];
@@ -65,13 +78,11 @@ export function MomDadStatements() {
           for finding shared ground.
         </p>
         <p className="fs-privacy" role="note" data-testid="fs-privacy">
-          <Lock size={14} aria-hidden="true" /> Private: what you type stays on your screen until you tap Save. Your saved copy is kept in your account, only you can see it, and Clear deletes it. Nothing goes to Align unless you check it and confirm.
+          <Lock size={14} aria-hidden="true" /> Private: only you can see your statement. It saves to your account as you type. Your co-parent never sees it; only the proposals you choose to put into a Co-Parenting Agreement are shared.
         </p>
       </header>
       {!status ? null : parent ? (
-        <div className="fs-grid">
-          <ParentStatementCard key={parent} parent={parent} />
-        </div>
+        <OwnStatement key={status.label} />
       ) : (
         <PickRoleFirst status={status} setRole={setRole} />
       )}

@@ -1,0 +1,196 @@
+"""Run with:  python -m unittest test_agreement_logic   (or pytest)"""
+
+import unittest
+
+import agreement_logic as L
+
+
+def signed(**extra):
+    base = {"parent_name": "Test Parent", "sig_typed": "Test Parent", "signed_at": "2026-10-27T18:00:00Z",
+            "confirm_sign": True, "child1_init": "A.B.", "child1_age": "8"}
+    base.update(extra)
+    return base
+
+
+def resolve_all(state):
+    """Settle every open item: the waiting parent accepts, discussions take Mother's answer, drafts are left out."""
+    for item_id, it in state["items"].items():
+        st = L.status_of(it)
+        if st == "discussion":
+            state = L.apply_action(state, "father", {"action": "use_option", "id": item_id, "fromRole": "mother"})
+            state = L.apply_action(state, "mother", {"action": "accept", "id": item_id})
+        elif st == "empty":
+            state = L.apply_action(state, "mother", {"action": "propose", "id": item_id, "leaveOut": True})
+            state = L.apply_action(state, "father", {"action": "accept", "id": item_id})
+        elif st == "proposed":
+            waiting = "father" if it["accepted"]["mother"] else "mother"
+            state = L.apply_action(state, waiting, {"action": "accept", "id": item_id})
+    return state
+
+
+class StatementPrivacy(unittest.TestCase):
+    def test_clean_drops_unknown_and_coerces(self):
+        out = L.clean_statement({"purpose": "x" * 5000, "commit_no_badmouth": "yes", "hack": 1, "med_final": "mediator"})
+        self.assertNotIn("hack", out)
+        self.assertEqual(len(out["purpose"]), L.MAX_TEXT)
+        self.assertIs(out["commit_no_badmouth"], False)  # only a real true counts as ticked
+        self.assertEqual(out["med_final"], "mediator")
+
+    def test_private_answers_never_shared(self):
+        private = ["parent_name", "purpose", "vision", "priority_elaboration", "specific_commitments",
+                   "goals_12mo", "home_security", "observed_stressors", "counseling_strategy",
+                   "bullying_concerns", "rate_joy", "needs_c1_dev", "needs_c1_action", "ptg_c1_now",
+                   "prio_consistency", "sig_typed", "signed_at", "statement_date"]
+        stmt = {k: "secret" for k in private}
+        self.assertEqual(L.shared_subset(stmt), {})
+        for k in private:
+            self.assertNotIn(k, L.SHARED_FIELDS)
+
+    def test_shared_fields_are_real_statement_fields(self):
+        self.assertTrue(set(L.SHARED_FIELDS) <= L.STATEMENT_FIELDS)
+
+    def test_is_signed(self):
+        self.assertTrue(L.is_signed(signed()))
+        self.assertFalse(L.is_signed({"sig_typed": "X"}))
+
+
+class FirstDraft(unittest.TestCase):
+    def test_one_parent_shared(self):
+        s = L.new_agreement({"mother": L.shared_subset(signed(commit_no_badmouth=True, phone_age="13")), "father": None}, {})
+        self.assertEqual(s["sharedBy"], {"mother": True, "father": False})
+        it = s["items"]["commit_no_badmouth"]
+        self.assertEqual(L.status_of(it), "proposed")
+        self.assertEqual(it["accepted"], {"mother": True, "father": False})
+        self.assertEqual(s["items"]["phone_age"]["value"], "13")
+        self.assertEqual(L.status_of(s["items"]["call_window"]), "out")      # nobody proposed it
+        self.assertEqual(L.status_of(s["items"]["shared_purpose"]), "empty")  # written together
+        self.assertEqual(s["childSlots"], [1])
+
+    def test_both_shared(self):
+        m = L.shared_subset(signed(phone_age="13", curfew_school=" 8:30 PM ", father_cost_share="50", mother_cost_share="50"))
+        f = L.shared_subset(signed(phone_age="12", curfew_school="8:30 pm", father_cost_share="40", mother_cost_share="60"))
+        s = L.new_agreement({"mother": m, "father": f}, {"mother": "Elena R", "father": "Marcus R"})
+        self.assertEqual(L.status_of(s["items"]["child1"]), "agreed")
+        self.assertEqual(s["items"]["child1"]["value"], "A.B. (8)")
+        self.assertEqual(L.status_of(s["items"]["phone_age"]), "discussion")
+        self.assertEqual(L.status_of(s["items"]["curfew_school"]), "agreed")  # same apart from spacing/case
+        self.assertEqual(s["items"]["cost_split"]["options"], {"mother": "50/50", "father": "40/60"})
+
+
+class Actions(unittest.TestCase):
+    def setUp(self):
+        m = L.shared_subset(signed(commit_no_badmouth=True, phone_age="13", med_final="mediator"))
+        f = L.shared_subset(signed(phone_age="12", med_final="coordinator"))
+        self.s = L.new_agreement({"mother": m, "father": f}, {})
+
+    def test_cannot_accept_own_proposal(self):
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(self.s, "mother", {"action": "accept", "id": "commit_no_badmouth"})
+
+    def test_other_parent_accepts(self):
+        s = L.apply_action(self.s, "father", {"action": "accept", "id": "commit_no_badmouth"})
+        self.assertEqual(L.status_of(s["items"]["commit_no_badmouth"]), "agreed")
+        self.assertEqual(s["items"]["commit_no_badmouth"]["log"][-1]["by"], "father")
+
+    def test_use_option_then_accept(self):
+        s = L.apply_action(self.s, "father", {"action": "use_option", "id": "phone_age", "fromRole": "mother"})
+        self.assertEqual(s["items"]["phone_age"]["accepted"], {"father": True, "mother": False})
+        s = L.apply_action(s, "mother", {"action": "accept", "id": "phone_age"})
+        self.assertEqual(s["items"]["phone_age"]["value"], "13")
+        self.assertEqual(L.status_of(s["items"]["phone_age"]), "agreed")
+
+    def test_leave_out(self):
+        s = L.apply_action(self.s, "father", {"action": "propose", "id": "commit_no_badmouth", "leaveOut": True})
+        self.assertEqual(L.status_of(s["items"]["commit_no_badmouth"]), "proposed")
+        s = L.apply_action(s, "mother", {"action": "accept", "id": "commit_no_badmouth"})
+        self.assertEqual(L.status_of(s["items"]["commit_no_badmouth"]), "out")
+
+    def test_value_checks(self):
+        bad = [
+            {"action": "propose", "id": "cost_split", "value": "70/20"},
+            {"action": "propose", "id": "med_final", "value": "flip a coin"},
+            {"action": "propose", "id": "max_activities", "value": "lots"},
+            {"action": "propose", "id": "phone_age", "value": "   "},
+            {"action": "propose", "id": "commit_no_badmouth", "value": False},
+            {"action": "propose", "id": "not_an_item", "value": "x"},
+            {"action": "delete_everything"},
+        ]
+        for p in bad:
+            with self.assertRaises(L.AgreementError, msg=p):
+                L.apply_action(self.s, "mother", p)
+        s = L.apply_action(self.s, "mother", {"action": "propose", "id": "cost_split", "value": " 60 / 40 "})
+        self.assertEqual(s["items"]["cost_split"]["value"], "60/40")
+
+    def test_unknown_role(self):
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(self.s, "grandma", {"action": "note", "id": "phone_age", "text": "hi"})
+
+    def test_notes(self):
+        s = L.apply_action(self.s, "father", {"action": "note", "id": "phone_age", "text": "  Can we talk?  "})
+        self.assertEqual(s["items"]["phone_age"]["notes"][0]["text"], "Can we talk?")
+
+
+class Signing(unittest.TestCase):
+    def setUp(self):
+        m = L.shared_subset(signed(commit_no_badmouth=True, phone_age="13"))
+        f = L.shared_subset(signed(commit_no_badmouth=True, phone_age="12"))
+        self.s = L.new_agreement({"mother": m, "father": f}, {})
+
+    def test_cannot_sign_until_settled(self):
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(self.s, "mother", {"action": "sign", "name": "Elena"})
+
+    def test_full_flow_and_versions(self):
+        s = resolve_all(self.s)
+        self.assertTrue(L.ready_to_sign(s))
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        self.assertEqual(s["status"], "draft")
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        s = L.apply_action(s, "father", {"action": "sign", "name": "Marcus"})
+        self.assertEqual(s["status"], "in_effect")
+        self.assertIsNotNone(s["effectiveAt"])
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "father", {"action": "propose", "id": "phone_age", "value": "14"})
+        self.assertFalse(L.can_withdraw(s))
+        s = L.apply_action(s, "father", {"action": "start_change"})
+        self.assertEqual((s["version"], s["status"], len(s["history"])), (2, "draft", 1))
+        self.assertEqual(s["signatures"], {"mother": None, "father": None})
+        self.assertEqual(s["history"][0]["signatures"]["father"]["name"], "Marcus")
+
+    def test_change_after_one_signature_clears_it(self):
+        s = resolve_all(self.s)
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        s = L.apply_action(s, "father", {"action": "propose", "id": "phone_age", "value": "14"})
+        self.assertIsNone(s["signatures"]["mother"])
+
+    def test_withdraw_only_before_first_version(self):
+        self.assertTrue(L.can_withdraw(self.s))
+
+
+class SharingLater(unittest.TestCase):
+    def test_second_parent_shares_after_responses(self):
+        m = L.shared_subset(signed(commit_no_badmouth=True, phone_age="13"))
+        s = L.new_agreement({"mother": m, "father": None}, {"mother": "Elena R"})
+        s = L.apply_action(s, "father", {"action": "accept", "id": "commit_no_badmouth"})
+        f = L.shared_subset(signed(phone_age="13", child2_init="C.D.", call_window="7 PM"))
+        s2 = L.apply_share(s, {"mother": m, "father": f}, {"father": "Marcus R"})
+        self.assertEqual(L.status_of(s2["items"]["commit_no_badmouth"]), "agreed")   # kept
+        self.assertEqual(L.status_of(s2["items"]["phone_age"]), "agreed")            # rebuilt: same answer
+        self.assertEqual(L.status_of(s2["items"]["call_window"]), "proposed")        # new proposal
+        self.assertIn(2, s2["childSlots"])
+        self.assertIn("ptg_c2_goal", s2["items"])
+        self.assertEqual(s2["sharedBy"], {"mother": True, "father": True})
+        self.assertEqual(s2["names"], {"mother": "Elena R", "father": "Marcus R"})
+
+    def test_share_refused_when_in_effect(self):
+        m = L.shared_subset(signed())
+        s = resolve_all(L.new_agreement({"mother": m, "father": m}, {}))
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "E"})
+        s = L.apply_action(s, "father", {"action": "sign", "name": "M"})
+        with self.assertRaises(L.AgreementError):
+            L.apply_share(s, {"mother": m, "father": m}, {})
+
+
+if __name__ == "__main__":
+    unittest.main()

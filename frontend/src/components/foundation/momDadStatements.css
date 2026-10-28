@@ -1,8 +1,8 @@
 .fs-section {
   --fs-purple: #3D1A78;
   --fs-purple-soft: #F1ECFA;
-  --fs-mom: #B0417A;
-  --fs-dad: #1F6FA8;
+  --fs-mom: #3D1A78;
+  --fs-dad: #3D1A78;
   --fs-text: #1E1A2B;
   --fs-muted: #5F5A6E;
   --fs-border: #DDD6EA;
@@ -20,7 +20,7 @@
 .fs-section *, .fs-section *::before, .fs-section *::after { box-sizing: border-box; }
 .fs-header { text-align: center; max-width: 720px; margin: 0 auto 28px; }
 .fs-eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; color: var(--fs-purple); margin: 0 0 6px; }
-.fs-header h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; margin: 0 0 12px; color: var(--fs-purple); }
+.fs-header h2 { font-size: clamp(30px, 5.5vw, 44px); font-weight: 900; letter-spacing: -.01em; line-height: 1.1; margin: 0 0 12px; color: var(--fs-purple); }
 .fs-intro { color: var(--fs-muted); line-height: 1.6; margin: 0 0 12px; font-size: 15px; }
 .fs-privacy { display: inline-flex; align-items: center; gap: 6px; background: var(--fs-purple-soft); color: var(--fs-purple); font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px; margin: 0; }
 .fs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
@@ -28,7 +28,7 @@
 .fs-card[data-parent="Mom"] { border-top: 5px solid var(--fs-mom); }
 .fs-card[data-parent="Dad"] { border-top: 5px solid var(--fs-dad); }
 .fs-card-head { display: flex; align-items: center; gap: 12px; }
-.fs-card-head h3 { margin: 0; font-size: 20px; font-weight: 700; }
+.fs-card-head h3 { margin: 0; font-size: 24px; font-weight: 900; color: var(--fs-purple); }
 .fs-badge { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex-shrink: 0; }
 .fs-badge-mom { background: var(--fs-mom); }
 .fs-badge-dad { background: var(--fs-dad); }

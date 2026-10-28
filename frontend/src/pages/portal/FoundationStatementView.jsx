@@ -137,6 +137,7 @@ export function FoundationStatementView({ onBack = () => {}, backLabel = "Back t
           <div className="text-[22px] font-extrabold text-purple-800 leading-none">SA CoParents</div>
           <div className="text-[0.5625rem] font-bold tracking-[0.18em] uppercase text-purple-700 mt-1">Start With Alignment, End With Agreement</div>
         </section>
+        <MomDadStatements />
         <section data-testid="foundation-hero" className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
           <div className="italic text-purple-700 font-bold text-base" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
             {CONTENT.badge}
@@ -164,7 +165,6 @@ export function FoundationStatementView({ onBack = () => {}, backLabel = "Back t
             <div className="text-[0.625rem] font-extrabold tracking-wider uppercase text-slate-500 mt-1">{CONTENT.footer_tags}</div>
           </div>
         </section>
-        <MomDadStatements />
       </section>
       <BuilderDialog open={builderOpen} onOpenChange={setBuilderOpen} fb={fb} parentName={parentName} />
     </div>
