@@ -128,6 +128,13 @@
     .pill.waiting { background: #e2e8f0; color: #334155; }
     .pill.discussion { background: #fef3c7; color: #78350f; }
     .pill.empty { background: #e2e8f0; color: #334155; }
+    .pill.mediator { background: #ede9fe; color: #4c1d95; }
+    .pill.signed { background: #0f2d4a; color: #fff; }
+    .topic-tools { display: flex; flex-direction: column; gap: 8px; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #3b0764; }
+    .topic-tools textarea { min-height: 70px; }
+    .outcome { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .signed-record { background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #14532d; display: flex; flex-direction: column; gap: 4px; }
+    .count-note { background: #faf5ff; border: 1px solid #e9d5ff; color: #3b0764; border-radius: 6px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
     .item-value { font-size: 14px; color: #1e293b; white-space: pre-wrap; overflow-wrap: anywhere; }
     .item-value.muted { color: var(--muted); font-style: italic; }
     .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -277,7 +284,8 @@
       let viewer = 'mother';
       let remote = null;   // set by connect(): every change is sent to the server instead of made here
       let serverSections = null;   // in server mode the sections come from the server (one list for page, PDF and hash)
-      const meta = { versionHash: '' };
+      const meta = { versionHash: '', view: null };
+      let itemSec = {};   // item id -> topic (section) id
       const ui = { onlyMine: false, editing: null, flash: '' };
       const doc = document.getElementById('doc');
 
@@ -301,6 +309,19 @@
           ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
       }
       function clone(o) { return JSON.parse(JSON.stringify(o)); }
+      function plural(n, one, many) { return n === 1 ? one : many; }
+
+      /* ---------- Topics (server mode): signed parts are locked; open topics can be set aside for a mediator ---------- */
+      function secStatus(id) { return meta.view && meta.view.sectionStatus ? meta.view.sectionStatus[id] : null; }
+      function outcomeOf(id) { return (state.outcomes || {})[id] || null; }
+      function canAct(secId) {
+        if (!remote) return state.status === 'draft';
+        return !!secId && secStatus(secId) !== 'signed' && !outcomeOf(secId);
+      }
+      function countStatus(st) {
+        const all = (meta.view && meta.view.sectionStatus) || {};
+        return Object.keys(all).filter(function (k) { return all[k] === st; }).length;
+      }
 
       /* ---------- What the agreement contains ---------- */
       function pick(id) { return function (s) { return s[id]; }; }
@@ -538,6 +559,7 @@
           c.total++;
           if (st === 'agreed') c.agreed++;
           else c.open++;
+          if (remote && meta.view && secStatus(itemSec[d.id]) !== 'open') return;
           if (needsMe(it)) c.mine++;
           else if (st === 'proposed') c.waiting++;
         });
@@ -604,39 +626,31 @@
       }
       function addNote(id, textValue) {
         const t = String(textValue || '').trim();
-        if (!t || state.status !== 'draft') return;
+        if (!t) return;
         if (remote) { send({ action: 'note', id: id, text: t }); return; }
+        if (state.status !== 'draft') return;
         state.items[id].notes.push({ by: viewer, text: t, at: new Date().toISOString() });
         render(); changed();
       }
       function addComment(section, textValue) {
         const t = String(textValue || '').trim();
-        if (!t || state.status !== 'draft') return;
+        if (!t) return;
         if (remote) { send({ action: 'comment', section: section, text: t }); return; }
+        if (state.status !== 'draft') return;
         state.sectionNotes = state.sectionNotes || {};
         (state.sectionNotes[section] = state.sectionNotes[section] || []).push({ by: viewer, text: t, at: new Date().toISOString() });
         render(); changed();
       }
       function sign(name) {
-        if (!readyToSign() || state.status !== 'draft') return;
+        if (state.status !== 'draft') return;
         if (remote) { send({ action: 'sign', name: name, version: state.version }); return; }
+        if (!readyToSign()) return;
         state.signatures[viewer] = { name: name, at: new Date().toISOString(), version: state.version };
         if (state.signatures.mother && state.signatures.father) {
           state.status = 'in_effect';
           state.effectiveAt = new Date().toISOString();
         }
         ui.flash = '';
-        render(); changed();
-      }
-      function startChange() {
-        if (state.status !== 'in_effect') return;
-        if (!window.confirm('Start a new version? The current version stays in effect until both parents sign the new one.')) return;
-        if (remote) { send({ action: 'start_change' }); return; }
-        state.history.push({ version: state.version, effectiveAt: state.effectiveAt, signatures: clone(state.signatures), items: clone(state.items) });
-        state.version += 1;
-        state.status = 'draft';
-        state.signatures = { mother: null, father: null };
-        state.effectiveAt = null;
         render(); changed();
       }
       function withdraw() {
@@ -700,7 +714,7 @@
       }
 
       function actionsFor(def, it) {
-        if (state.status !== 'draft') return '';
+        if (!canAct(itemSec[def.id])) return '';
         const id = def.id;
         const st = statusOf(it);
         const b = function (action, label, cls) {
@@ -740,7 +754,7 @@
           body = '<div class="options">' + ROLES.map(function (r) {
             return '<div class="option"><span class="option-who">' + ROLE_LABEL[r] + '\'s answer</span>' +
               '<span class="option-text">' + display(def, it.options[r]) + '</span>' +
-              (state.status === 'draft' ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="use-option" data-role="' + r + '" data-id="' + def.id + '">' +
+              (canAct(itemSec[def.id]) ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="use-option" data-role="' + r + '" data-id="' + def.id + '">' +
                 (r === viewer ? 'Keep mine (' + ROLE_LABEL[other(viewer)] + ' decides)' : 'Accept ' + ROLE_LABEL[r] + '\'s answer') + '</button>' : '') +
               '</div>';
           }).join('') + '</div>';
@@ -758,7 +772,7 @@
         const notes = it.notes.map(function (n) {
           return '<div class="note"><b>' + ROLE_LABEL[n.by] + ':</b> ' + esc(n.text) + ' <span class="item-log">· ' + esc(fmt(n.at)) + '</span></div>';
         }).join('');
-        const noteInput = state.status === 'draft'
+        const noteInput = canAct(itemSec[def.id])
           ? '<div class="note-row no-print"><input type="text" placeholder="Add a note for ' + ROLE_LABEL[other(viewer)] + '" data-note-for="' + def.id + '" aria-label="Add a note">' +
             '<button type="button" class="btn btn-ghost btn-small" data-action="note" data-id="' + def.id + '">Add</button></div>'
           : '';
@@ -774,9 +788,11 @@
           '</div>';
       }
 
-      function sheet(sub, body, n, total) {
-        const draft = state.status !== 'in_effect';
-        const tag = draft ? 'Draft · Version ' + state.version : 'Approved · Version ' + state.version;
+      function sheet(sub, body, n, total, secId) {
+        const signedPart = remote && meta.view ? (secId ? secStatus(secId) === 'signed' : !meta.view.signing || !meta.view.signing.kind)
+          : state.status === 'in_effect';
+        const draft = !signedPart;
+        const tag = draft ? 'Draft · Version ' + state.version : 'Signed · ' + (state.original ? 'Version ID ' + esc(state.original.versionId) : 'Version ' + state.version);
         return '<section class="sheet' + (draft ? ' is-draft' : '') + '">' +
           '<div class="sheet-head"><div class="brand">' + LOGO +
             '<div><div class="brand-name">SA CoParents</div><div class="brand-sub">' + sub + '</div></div></div>' +
@@ -792,14 +808,22 @@
       function introHTML() {
         const c = counts();
         let banner;
+        const o = state.original;
+        const amends = (state.amendments || []).length;
         if (state.status === 'in_effect') {
-          banner = '<div class="banner in-effect"><span><strong>Approved by both parents</strong> on ' + esc(fmt(state.effectiveAt)) + '. Version ' + state.version + ' is locked.</span>' +
-            '<span class="actions no-print"><button type="button" class="btn btn-navy btn-small" data-action="final-pdf">Download final PDF</button>' +
-            '<button type="button" class="btn btn-ghost btn-small" data-action="start-change">Start a change</button></span></div>' +
+          banner = '<div class="banner in-effect" data-testid="agreement-signed-banner"><span><strong>Signed by both parents</strong> on ' + esc(fmt(o ? o.effectiveAt : state.effectiveAt)) + '. ' +
+            (o ? 'Version ID ' + esc(o.versionId) : 'Version ' + state.version) + ' is locked' +
+            (amends ? ', with ' + amends + ' signed ' + plural(amends, 'amendment', 'amendments') : '') + '.</span>' +
+            '<span class="actions no-print"><button type="button" class="btn btn-navy btn-small" data-action="final-pdf">Download final PDF</button></span></div>' +
             '<div class="final-note">This agreement may need court approval to be enforceable. We suggest a review by a family law attorney or mediator before you file it.</div>';
         } else {
+          const med = countStatus('mediator');
           banner = '<div class="banner draft"><span><strong>Draft, version ' + state.version + '.</strong> ' + c.agreed + ' of ' + c.total + ' items agreed. ' +
-            (c.mine ? c.mine + ' need your response.' : 'Nothing is waiting on you.') + '</span></div>';
+            (med ? med + ' ' + plural(med, 'topic', 'topics') + ' set aside for a mediator. ' : '') +
+            (c.mine ? c.mine + ' ' + plural(c.mine, 'needs', 'need') + ' your response.' : 'Nothing is waiting on you.') + '</span></div>';
+        }
+        if (remote && meta.view && meta.view.openTopics && state.status === 'in_effect') {
+          banner += '<div class="count-note" data-testid="agreement-open-topics">' + esc(meta.view.signing.note || '') + '</div>';
         }
         const shared = ROLES.map(function (r) {
           return who(r) + (state.sharedBy[r] ? ' shared their proposals' : ' hasn\'t shared yet and can respond to each item directly');
@@ -830,7 +854,7 @@
           outHTML = '<div class="left-out"><span>Left out of the agreement (' + outs.length + '):</span>' +
             outs.map(function (d) {
               const t = d.type === 'check' ? d.text : (d.childLabel ? childLabel(d.childLabel) + ': ' : '') + d.label;
-              const btn = state.status === 'draft'
+              const btn = canAct(sec.id)
                 ? '<button type="button" class="btn btn-ghost btn-small no-print" data-action="' + (d.type === 'check' ? 'keep' : 'edit') + '" data-id="' + d.id + '">Propose adding</button>'
                 : '';
               return '<div class="left-out-row"><span>' + esc(t.length > 110 ? t.slice(0, 107) + '…' : t) + '</span>' + btn + '</div>' +
@@ -844,6 +868,11 @@
       }
 
       function sectionPill(sec) {
+        const ss = remote ? secStatus(sec.id) : null;
+        if (ss === 'signed') return '<span class="pill signed">Signed</span>';
+        if (ss === 'mediator') return '<span class="pill mediator">Needs a mediator</span>';
+        if (ss === 'matched' && outcomeOf(sec.id)) return '<span class="pill agreed">Mediation outcome</span>';
+        if (ss === 'matched' && state.status === 'in_effect') return '<span class="pill agreed">Agreed &ndash; sign the amendment</span>';
         const sts = sec.items.filter(function (d) { return !d.sub && state.items[d.id]; }).map(function (d) { return statusOf(state.items[d.id]); });
         if (!sts.length) return '';
         if (sts.indexOf('discussion') !== -1) return '<span class="pill discussion">Needs discussion</span>';
@@ -855,7 +884,7 @@
         const list = ((state.sectionNotes || {})[sec.id] || []).map(function (n) {
           return '<div class="note"><b>' + ROLE_LABEL[n.by] + ':</b> ' + esc(n.text) + ' <span class="item-log">· ' + esc(fmt(n.at)) + '</span></div>';
         }).join('');
-        const input = state.status === 'draft'
+        const input = canAct(sec.id)
           ? '<div class="note-row no-print"><input type="text" placeholder="Comment on this section" data-comment-for="' + sec.id + '" aria-label="Comment on ' + esc(sec.title) + '">' +
             '<button type="button" class="btn btn-ghost btn-small" data-action="comment" data-section="' + sec.id + '">Comment</button></div>'
           : '';
@@ -863,7 +892,83 @@
         return '<div class="comments"><span class="comments-title">Comments on this section</span>' + list + input + '</div>';
       }
 
+      function topicTools(sec) {
+        if (!remote || !meta.view) return '';
+        const st = secStatus(sec.id), mark = (state.mediator || {})[sec.id], out = outcomeOf(sec.id);
+        let html = '';
+        if (out) {
+          html += '<div class="outcome" data-testid="topic-outcome-' + sec.id + '"><span class="item-label">Outcome recorded from mediation</span>' +
+            '<div class="item-value">' + esc(out.text) + '</div><div class="item-log">Entered by ' + ROLE_LABEL[out.by] + ' · ' + esc(fmt(out.at)) +
+            '. It becomes part of the agreement once both parents sign.</div></div>';
+        }
+        if (st === 'signed' || st === 'empty' || sec.id === 'children') return html;
+        const parts = [];
+        if (st === 'open') {
+          parts.push('<span>Can\'t agree on this topic yet? Set it aside for a mediator. You can still sign everything else.</span>' +
+            '<div class="actions"><button type="button" class="btn btn-ghost btn-small" data-action="mediator-on" data-section="' + sec.id + '" data-testid="topic-mediator-on-' + sec.id + '">Mark: needs a mediator</button></div>');
+        }
+        if (st === 'mediator' || (mark && out)) {
+          parts.push('<span>' + (st === 'mediator' ? 'Set aside for a mediator by ' + ROLE_LABEL[mark.by] + '. It isn\'t part of what you sign now; it can be added later by amendment.' : 'Change the outcome if it was entered wrongly.') + '</span>' +
+            '<label class="edit-label" for="outcome-' + sec.id + '">' + (out ? 'Change the mediator\'s outcome' : 'Record the mediator\'s outcome') + '</label>' +
+            '<textarea id="outcome-' + sec.id + '" data-outcome-for="' + sec.id + '" placeholder="What was decided in mediation"></textarea>' +
+            '<div class="actions"><button type="button" class="btn btn-navy btn-small" data-action="outcome" data-section="' + sec.id + '" data-testid="topic-outcome-save-' + sec.id + '">Save outcome</button>' +
+            (st === 'mediator' && mark.by === viewer && !out ? '<button type="button" class="btn btn-ghost btn-small" data-action="mediator-off" data-section="' + sec.id + '" data-testid="topic-mediator-off-' + sec.id + '">Remove mediator mark</button>' : '') +
+            '</div>');
+        }
+        return html + (parts.length ? '<div class="topic-tools no-print" data-testid="topic-tools-' + sec.id + '">' + parts.join('') + '</div>' : '');
+      }
+
+      function sigLine(sig, versionId) {
+        return '<span class="sig-done">Signed by ' + esc(sig.name) + ' · ' + esc(fmt(sig.at)) + ' · version ID ' + esc(versionId) + '</span>';
+      }
+
+      function signedRecordHTML() {
+        const o = state.original;
+        if (!o) return '';
+        const rec = function (title, r) {
+          return '<div class="signed-record"><strong>' + title + ' · Version ID ' + esc(r.versionId) + '</strong>' +
+            ROLES.map(function (role) { const g = r.signatures[role]; return g ? '<span>' + who(role) + ': ' + esc(g.name) + ', ' + esc(fmt(g.at)) + '</span>' : ''; }).join('') + '</div>';
+        };
+        return rec('Agreement signed by both parents (locked)', o) +
+          (state.amendments || []).map(function (a) { return rec('Amendment ' + a.number + ' signed by both parents', a); }).join('');
+      }
+
+      function serverSignHTML() {
+        const g = meta.view.signing;
+        let html = '<h2 class="section-title">Signatures</h2>' + signedRecordHTML();
+        if (!g.kind) {
+          return html + '<p class="lead" data-testid="agreement-nothing-to-sign">' + (g.note ? 'Nothing new to sign yet. ' + esc(g.note) : 'Every topic is part of the signed agreement.') + '</p>';
+        }
+        const amend = g.kind === 'amendment';
+        const open = countStatus('open');
+        html += '<h3 class="subhead" data-testid="agreement-signing-title">' + (amend ? 'Amendment ' + g.number + ': adds ' + g.sections.length + ' ' + plural(g.sections.length, 'topic', 'topics') : 'The agreement') +
+          ' · Version ID <span class="hash">' + esc(g.versionId) + '</span></h3>' +
+          '<p class="lead">' + (amend ? 'This amendment only adds the newly agreed topics. The signed agreement stays exactly as it is. ' : 'Only the agreed topics become clauses. ') +
+          'Both parents sign the same version ID; any change clears both signatures.</p>' +
+          (g.note ? '<div class="count-note" data-testid="agreement-count-note">' + esc(g.note) + '</div>' : '');
+        const boxes = ROLES.map(function (r) {
+          const sig = g.signatures[r];
+          let inner;
+          if (sig) inner = sigLine(sig, g.versionId);
+          else if (r !== viewer) inner = '<span class="sig-wait">Not signed yet.</span>';
+          else if (!g.ready) inner = '<span class="sig-wait">You can sign once every topic is agreed or marked &ldquo;needs a mediator&rdquo; (' + open + ' still open).</span>';
+          else {
+            inner = '<label class="check"><input type="checkbox" id="signConfirm"><span>I have read and agree to version ID ' + esc(g.versionId) + '</span></label>' +
+              '<input type="text" id="signName" placeholder="Type your full name" aria-label="Type your full name to sign" value="' + esc((state.names && state.names[r]) || '') + '">' +
+              '<button type="button" class="btn btn-navy" data-action="' + (amend ? 'sign-amendment' : 'sign') + '">Sign ' + (amend ? 'amendment' : 'agreement') + '</button>' +
+              '<div class="error-msg" id="signError" role="alert"></div>';
+          }
+          return '<div class="sign-box"><span class="sign-who">' + who(r) + '</span>' + inner + '</div>';
+        }).join('');
+        const stop = (!amend && !(state.history || []).length)
+          ? '<div class="no-print"><button type="button" class="btn btn-danger btn-small" data-action="withdraw">Stop sharing and delete this draft</button></div>'
+          : '';
+        return html + '<div class="sign-grid">' + boxes + '</div>' +
+          '<p class="lead">Fingerprint (SHA-256): <span class="hash">' + esc(g.hash) + '</span></p>' + stop;
+      }
+
       function signHTML() {
+        if (remote && meta.view && meta.view.signing) return serverSignHTML();
         const ready = readyToSign();
         const c = counts();
         const boxes = ROLES.map(function (r) {
@@ -909,7 +1014,7 @@
         const c = counts();
         el.innerHTML = '<span>Viewing as <strong>' + who(viewer) + '</strong></span>' +
           '<span><strong>' + c.agreed + '</strong> of ' + c.total + ' agreed</span>' +
-          '<span><strong>' + c.mine + '</strong> need your response</span>' +
+          '<span><strong>' + c.mine + '</strong> ' + plural(c.mine, 'needs', 'need') + ' your response</span>' +
           '<span><strong>' + c.waiting + '</strong> waiting on ' + ROLE_LABEL[other(viewer)] + '</span>' +
           (state.status === 'draft' ? '<label class="toggle"><input type="checkbox" id="onlyMine"' + (ui.onlyMine ? ' checked' : '') + '> Only show what needs my response</label>' : '');
       }
@@ -925,6 +1030,8 @@
           return;
         }
         const sections = buildSections(state.childSlots);
+        itemSec = {};
+        sections.forEach(function (sec) { sec.items.forEach(function (d) { if (!d.sub) itemSec[d.id] = sec.id; }); });
         const total = sections.length + 1;
         let html = '';
         sections.forEach(function (sec, idx) {
@@ -932,10 +1039,10 @@
           if (ui.onlyMine && !inner) return;
           const head = (idx === 0 ? introHTML() : '') +
             '<div class="sec-head"><h2 class="section-title">' + esc(sec.title) + '</h2>' + sectionPill(sec) + '</div>' +
-            (sec.subtitle ? '<p class="section-subtitle">' + esc(sec.subtitle) + '</p>' : '');
-          html += sheet(esc(sec.title), head + inner + commentsHTML(sec), idx + 1, total);
+            (sec.subtitle ? '<p class="section-subtitle">' + esc(sec.subtitle) + '</p>' : '') + topicTools(sec);
+          html += sheet(esc(sec.title), head + inner + commentsHTML(sec), idx + 1, total, sec.id);
         });
-        html += sheet('Approvals', signHTML(), total, total);
+        html += sheet('Signatures', signHTML(), total, total);
         doc.innerHTML = html;
         document.getElementById('printWatermark').hidden = state.status === 'in_effect';
         if (ui.editing) {
@@ -999,7 +1106,20 @@
           addComment(btn.dataset.section, input && input.value);
         }
         else if (action === 'final-pdf') document.dispatchEvent(new CustomEvent('agreement:final-pdf'));
-        else if (action === 'start-change') startChange();
+        else if (action === 'mediator-on' || action === 'mediator-off') send({ action: 'mediator', section: btn.dataset.section, on: action === 'mediator-on' });
+        else if (action === 'outcome') {
+          const box = doc.querySelector('[data-outcome-for="' + btn.dataset.section + '"]');
+          const t = box && box.value.trim();
+          if (t) send({ action: 'outcome', section: btn.dataset.section, text: t });
+        }
+        else if (action === 'sign-amendment') {
+          const ok = document.getElementById('signConfirm').checked;
+          const name = document.getElementById('signName').value.trim();
+          const err = document.getElementById('signError');
+          if (!ok) { err.textContent = 'Please tick the box to confirm.'; return; }
+          if (!name) { err.textContent = 'Please type your full name.'; return; }
+          send({ action: 'sign_amendment', name: name, version: state.version });
+        }
         else if (action === 'withdraw') withdraw();
       });
       doc.addEventListener('keydown', function (e) {
@@ -1039,6 +1159,7 @@
         if (view) {
           if (view.sections) serverSections = view.sections;
           meta.versionHash = view.versionHash || '';
+          meta.view = view.sectionStatus ? view : null;
         }
         ui.editing = null;
         render();
@@ -1052,7 +1173,7 @@
         connect: function (fn) { remote = typeof fn === 'function' ? fn : null; },
         isBusy: function () {
           if (ui.editing) return true;
-          return Array.prototype.some.call(doc.querySelectorAll('[data-note-for], [data-comment-for], #signName'), function (el) {
+          return Array.prototype.some.call(doc.querySelectorAll('[data-note-for], [data-comment-for], [data-outcome-for], #signName'), function (el) {
             return el.value.trim() !== '' && el.id !== 'signName';
           });
         }

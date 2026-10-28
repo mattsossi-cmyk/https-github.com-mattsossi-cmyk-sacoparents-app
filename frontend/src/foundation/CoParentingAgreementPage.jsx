@@ -8,7 +8,31 @@ import { downloadFile, getAgreement, sendAgreementAction, shareStatement, withdr
 import { fitFrame } from './frameFit';
 
 const REFRESH_MS = 15000;
-const finalName = (v) => `co-parenting-agreement-v${v}.pdf`;
+const finalName = (id) => `co-parenting-agreement-${id}.pdf`;
+const lastSignedId = (a) => {
+  const parts = [a && a.original, ...((a && a.amendments) || [])].filter(Boolean);
+  return parts.length ? parts[parts.length - 1].versionId : '';
+};
+
+function FinalBar({ view, onDownload }) {
+  const a = view.agreement;
+  const n = (a.amendments || []).length;
+  return (
+    <div className="mx-3 mb-3 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-[#1A1330] sm:flex-row sm:items-center sm:justify-between" data-testid="agreement-final-bar">
+      <span>
+        <strong>Signed by both parents.</strong> Version ID {a.original ? a.original.versionId : a.version} is locked
+        {n ? `, with ${n} signed amendment${n === 1 ? '' : 's'}` : ''}.
+        {view.openTopics ? <span className="block" data-testid="agreement-final-open-topics">{view.signing && view.signing.note}</span> : null}
+        {view.signing && view.signing.kind === 'amendment' && (
+          <span className="block font-bold text-[#3D1A78]" data-testid="agreement-amendment-ready">An amendment is ready to sign below.</span>
+        )}
+      </span>
+      <button type="button" onClick={onDownload} data-testid="agreement-final-pdf-btn" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold text-white hover:bg-emerald-800">
+        <Download size={17} aria-hidden="true" /> Download final PDF
+      </button>
+    </div>
+  );
+}
 
 function AddMyAnswers({ mySigned, onAdd, busy }) {
   return (
@@ -34,6 +58,7 @@ export default function CoParentingAgreementPage({ readiness, onWithdrawn }) {
   const revRef = useRef(0);
   const viewerRef = useRef(null);
   const versionRef = useRef('');
+  const firstRef = useRef(true);
   const unfitRef = useRef(() => {});
 
   const agreementApi = () => {
@@ -44,9 +69,14 @@ export default function CoParentingAgreementPage({ readiness, onWithdrawn }) {
     const api = agreementApi();
     revRef.current = res.rev;
     viewerRef.current = res.viewer;
-    versionRef.current = res.agreement ? res.agreement.version : '';
+    versionRef.current = lastSignedId(res.agreement);
     setView(res);
     if (api) api.load(res.agreement, res.viewer, res);
+    if (firstRef.current) {
+      firstRef.current = false;
+      window.scrollTo(0, 0);
+      setTimeout(() => window.scrollTo(0, 0), 400);
+    }
   }, []);
 
   // Pick up the other parent's changes, but never while this parent is typing.
@@ -76,7 +106,7 @@ export default function CoParentingAgreementPage({ readiness, onWithdrawn }) {
     api.connect(async (change) => {
       const res = await sendAgreementAction(change); // throws with a message the page shows
       revRef.current = res.rev;
-      versionRef.current = res.agreement ? res.agreement.version : '';
+      versionRef.current = lastSignedId(res.agreement);
       setView(res);
       return res;
     });
@@ -131,14 +161,7 @@ export default function CoParentingAgreementPage({ readiness, onWithdrawn }) {
       {a && a.status === 'draft' && !a.sharedBy[view.viewer] && (
         <AddMyAnswers mySigned={readiness && readiness.mySigned} onAdd={addAnswers} busy={busy} />
       )}
-      {a && a.status === 'in_effect' && (
-        <div className="mx-3 mb-3 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-[#1A1330] sm:flex-row sm:items-center sm:justify-between" data-testid="agreement-final-bar">
-          <span><strong>Approved by both parents.</strong> Version {a.version} is locked.</span>
-          <button type="button" onClick={downloadFinal} data-testid="agreement-final-pdf-btn" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold text-white hover:bg-emerald-800">
-            <Download size={17} aria-hidden="true" /> Download final PDF
-          </button>
-        </div>
-      )}
+      {a && a.status === 'in_effect' && <FinalBar view={view} onDownload={downloadFinal} />}
       <iframe
         ref={frameRef}
         title="Co-Parenting Agreement"

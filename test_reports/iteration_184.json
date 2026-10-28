@@ -1,0 +1,36 @@
+{
+  "summary": "E2E UI + API run on the preview URL. Covered: Father statement (parent4) and Mother statement (parent3), the full joint agreement (start, add answers, Agreed / Needs discussion, comments, use_option both ways, leave-out, approve and finalise, final PDF), the safety hold (parent2), Download My Information for both parents, and mobile 390x844. All requested flows work. No privacy leaks, no horizontal overflow, no JS page errors. The pair was reset with seed_agreement_pair.py before and after. The SA-DEMO01 hold is still active and was not touched.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "Account 'Download my information' (/api/me/information combined client-side with /api/my-information/foundation)", "issue": "The downloaded HTML includes the parent's own dashboard portal_state: 'Safety ack: Cleared true / Flagged false / Date' and 'Safety plan: Safe place Aunt house'. /api/my-information/foundation itself is clean. This is the parent's own data, but the request says the download should have 'no safety answers'. A safety flag or safety plan in a file on a shared device is a risk in a DV setting. Product decision: confirm whether safety_ack and safety_plan should be left out of or masked in the export."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "coparenting-agreement.html toolbar/summary", "issues": ["Grammar: '1 need your response' should read '1 needs your response' when the count is 1."]},
+      {"screen": "Mobile 390x844 statement/agreement pages", "issues": ["The floating 'Main menu' pill and the fixed 'In danger?' bar cover the last lines of content (for example the 'Tip: Write yours on your own first' text). This is a global layout element: consider bottom padding on these pages."]},
+      {"screen": "After confirming Start our Agreement", "issues": ["/coparenting-agreement opens scrolled to the bottom (Approvals section) on desktop instead of the top of the agreement."]},
+      {"screen": "Statement iframe", "issues": ["'Date completed' uses the browser's native date picker (static HTML file). Acceptable, just noting it."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_foundation_e2e_iter185.py", "/app/test_reports/pytest/pytest_iter185.xml"],
+  "action_items": [
+    "Decide whether safety_ack and safety_plan (portal_state) should be left out of or masked in the 'Download my information' HTML.",
+    "Fix singular/plural in the agreement summary ('1 needs your response').",
+    "Optional: add bottom padding on mobile so the Main menu pill and the danger bar don't hide the last content; scroll the agreement page to the top after starting."
+  ],
+  "critical_code_review_comments": [
+    "foundation_routes.export_mine returns the own statement (including sig_typed and parent_name), which is correct for the owner. It returns the full agreement state, which includes the co-parent's shared proposals; these are shared data, so that is fine.",
+    "Comments do not bump the version number (version stayed 2 after a comment). This looks intentional because comments are not content, but the request said 'every change makes a new version'. Confirm.",
+    "Static iframe HTML files are public but load no data in embed mode (localStorage is skipped when EMBEDDED). No leak."
+  ],
+  "updated_files": ["/app/backend/tests/test_foundation_e2e_iter185.py"],
+  "success_rate": {"backend": "100% (15/15 new tests)", "frontend": "100% of requested flows passed; minor design notes only"},
+  "seed_data_creation": "Test values were entered via the UI ('TEST Father Private Name', 'TEST mother private purpose', and differing sched_regular / phone_age). The pair was reset with seed_agreement_pair.py afterwards.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login is on /login: click login-show-email-toggle, then fill login-email-input / login-password-input. A consent-screen may appear after a reset: tick all its checkboxes, then consent-screen-continue. The statement iframe is [data-testid=statement-frame] (the testid is on the iframe itself). Navigate to a field with window.FoundationStatement.goTo(sectionIndex). Agreement items are #item-<field> with button[data-action=use-option][data-role=father|mother], accept and leave-out. Each section has input[data-comment-for] plus button[data-action=comment]. Verified flow: father v1 → mother adds answers v2 → comment (still v2) → accept father's sched v3 → keep mine phone v4 → leave out purpose v5 → father accepts both v6/v7 → both approve v7 → in_effect, final bar shown, final PDF downloads, edit actions return 400. The API test file runs against whatever state exists (if the agreement is not final, test_final_pdf only checks for 409)."
+}

@@ -20,6 +20,7 @@ export const getSharePreview = () => request('/foundation-statement/share-previe
 export const shareStatement = () => request('/foundation-statement/share', { method: 'POST' });
 
 export const getAgreement = () => request('/coparenting-agreement');
+export const getSignedAgreement = () => request('/coparenting-agreement/signed');
 export const sendAgreementAction = (change) =>
   request('/coparenting-agreement/actions', { method: 'POST', body: change });
 export const withdrawAgreement = () => request('/coparenting-agreement', { method: 'DELETE' });

@@ -28,6 +28,14 @@ FINAL_CHOICES = ("mediator", "coordinator", "court_order", "status_quo")
 MAX_TEXT = 2000
 MAX_NOTE = 1000
 MAX_NAME = 120
+NO_MEDIATOR = {"children"}   # who the agreement covers must match; it can't be set aside
+
+# In-app notifications (never name a topic, an answer or a choice).
+READY = "Your agreement is ready to sign"
+CO_SIGNED = "Your co-parent has signed \u2014 your signature is needed"
+CHANGED = "The agreement changed, please review and sign again"
+SIGNED = "Your agreement is signed"
+AMEND_READY = "An amendment is ready to sign"
 
 
 class AgreementError(ValueError):
@@ -225,8 +233,101 @@ def status_of(it: Dict[str, Any]) -> str:
     return "discussion" if it["options"] else "empty"
 
 
+# --------------------------------------------------------------------------------------
+# Topics (one topic = one section): matched, open, needs a mediator, or signed
+# --------------------------------------------------------------------------------------
+
+def _ensure(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Fills fields added later; an agreement locked before amendments existed gets its original record."""
+    state.setdefault("sectionNotes", {})
+    state.setdefault("mediator", {})
+    state.setdefault("outcomes", {})
+    state.setdefault("amendments", [])
+    state.setdefault("amendSignatures", {"mother": None, "father": None})
+    state.setdefault("history", [])
+    if state.get("status") == "in_effect" and not state.get("original"):
+        st = section_statuses(state)
+        matched = [k for k, v in st.items() if v == "matched"]
+        digest = state.get("finalHash") or version_hash(state)
+        state["original"] = {"version": state["version"], "hash": digest, "versionId": version_id(state["version"], digest),
+                             "effectiveAt": state.get("effectiveAt"), "signatures": copy.deepcopy(state["signatures"]),
+                             "sections": matched, "lines": clause_lines(state, set(matched)), "openCount": 0}
+    return state
+
+
+def normalized(state: Dict[str, Any]) -> Dict[str, Any]:
+    return _ensure(copy.deepcopy(state))
+
+
+def version_id(version: Any, digest: str) -> str:
+    return f"{version}-{(digest or '')[:12]}"
+
+
+def _sections(state: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return sections(state["childSlots"])
+
+
+def section_of(state: Dict[str, Any], item_id: str) -> Optional[str]:
+    for sec in _sections(state):
+        if any(d.get("id") == item_id for d in sec["items"]):
+            return sec["id"]
+    return None
+
+
+def locked_sections(state: Dict[str, Any]) -> set:
+    out = set((state.get("original") or {}).get("sections") or [])
+    for a in state.get("amendments") or []:
+        out |= set(a["sections"])
+    return out
+
+
+def section_statuses(state: Dict[str, Any]) -> Dict[str, str]:
+    """signed (locked) | matched | mediator | open | empty (no items, e.g. goals with no children)."""
+    locked, outcomes, marks = locked_sections(state), state.get("outcomes") or {}, state.get("mediator") or {}
+    out: Dict[str, str] = {}
+    for sec in _sections(state):
+        ids = [d["id"] for d in sec["items"] if "sub" not in d and d["id"] in state["items"]]
+        if not ids:
+            out[sec["id"]] = "empty"
+        elif sec["id"] in locked:
+            out[sec["id"]] = "signed"
+        elif sec["id"] in outcomes or all(status_of(state["items"][i]) in ("agreed", "out") for i in ids):
+            out[sec["id"]] = "matched"
+        else:
+            out[sec["id"]] = "mediator" if sec["id"] in marks else "open"
+    return out
+
+
+def open_topics(state: Dict[str, Any]) -> int:
+    """Topics not in the signed agreement yet (count only, never their names)."""
+    st = section_statuses(state).values()
+    if state.get("status") != "in_effect":
+        return sum(1 for v in st if v in ("open", "mediator"))
+    return sum(1 for v in st if v not in ("signed", "empty"))
+
+
+def open_note(n: int) -> str:
+    if n <= 0:
+        return ""
+    if n == 1:
+        return "1 topic is still being worked out and may be added later by amendment."
+    return f"{n} topics are still being worked out and may be added later by amendment."
+
+
+def amendment_sections(state: Dict[str, Any]) -> List[str]:
+    """After signing: the open topics that are now matched, waiting to be signed as the next amendment."""
+    if state.get("status") != "in_effect":
+        return []
+    return [k for k, v in section_statuses(state).items() if v == "matched"]
+
+
 def ready_to_sign(state: Dict[str, Any]) -> bool:
-    return all(status_of(it) in ("agreed", "out") for it in state["items"].values())
+    """Every topic is matched or marked "needs a mediator", and there is at least one clause to sign."""
+    if state.get("status", "draft") != "draft":
+        return False
+    if "open" in section_statuses(state).values():
+        return False
+    return any(r[0] == "item" for r in draft_lines(state))
 
 
 # --------------------------------------------------------------------------------------
@@ -268,10 +369,10 @@ def apply_share(state: Optional[Dict[str, Any]], shares: Dict[str, Optional[Dict
     if state is None:
         return new_agreement(shares, names)
     if state["status"] != "draft":
-        raise AgreementError("This agreement is in effect. Start a change before sharing new proposals.")
+        raise AgreementError("This agreement is signed and locked. Open topics are added by amendment.")
     fresh = new_agreement(shares, names)
     before = state
-    state = copy.deepcopy(state)
+    state = normalized(state)
     state["sharedBy"] = {r: state["sharedBy"].get(r) or fresh["sharedBy"][r] for r in ROLES}
     state["names"] = {r: fresh["names"][r] or state["names"].get(r, "") for r in ROLES}
     state["childSlots"] = sorted(set(state["childSlots"]) | set(fresh["childSlots"]))
@@ -321,7 +422,10 @@ def _clean_value(kind: str, value: Any) -> Any:
 
 
 def _clear_signatures(state: Dict[str, Any]) -> None:
-    state["signatures"] = {"mother": None, "father": None}
+    """Clears what is being signed now: the draft's signatures, or the pending amendment's (signed parts keep theirs)."""
+    if state.get("status", "draft") == "draft":
+        state["signatures"] = {"mother": None, "father": None}
+    state["amendSignatures"] = {"mother": None, "father": None}
 
 
 def _content(state: Dict[str, Any]) -> Any:
@@ -336,49 +440,59 @@ def _new_version(state: Dict[str, Any]) -> None:
     _clear_signatures(state)
 
 
+def _locked_check(state: Dict[str, Any], section: Optional[str]) -> None:
+    if section in locked_sections(state):
+        raise AgreementError("This part is signed and locked. It can't be changed.")
+
+
+def _sign_box(state: Dict[str, Any], role: str, payload: Dict[str, Any], sigs: Dict[str, Any], digest: str, now: str) -> None:
+    if payload.get("version") is None:
+        raise AgreementError("Please sign the version you read: its number is shown above the signing box.")
+    if str(payload.get("version")) != str(state["version"]):
+        raise AgreementError(f"The agreement changed and is now version {state['version']}. Please read it again before signing.")
+    if sigs[role]:
+        raise AgreementError("You've already signed this version.")
+    name = str(payload.get("name") or "").strip()[:MAX_NAME]
+    if not name:
+        raise AgreementError("Please type your full name to sign.")
+    sigs[role] = {"name": name, "at": now, "version": state["version"], "hash": digest}
+
+
+def _both_signed(sigs: Dict[str, Any]) -> bool:
+    m, f = sigs["mother"], sigs["father"]
+    return bool(m and f and m.get("hash") == f.get("hash") and m.get("version") == f.get("version"))
+
+
 def apply_action(state: Dict[str, Any], role: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     """
     Apply one parent's action and return the new agreement. Never trusts the browser:
     the role comes from the logged-in user, and every rule is checked here.
 
     payload.action is one of:
-      accept       {id}                       agree to what the other parent proposed
-      propose      {id, value, leaveOut}      suggest wording, or propose leaving the item out
-      use_option   {id, fromRole}             pick an answer in a "Needs discussion" item (the other parent's = agreed)
-      note         {id, text}                 add a note to an item
-      comment      {section, text}            add a comment to a section
-      sign         {name, version}            approve this version (checkbox + typed full name)
-      start_change {}                         open a new version of an agreement in effect
+      accept         {id}                     agree to what the other parent proposed
+      propose        {id, value, leaveOut}    suggest wording, or propose leaving the item out
+      use_option     {id, fromRole}           pick an answer in a "Needs discussion" item (the other parent's = agreed)
+      note           {id, text}               add a note to an item
+      comment        {section, text}          add a comment to a topic
+      mediator       {section, on}            mark a topic "needs a mediator" (on=false: the parent who marked it unmarks)
+      outcome        {section, text}          record a mediator's outcome for a marked topic (a clause once both sign)
+      sign           {name, version}          sign the agreement (matched topics only), tied to this version
+      sign_amendment {name, version}          sign the amendment that adds newly matched topics
+    Signed parts are locked: nothing edits them, and amendments only add topics.
     """
     if role not in ROLES:
         raise AgreementError("Only a parent set up as Mother or Father can change the agreement.")
     if not isinstance(payload, dict):
         raise AgreementError("Unknown request.")
-    state = copy.deepcopy(state)
-    state.setdefault("sectionNotes", {})
+    state = normalized(state)
     action = payload.get("action")
     now = _now()
-
-    if action == "start_change":
-        if state["status"] != "in_effect":
-            raise AgreementError("Only an agreement that is in effect can be changed this way.")
-        state["history"].append({
-            "version": state["version"], "effectiveAt": state["effectiveAt"], "hash": state.get("finalHash"),
-            "signatures": copy.deepcopy(state["signatures"]), "items": copy.deepcopy(state["items"]),
-        })
-        state["status"] = "draft"
-        state["effectiveAt"] = None
-        state["finalHash"] = None
-        _new_version(state)
-        return state
-
-    if state["status"] != "draft":
-        raise AgreementError("This version is in effect. Start a change to edit it.")
 
     if action == "comment":
         section = payload.get("section")
         if section not in SECTION_IDS:
             raise AgreementError("That section isn't part of this agreement.")
+        _locked_check(state, section)
         text = str(payload.get("text") or "").strip()[:MAX_NOTE]
         if not text:
             raise AgreementError("Please write a comment first.")
@@ -386,30 +500,73 @@ def apply_action(state: Dict[str, Any], role: str, payload: Dict[str, Any]) -> D
         return state
 
     if action == "sign":
+        if state["status"] != "draft":
+            raise AgreementError("The agreement is already signed. New topics are added by amendment.")
         if not ready_to_sign(state):
-            raise AgreementError("Every item must be agreed or left out before you can approve.")
-        if payload.get("version") is None:
-            raise AgreementError("Please approve the version you read: it's shown above the approval box.")
-        if str(payload.get("version")) != str(state["version"]):
-            raise AgreementError(f"The agreement changed and is now version {state['version']}. Please read it again before approving.")
-        if state["signatures"][role]:
-            raise AgreementError("You've already approved this version.")
-        name = str(payload.get("name") or "").strip()[:MAX_NAME]
-        if not name:
-            raise AgreementError("Please type your full name to approve.")
+            raise AgreementError("Every topic must be agreed or marked \u201cneeds a mediator\u201d before you can sign.")
         digest = version_hash(state)
-        state["signatures"][role] = {"name": name, "at": now, "version": state["version"], "hash": digest}
-        m, f = state["signatures"]["mother"], state["signatures"]["father"]
-        if m and f and m.get("hash") == f.get("hash") and m.get("version") == f.get("version"):
-            state["status"] = "in_effect"
-            state["effectiveAt"] = now
-            state["finalHash"] = digest
+        _sign_box(state, role, payload, state["signatures"], digest, now)
+        if _both_signed(state["signatures"]):
+            st = section_statuses(state)
+            matched = [k for k, v in st.items() if v == "matched"]
+            state.update(status="in_effect", effectiveAt=now, finalHash=digest)
+            state["original"] = {"version": state["version"], "hash": digest, "versionId": version_id(state["version"], digest),
+                                 "effectiveAt": now, "signatures": copy.deepcopy(state["signatures"]), "sections": matched,
+                                 "lines": draft_lines(state), "openCount": sum(1 for v in st.values() if v == "mediator")}
         return state
+
+    if action == "sign_amendment":
+        ids = amendment_sections(state)
+        if not ids:
+            raise AgreementError("There's no amendment to sign yet.")
+        digest = amendment_hash(state)
+        sigs = state["amendSignatures"]
+        _sign_box(state, role, payload, sigs, digest, now)
+        if _both_signed(sigs):
+            state["amendments"].append({
+                "number": len(state["amendments"]) + 1, "version": state["version"], "hash": digest,
+                "versionId": version_id(state["version"], digest), "linkedTo": state["original"]["versionId"],
+                "signedAt": now, "signatures": copy.deepcopy(sigs), "sections": ids, "lines": amendment_lines(state),
+            })
+            state["amendSignatures"] = {"mother": None, "father": None}
+        return state
+
+    if action in ("mediator", "outcome"):
+        section = payload.get("section")
+        if section not in SECTION_IDS or section in NO_MEDIATOR:
+            raise AgreementError("That topic can't be set aside for a mediator.")
+        _locked_check(state, section)
+        st = section_statuses(state).get(section)
+        marks, outcomes = state["mediator"], state["outcomes"]
+        if action == "mediator" and payload.get("on") is not False:
+            if st != "open":
+                raise AgreementError("Only a topic that isn't agreed yet can be marked \u201cneeds a mediator\u201d.")
+            marks[section] = {"by": role, "at": now}
+        elif action == "mediator":
+            if (marks.get(section) or {}).get("by") != role or section in outcomes:
+                raise AgreementError("Only the parent who marked this topic can remove the mark.")
+            del marks[section]
+        else:
+            if section not in marks:
+                raise AgreementError("Mark this topic \u201cneeds a mediator\u201d first.")
+            text = str(payload.get("text") or "").strip()[:MAX_TEXT]
+            if not text:
+                raise AgreementError("Please write the mediator's outcome first.")
+            outcomes[section] = {"text": text, "by": role, "at": now}
+        _new_version(state)
+        return state
+
+    if action == "start_change":
+        raise AgreementError("A signed agreement stays locked. Open topics are added by amendment.")
 
     item_id = payload.get("id")
     types = item_types(state["childSlots"])
     if item_id not in state["items"] or item_id not in types:
         raise AgreementError("That item isn't part of this agreement.")
+    section = section_of(state, item_id)
+    _locked_check(state, section)
+    if section in state["outcomes"]:
+        raise AgreementError("A mediator's outcome is recorded for this topic. Change the outcome instead.")
     kind = types[item_id]
     it = state["items"][item_id]
     st = status_of(it)
@@ -462,16 +619,23 @@ def apply_action(state: Dict[str, Any], role: str, payload: Dict[str, Any]) -> D
 
 def can_withdraw(state: Dict[str, Any]) -> bool:
     """A parent may stop sharing (deleting the draft for both) only before any version has been approved by both."""
-    return state["status"] == "draft" and not state["history"]
+    return state["status"] == "draft" and not state.get("history")
 
 
 def needs_response(state: Dict[str, Any], role: str) -> int:
-    """How many items are waiting on this parent (for badges and reminders)."""
+    """How many items are waiting on this parent (for badges): only in open topics, never set-aside or signed ones."""
+    st = section_statuses(state)
     n = 0
-    for it in state["items"].values():
-        st = status_of(it)
-        if st in ("discussion", "empty") or (st == "proposed" and not it["accepted"][role]):
-            n += 1
+    for sec in _sections(state):
+        if st.get(sec["id"]) != "open":
+            continue
+        for d in sec["items"]:
+            it = state["items"].get(d.get("id"))
+            if not it:
+                continue
+            s_ = status_of(it)
+            if s_ in ("discussion", "empty") or (s_ == "proposed" and not it["accepted"][role]):
+                n += 1
     return n
 
 
@@ -502,49 +666,129 @@ def label_of(state: Dict[str, Any], d: Dict[str, Any]) -> str:
     return f"{_child_label(state, d['childLabel'])}: {label}" if d.get("childLabel") else label
 
 
-def version_lines(state: Dict[str, Any]) -> List[Tuple[str, str, str]]:
-    """(kind, label, text) rows: section | sub | item | open | out. Items left out are listed per section."""
-    rows: List[Tuple[str, str, str]] = []
-    for sec in sections(state["childSlots"]):
-        rows.append(("section", sec["title"], ""))
-        sub, outs = None, []
-        for d in sec["items"]:
-            if "sub" in d:
-                sub = d["sub"]
-                continue
-            it = state["items"].get(d["id"])
-            if not it:
-                continue
-            st = status_of(it)
-            if st == "out":
-                outs.append(d["text"] if d["type"] == "check" else label_of(state, d))
-                continue
-            if sub:
-                rows.append(("sub", sub, ""))
-                sub = None
-            if st == "agreed":
-                rows.append(("item", label_of(state, d), display_value(d, it["value"])))
-            else:
-                rows.append(("open", label_of(state, d), "Not agreed yet"))
-        for t in outs:
-            rows.append(("out", "Left out", t))
+def clause_lines(state: Dict[str, Any], sec_ids: set) -> List[List[str]]:
+    """[kind, label, text] rows (section | sub | item) for these topics: agreed wording only, or the mediator's outcome."""
+    rows: List[List[str]] = []
+    outcomes = state.get("outcomes") or {}
+    for sec in _sections(state):
+        if sec["id"] not in sec_ids:
+            continue
+        body: List[List[str]] = []
+        if sec["id"] in outcomes:
+            body.append(["item", "Outcome recorded from mediation", outcomes[sec["id"]]["text"]])
+        else:
+            sub = None
+            for d in sec["items"]:
+                if "sub" in d:
+                    sub = d["sub"]
+                    continue
+                it = state["items"].get(d["id"])
+                if not it or status_of(it) != "agreed":
+                    continue
+                if sub:
+                    body.append(["sub", sub, ""])
+                    sub = None
+                body.append(["item", label_of(state, d), display_value(d, it["value"])])
+        if body:
+            rows += [["section", sec["title"], ""]] + body
     return rows
 
 
-def version_text(state: Dict[str, Any]) -> str:
-    head = [f"SA CoParents Co-Parenting Agreement, version {state['version']}",
-            "Children: " + ", ".join(_child_label(state, i) for i in state["childSlots"])]
+def draft_lines(state: Dict[str, Any]) -> List[List[str]]:
+    """What the parents sign: matched topics as clauses, plus how many topics are still being worked out."""
+    st = section_statuses(state)
+    rows = clause_lines(state, {k for k, v in st.items() if v == "matched"})
+    note = open_note(sum(1 for v in st.values() if v in ("open", "mediator")))
+    return rows + ([["note", "", note]] if note else [])
+
+
+def version_lines(state: Dict[str, Any]) -> List[List[str]]:
+    if state.get("status") == "in_effect" and state.get("original"):
+        return state["original"]["lines"]
+    return draft_lines(state)
+
+
+def amendment_lines(state: Dict[str, Any]) -> List[List[str]]:
+    ids = amendment_sections(state)
+    rows = clause_lines(state, set(ids))
+    note = open_note(open_topics(state) - len(ids))
+    return rows + ([["note", "", note]] if note else [])
+
+
+def _text(head: List[str], rows: List[List[str]]) -> str:
     body = []
-    for kind, label, text in version_lines(state):
+    for kind, label, text in rows:
         if kind == "section":
             body.append(f"\n{label.upper()}")
         elif kind == "sub":
             body.append(f"  {label}")
+        elif kind == "note":
+            body.append(f"\n{text}")
         else:
             body.append(f"- {label + ': ' if label else ''}{text}")
     return "\n".join(head + body)
 
 
+def version_text(state: Dict[str, Any]) -> str:
+    head = [f"SA CoParents Co-Parenting Agreement, version {state['version']}",
+            "Children: " + ", ".join(_child_label(state, i) for i in state["childSlots"])]
+    return _text(head, draft_lines(state))
+
+
 def version_hash(state: Dict[str, Any]) -> str:
-    """SHA-256 of the version's text: both approvals must carry the same one for the agreement to lock."""
+    """SHA-256 of the version's text: both signatures must carry the same one for the agreement to lock."""
     return hashlib.sha256(version_text(state).encode("utf-8")).hexdigest()
+
+
+def amendment_hash(state: Dict[str, Any]) -> str:
+    n = len(state.get("amendments") or []) + 1
+    head = [f"Amendment {n} to SA CoParents Co-Parenting Agreement {state['original']['versionId']}, version {state['version']}"]
+    return hashlib.sha256(_text(head, amendment_lines(state)).encode("utf-8")).hexdigest()
+
+
+def signing_view(state: Dict[str, Any]) -> Dict[str, Any]:
+    """What can be signed right now: the agreement (draft), the next amendment, or nothing."""
+    v = state["version"]
+    if state.get("status") != "in_effect":
+        digest = version_hash(state)
+        n = sum(1 for x in section_statuses(state).values() if x in ("open", "mediator"))
+        return {"kind": "agreement", "version": v, "versionId": version_id(v, digest), "hash": digest,
+                "ready": ready_to_sign(state), "signatures": state["signatures"], "note": open_note(n)}
+    ids = amendment_sections(state)
+    if not ids:
+        return {"kind": None, "version": v, "note": open_note(open_topics(state))}
+    digest = amendment_hash(state)
+    return {"kind": "amendment", "number": len(state["amendments"]) + 1, "version": v, "versionId": version_id(v, digest),
+            "hash": digest, "ready": True, "signatures": state["amendSignatures"], "sections": ids,
+            "note": open_note(open_topics(state) - len(ids))}
+
+
+def signed_view(state: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Only what both parents signed (stays viewable during a hold). None before the first signing."""
+    if not state.get("original"):
+        return None
+    return {"original": state["original"], "amendments": state.get("amendments") or [], "openTopics": open_topics(state),
+            "names": state.get("names") or {}}
+
+
+def _sig_count(state: Dict[str, Any]) -> int:
+    key = "amendSignatures" if state.get("status") == "in_effect" else "signatures"
+    return sum(1 for r in ROLES if (state.get(key) or {}).get(r))
+
+
+def signing_events(before: Dict[str, Any], after: Dict[str, Any], action: str) -> List[Tuple[str, str]]:
+    """(to, message) notifications for signing; to = "both" or "other"."""
+    if action in ("sign", "sign_amendment"):
+        if (after["status"] == "in_effect" and before.get("status") != "in_effect") or \
+                len(after.get("amendments") or []) > len(before.get("amendments") or []):
+            return [("both", SIGNED)]
+        return [("other", CO_SIGNED)]
+    if after["version"] == before["version"]:
+        return []
+    if _sig_count(before):
+        return [("both", CHANGED)]
+    if after["status"] == "draft" and ready_to_sign(after) and not ready_to_sign(before):
+        return [("both", READY)]
+    if amendment_sections(after) and not amendment_sections(before):
+        return [("both", AMEND_READY)]
+    return []

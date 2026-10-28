@@ -171,11 +171,11 @@ class Signing(unittest.TestCase):
         approved = s["version"]
         self.assertEqual(s["finalHash"], s["signatures"]["mother"]["hash"])
         self.assertEqual(s["signatures"]["father"]["version"], approved)
-        s = L.apply_action(s, "father", {"action": "start_change"})
-        self.assertEqual((s["version"], s["status"], len(s["history"])), (approved + 1, "draft", 1))
-        self.assertEqual(s["signatures"], {"mother": None, "father": None})
-        self.assertEqual(s["history"][0]["signatures"]["father"]["name"], "Marcus")
-        self.assertEqual(len(s["history"][0]["hash"]), 64)
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "father", {"action": "start_change"})
+        self.assertEqual(s["original"]["version"], approved)
+        self.assertEqual(s["original"]["hash"], s["finalHash"])
+        self.assertEqual(s["original"]["signatures"]["father"]["name"], "Marcus")
 
     def test_approval_must_match_the_version_read(self):
         s = resolve_all(self.s)
@@ -245,6 +245,100 @@ class SharingLater(unittest.TestCase):
         s = L.apply_action(s, "father", {"action": "sign", "name": "M", "version": s["version"]})
         with self.assertRaises(L.AgreementError):
             L.apply_share(s, {"mother": m, "father": m}, {})
+
+
+def resolve_except(state, skip):
+    """resolve_all, but leave the items of these topics (sections) open."""
+    for item_id in list(state["items"]):
+        if L.section_of(state, item_id) in skip:
+            continue
+        it = state["items"][item_id]
+        st = L.status_of(it)
+        if st == "discussion":
+            state = L.apply_action(state, "father", {"action": "use_option", "id": item_id, "fromRole": "mother"})
+        elif st == "empty":
+            state = L.apply_action(state, "mother", {"action": "propose", "id": item_id, "leaveOut": True})
+            state = L.apply_action(state, "father", {"action": "accept", "id": item_id})
+        elif st == "proposed":
+            waiting = "father" if it["accepted"]["mother"] else "mother"
+            state = L.apply_action(state, waiting, {"action": "accept", "id": item_id})
+    return state
+
+
+def sign_both(state, action="sign"):
+    for role, name in (("mother", "Elena"), ("father", "Marcus")):
+        state = L.apply_action(state, role, {"action": action, "name": name, "version": state["version"]})
+    return state
+
+
+class MediatorAndAmendments(unittest.TestCase):
+    def setUp(self):
+        m = L.shared_subset(signed(commit_no_badmouth=True, phone_age="13", sched_regular="Week on, week off",
+                                   relocation_notice_days="60"))
+        f = L.shared_subset(signed(commit_no_badmouth=True, phone_age="13", sched_regular="2-2-3 rotation",
+                                   relocation_notice_days="90"))
+        s = resolve_except(L.new_agreement({"mother": m, "father": f}, {}), {"schedule", "relocation"})
+        self.assertFalse(L.ready_to_sign(s))
+        s = L.apply_action(s, "mother", {"action": "mediator", "section": "schedule", "on": True})
+        s = L.apply_action(s, "father", {"action": "mediator", "section": "relocation", "on": True})
+        self.s = s
+
+    def test_ready_with_two_mediator_topics_count_only(self):
+        s = self.s
+        self.assertTrue(L.ready_to_sign(s))
+        text = L.version_text(s)
+        self.assertIn("2 topics are still being worked out and may be added later by amendment.", text)
+        for name in ("PARENTING SCHEDULE", "RELOCATION", "Week on", "2-2-3", "60", "90"):
+            self.assertNotIn(name, text)
+        with self.assertRaises(L.AgreementError):   # only the parent who marked it can unmark
+            L.apply_action(s, "father", {"action": "mediator", "section": "schedule", "on": False})
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "mother", {"action": "mediator", "section": "children", "on": True})
+
+    def test_change_after_one_signature_clears_both_and_tells_both(self):
+        s = L.apply_action(self.s, "mother", {"action": "sign", "name": "Elena", "version": self.s["version"]})
+        self.assertEqual(L.signing_events(self.s, s, "sign"), [("other", L.CO_SIGNED)])
+        s2 = L.apply_action(s, "father", {"action": "propose", "id": "phone_age", "value": "14"})
+        self.assertEqual(s2["signatures"], {"mother": None, "father": None})
+        self.assertEqual(L.signing_events(s, s2, "propose"), [("both", L.CHANGED)])
+        s3 = L.apply_action(s2, "mother", {"action": "accept", "id": "phone_age"})
+        self.assertEqual(L.signing_events(s2, s3, "accept"), [("both", L.READY)])
+
+    def test_sign_then_amend_one_topic(self):
+        s = sign_both(self.s)
+        self.assertEqual(s["status"], "in_effect")
+        o = s["original"]
+        self.assertEqual(o["openCount"], 2)
+        self.assertNotIn("schedule", o["sections"])
+        original_lines = [list(x) for x in o["lines"]]
+        self.assertEqual(L.open_topics(s), 2)
+        with self.assertRaises(L.AgreementError):   # signed parts stay locked
+            L.apply_action(s, "mother", {"action": "propose", "id": "phone_age", "value": "16"})
+        before = s
+        s = L.apply_action(s, "mother", {"action": "outcome", "section": "schedule", "text": "Alternate weeks, Friday exchange."})
+        self.assertEqual(L.signing_events(before, s, "outcome"), [("both", L.AMEND_READY)])
+        self.assertEqual(L.amendment_sections(s), ["schedule"])
+        lines = L.amendment_lines(s)
+        self.assertEqual([r[1] for r in lines if r[0] == "section"], ["Parenting Schedule"])
+        self.assertIn(["note", "", L.open_note(1)], lines)
+        s = sign_both(s, "sign_amendment")
+        self.assertEqual(len(s["amendments"]), 1)
+        a = s["amendments"][0]
+        self.assertEqual((a["number"], a["linkedTo"], a["sections"]), (1, o["versionId"], ["schedule"]))
+        self.assertEqual(s["original"]["lines"], original_lines)
+        self.assertEqual(L.open_topics(s), 1)
+        with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "father", {"action": "outcome", "section": "schedule", "text": "Changed"})
+
+    def test_amendment_signature_cleared_on_change(self):
+        s = sign_both(self.s)
+        s = L.apply_action(s, "father", {"action": "use_option", "id": "relocation_notice_days", "fromRole": "mother"})
+        self.assertEqual(L.amendment_sections(s), ["relocation"])
+        s = L.apply_action(s, "mother", {"action": "sign_amendment", "name": "Elena", "version": s["version"]})
+        s2 = L.apply_action(s, "father", {"action": "propose", "id": "relocation_notice_days", "value": "120"})
+        self.assertEqual(s2["amendSignatures"], {"mother": None, "father": None})
+        self.assertEqual(L.signing_events(s, s2, "propose"), [("both", L.CHANGED)])
+
 
 
 if __name__ == "__main__":

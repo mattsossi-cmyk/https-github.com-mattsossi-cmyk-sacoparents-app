@@ -81,19 +81,32 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             other = "father" if parent.role == "mother" else "mother"
             await notify(parent.family_id, other, message)
 
+    async def tell(parent: Parent, events) -> None:
+        for to, message in events:
+            if to == "other":
+                await tell_other(parent, message)
+            elif notify:
+                for role in logic.ROLES:
+                    await notify(parent.family_id, role, message)
+
     def first_name(parent: Parent) -> str:
         return (parent.name or logic.ROLE_LABEL[parent.role]).split(" ")[0]
 
     async def agreement_view(parent: Parent, doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         if not doc:
             return {"agreement": None, "viewer": parent.role, "rev": 0, "needsResponse": 0}
+        state = logic.normalized(doc["state"])
+        signing = logic.signing_view(state)
         return {
-            "agreement": doc["state"],
+            "agreement": state,
             "viewer": parent.role,
             "rev": doc["rev"],
-            "needsResponse": logic.needs_response(doc["state"], parent.role),
-            "sections": sections(doc["state"]["childSlots"]),
-            "versionHash": logic.version_hash(doc["state"]),
+            "needsResponse": logic.needs_response(state, parent.role),
+            "sections": sections(state["childSlots"]),
+            "sectionStatus": logic.section_statuses(state),
+            "openTopics": logic.open_topics(state),
+            "signing": signing,
+            "versionHash": signing.get("hash") or state.get("finalHash") or "",
         }
 
     # ---------------------------------------------------------------- Foundation Statement (private)
@@ -178,6 +191,8 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             await tell_other(parent, f"{first_name(parent)} started your Co-Parenting Agreement. Sign your Foundation Statement "
                                      "and add your answers so they can be compared." if existing is None
                              else f"{first_name(parent)} added their answers to your Co-Parenting Agreement.")
+            if existing is not None:
+                await tell(parent, logic.signing_events(existing["state"], state, "share"))
             return await agreement_view(parent, new_doc)
         raise HTTPException(409, "The agreement was being updated at the same time. Please try again.")
 
@@ -193,7 +208,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
     @router.post("/coparenting-agreement/actions")
     async def agreement_action(payload: Dict[str, Any] = Body(...), parent: Parent = Depends(current_parent)):
         if gate:
-            await gate(parent, "start" if payload.get("action") == "sign" else "use")
+            await gate(parent, "start" if payload.get("action") in ("sign", "sign_amendment") else "use")
         for _ in range(MAX_RETRIES):
             doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})
             if not doc:
@@ -209,10 +224,9 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             if res.matched_count == 1:
                 new_doc = {"rev": doc["rev"] + 1, "state": state}
                 action, v = payload.get("action"), state["version"]
-                if state["status"] == "in_effect" and doc["state"]["status"] != "in_effect":
-                    await tell_other(parent, f"You both approved version {v}. Your Co-Parenting Agreement is locked and the final PDF is ready.")
-                elif action == "sign":
-                    await tell_other(parent, f"{first_name(parent)} approved version {v} of the Co-Parenting Agreement. It's ready for your approval.")
+                events = logic.signing_events(logic.normalized(doc["state"]), state, action)
+                if events:
+                    await tell(parent, events)
                 elif action == "comment":
                     await tell_other(parent, f"{first_name(parent)} commented on your Co-Parenting Agreement.")
                 else:
@@ -226,22 +240,30 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
         if not doc:
             return {"deleted": False}
         if not logic.can_withdraw(doc["state"]):
-            raise HTTPException(409, "A signed agreement can't be deleted. Start a change instead.")
+            raise HTTPException(409, "A signed agreement can't be deleted.")
         await db.coparenting_agreements.delete_one({"family_id": parent.family_id, "rev": doc["rev"]})
         await db.foundation_shares.delete_many({"family_id": parent.family_id})
         await tell_other(parent, f"{first_name(parent)} stopped sharing, so the draft Co-Parenting Agreement was deleted.")
         return {"deleted": True}
 
+    async def _signed(parent: Parent) -> Dict[str, Any]:
+        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
+        state = logic.normalized(doc["state"]) if doc else None
+        if not state or not state.get("original"):
+            raise HTTPException(409, "The final PDF is ready once both parents sign the same version.")
+        return state
+
+    # Only what both parents signed. Stays viewable and downloadable during a hold (signing and amendments don't).
+    @router.get("/coparenting-agreement/signed")
+    async def signed_agreement(parent: Parent = Depends(current_parent)):
+        return logic.signed_view(await _signed(parent))
+
     @router.get("/coparenting-agreement/final.pdf")
     async def final_pdf(parent: Parent = Depends(current_parent)):
-        if gate:
-            await gate(parent, "use")
-        doc = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
-        state = (doc or {}).get("state")
-        if not state or state["status"] != "in_effect":
-            raise HTTPException(409, "The final PDF is ready once both parents approve the same version.")
+        state = await _signed(parent)
+        last = (state["amendments"][-1] if state["amendments"] else state["original"])["versionId"]
         return Response(foundation_pdf.agreement_pdf(state), media_type="application/pdf", headers={
-            "Content-Disposition": f'attachment; filename="co-parenting-agreement-v{state["version"]}.pdf"',
+            "Content-Disposition": f'attachment; filename="co-parenting-agreement-{last}.pdf"',
             "Cache-Control": "no-store"})
 
     @router.get("/foundation-statement/pdf")

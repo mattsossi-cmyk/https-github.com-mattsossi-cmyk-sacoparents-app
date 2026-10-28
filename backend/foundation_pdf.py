@@ -134,37 +134,56 @@ def statement_pdf(role: str, data: Dict[str, Any]) -> bytes:
 # ---------------------------------------------------------------- Co-Parenting Agreement (final, locked)
 
 def agreement_pdf(state: Dict[str, Any]) -> bytes:
+    """The signed agreement exactly as signed, then every signed amendment, then today's count of open topics."""
     title = "Co-Parenting Agreement"
+    o = state["original"]
     story: List[Any] = [
         _p(title, "title"),
-        _p(f"SA CoParents \u2022 Version {state['version']} \u2022 Approved by both parents on {_when(state['effectiveAt'])}", "meta"),
+        _p(f"SA CoParents \u2022 Version ID {o['versionId']} \u2022 Signed by both parents on {_when(o['effectiveAt'])}", "meta"),
         _p("This agreement records what both parents have agreed. It is not a court order, and it is not a legally binding "
            "agreement on its own. If it conflicts with your court order, the court order applies. It may need court approval "
            "to be enforceable, so we suggest a review by a family law attorney or mediator before you file it.", "note"),
     ]
-    for kind, label, text in logic.version_lines(state):
+    story += _clauses(o["lines"]) + _signatures(o)
+    for a in state.get("amendments") or []:
+        story += [Spacer(1, 10), _p(f"Amendment {a['number']}", "title"),
+                  _p(f"Adds to agreement version ID {a['linkedTo']} \u2022 Amendment version ID {a['versionId']} \u2022 "
+                     f"Signed by both parents on {_when(a['signedAt'])}", "meta"),
+                  _p("This amendment only adds the clauses below. The original agreement is unchanged.", "muted")]
+        story += _clauses(a["lines"]) + _signatures(a)
+    story += [_p("Topics still being worked out", "h2"),
+              _p(logic.open_note(logic.open_topics(state)) or "Every topic is now part of the signed agreement.", "body")]
+    last = (state["amendments"][-1] if state.get("amendments") else o)["versionId"]
+    return _build(story, f"{title} \u2022 version ID {last}")
+
+
+def _clauses(lines: List[List[str]]) -> List[Any]:
+    out: List[Any] = []
+    for kind, label, text in lines:
         if kind == "section":
-            story.append(_p(label, "h2"))
+            out.append(_p(label, "h2"))
         elif kind == "sub":
-            story.append(_p(label, "sub"))
-        elif kind == "out":
-            story.append(_p(f"Left out: {text}", "muted"))
+            out.append(_p(label, "sub"))
+        elif kind == "note":
+            out.append(_p(text, "note"))
         elif label:
-            story.append(KeepTogether([_p(label, "label"), _p(text, "body")]))
+            out.append(KeepTogether([_p(label, "label"), _p(text, "body")]))
         else:
-            story.append(_p("\u2022 " + text, "body"))
-    story.append(_p("Approvals", "h2"))
-    rows = [["Parent", "Typed name", "Approved", "Version"]]
+            out.append(_p("\u2022 " + text, "body"))
+    return out
+
+
+def _signatures(rec: Dict[str, Any]) -> List[Any]:
+    rows = [["Parent", "Typed name", "Signed", "Version ID"]]
     for r in logic.ROLES:
-        sig = state["signatures"].get(r) or {}
-        rows.append([logic.ROLE_LABEL[r], sig.get("name", ""), _when(sig.get("at", "")), str(sig.get("version", ""))])
-    table = Table(rows, colWidths=[1.0 * inch, 2.3 * inch, 2.6 * inch, 0.9 * inch])
+        sig = rec["signatures"].get(r) or {}
+        rows.append([logic.ROLE_LABEL[r], sig.get("name", ""), _when(sig.get("at", "")), rec["versionId"]])
+    table = Table(rows, colWidths=[0.9 * inch, 2.2 * inch, 2.3 * inch, 1.4 * inch])
     table.setStyle(TableStyle([
-        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9), ("FONT", (0, 1), (-1, -1), "Helvetica", 9.5),
+        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9), ("FONT", (0, 1), (-1, -1), "Helvetica", 9),
         ("TEXTCOLOR", (0, 0), (-1, 0), NAVY), ("LINEBELOW", (0, 0), (-1, 0), 0.8, NAVY),
         ("GRID", (0, 1), (-1, -1), 0.4, colors.HexColor("#cbd5e1")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]))
-    story += [table, Spacer(1, 8),
-              _p("Each parent ticked \"I have read and agree to version %s\" and typed their full name." % state["version"], "muted"),
-              _p("Version hash (SHA-256)", "label"), _p(state.get("finalHash") or logic.version_hash(state), "body")]
-    return _build(story, f"{title} \u2022 version {state['version']}")
+    return [_p("Signatures", "h2"), table, Spacer(1, 6),
+            _p(f"Each parent ticked \"I have read and agree to version ID {rec['versionId']}\" and typed their full name.", "muted"),
+            _p("Fingerprint (SHA-256)", "label"), _p(rec["hash"], "body")]

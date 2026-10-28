@@ -184,16 +184,14 @@ class TestFlow:
             assert "All rights reserved" in p and "sacoparentsapp.online" in p, f"copyright missing page {i+1}"
         assert MOM_SECRET not in joined and DAD_SECRET not in joined
 
-    def test_09_delete_blocked_then_start_change(self, mom, dad):
+    def test_09_delete_blocked_start_change_refused(self, mom, dad):
         assert dad.delete(A).status_code == 409
         st = dad.get(A).json()["agreement"]
         r = act(mom, action="start_change")
-        assert r.status_code == 200
-        ag = r.json()["agreement"]
-        assert ag["version"] == st["version"] + 1 and ag["status"] == "draft"
-        assert ag["history"][-1]["hash"] == st["finalHash"]
-        assert ag["signatures"] == {"mother": None, "father": None}
-        assert dad.delete(A).status_code == 409  # history not empty
+        assert r.status_code == 400
+        ag = dad.get(A).json()["agreement"]
+        assert ag["version"] == st["version"] and ag["status"] == "in_effect"
+        assert ag["original"]["hash"] == st["finalHash"]
 
     def test_10_statement_pdfs_own_only(self, mom, dad):
         for s, own, other in ((mom, MOM_SECRET, DAD_SECRET), (dad, DAD_SECRET, MOM_SECRET)):

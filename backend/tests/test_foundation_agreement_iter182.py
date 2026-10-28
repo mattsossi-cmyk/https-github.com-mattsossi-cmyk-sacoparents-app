@@ -180,10 +180,10 @@ class TestStatementAndAgreement:
         assert dad.delete(f"{BASE_URL}/api/coparenting-agreement").status_code == 409
         approved = r.json()["agreement"]["version"]
         r = mom.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "start_change"})
-        assert r.status_code == 200 and r.json()["agreement"]["version"] == approved + 1
+        assert r.status_code == 400  # a signed agreement stays locked; open topics come by amendment
         exp = dad.get(f"{BASE_URL}/api/my-information/foundation").json()
         assert set(exp.keys()) == {"foundationStatement", "coParentingAgreement"}
-        assert exp["coParentingAgreement"]["version"] == approved + 1
+        assert exp["coParentingAgreement"]["version"] == approved
 
 
 class TestWithdraw:

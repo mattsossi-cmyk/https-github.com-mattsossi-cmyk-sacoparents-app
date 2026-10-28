@@ -5,6 +5,7 @@ import { AgreementHold } from "../../foundation/AgreementHold";
 import { AgreementStart } from "../../foundation/AgreementStart";
 import CoParentingAgreementPage from "../../foundation/CoParentingAgreementPage";
 import { FoundationPageShell } from "../../foundation/FoundationPageShell";
+import { SignedAgreementView } from "../../foundation/SignedAgreementView";
 import { shareStatement } from "../../foundation/api";
 import { useReadiness } from "../../foundation/useReadiness";
 
@@ -37,7 +38,7 @@ export default function CoParentingAgreementRoute() {
   let body;
   if (error) body = <p className="text-rose-700" role="alert" data-testid="agreement-route-error">{error}</p>;
   else if (!readiness) body = <p className="text-[#6E6787]" data-testid="agreement-route-loading">Loading…</p>;
-  else if (readiness.state === "hold") body = <AgreementHold />;
+  else if (readiness.state === "hold") body = <><AgreementHold /><SignedAgreementView /></>;
   else if (readiness.state === "not_set_up") body = <NotSetUp />;
   else if (readiness.hasAgreement) body = <CoParentingAgreementPage readiness={readiness} onWithdrawn={reload} />;
   else body = <AgreementStart readiness={readiness} onCreate={create} busy={busy} error={createError} />;

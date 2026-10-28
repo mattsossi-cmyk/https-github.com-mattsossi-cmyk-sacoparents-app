@@ -104,6 +104,8 @@ SHARED_PURPOSE = ("We will raise E. and N. as a team, keep adult conflict away f
                   "feel welcome and loved in both homes.")
 # Which parent's answer is picked where they differed (the other parent picks it, so both agree).
 PICK = {"sched_regular": "father", "phone_age": "mother", "relocation_notice_days": "mother"}
+RELOCATION_OUTCOME = ("Agreed in mediation: 75 days' written notice before either parent moves, and a mediation session "
+                      "before any move that would change the schedule or school.")
 
 
 def watermark(pdf: bytes) -> bytes:
@@ -128,10 +130,13 @@ def watermark(pdf: bytes) -> bytes:
 
 
 def sample_agreement() -> dict:
+    """Relocation is set aside for a mediator, the rest is signed, then the mediator's outcome is added by amendment."""
     shares = {"mother": logic.shared_subset(logic.clean_statement(MOTHER)),
               "father": logic.shared_subset(logic.clean_statement(FATHER))}
     state = logic.new_agreement(shares, {"mother": "Sample Mother", "father": "Sample Father"})
     for item_id in list(state["items"]):
+        if logic.section_of(state, item_id) == "relocation":
+            continue
         st = logic.status_of(state["items"][item_id])
         if st == "discussion":
             src = PICK.get(item_id, "mother")
@@ -142,9 +147,14 @@ def sample_agreement() -> dict:
         elif st == "empty":
             state = logic.apply_action(state, "mother", {"action": "propose", "id": item_id, "value": SHARED_PURPOSE})
             state = logic.apply_action(state, "father", {"action": "accept", "id": item_id})
-    for role in logic.ROLES:
-        state = logic.apply_action(state, role, {"action": "sign", "name": state["names"][role], "version": state["version"]})
-    assert state["status"] == "in_effect", state["status"]
+    state = logic.apply_action(state, "father", {"action": "mediator", "section": "relocation", "on": True})
+    for action in ("sign", "outcome", "sign_amendment"):
+        if action == "outcome":
+            state = logic.apply_action(state, "mother", {"action": "outcome", "section": "relocation", "text": RELOCATION_OUTCOME})
+            continue
+        for role in logic.ROLES:
+            state = logic.apply_action(state, role, {"action": action, "name": state["names"][role], "version": state["version"]})
+    assert state["status"] == "in_effect" and len(state["amendments"]) == 1, state["status"]
     return state
 
 

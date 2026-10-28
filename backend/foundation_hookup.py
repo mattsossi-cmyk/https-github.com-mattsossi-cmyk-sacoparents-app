@@ -170,7 +170,12 @@ async def agreement_readiness(user: Dict[str, Any] = Depends(foundation_user), d
     if body["state"] != "hold":
         stmt = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1}) or {}
         body["mySigned"] = logic.is_signed(stmt.get("data") or {})
-        body["hasAgreement"] = bool(await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 1}))
+        agr = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
+        body["hasAgreement"] = bool(agr)
+        if agr:
+            st = logic.normalized(agr["state"])
+            body["openTopics"] = logic.open_topics(st)
+            body["agreementSigned"] = bool(st.get("original"))
     return JSONResponse(body, headers=NO_STORE)
 
 

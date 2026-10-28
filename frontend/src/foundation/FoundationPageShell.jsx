@@ -18,7 +18,7 @@ export function FoundationPageShell({ testid, children }) {
   const navigate = useNavigate();
   useEscQuickExit(quickExit);
   return (
-    <main data-testid={testid} className="min-h-screen gentle-bg pb-24">
+    <main data-testid={testid} className="min-h-screen gentle-bg pb-36 sm:pb-24">
       <div className="mx-auto max-w-5xl px-3 pt-4 sm:px-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <button type="button" onClick={() => navigate('/dashboard')} data-testid={`${testid}-back`} className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-[#3D1A78]">

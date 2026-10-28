@@ -26,12 +26,15 @@ TECHNICAL = {
 }
 SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_hash", "session_token", "code",
                "code_hash", "otp", "secret", "access_token", "refresh_token"}
+# Safety answers, flags and plans are left out of the file (it may be opened on a shared device).
+SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety"}
+SAFETY_KEYS = {"safety_ack", "safety_plan"}
 NO_STORE = {"Cache-Control": "no-store"}
 
 
 def _secret(key: str) -> bool:
     k = key.lower()
-    return k in SECRET_KEYS or k.endswith(("_enc", "_hash", "_token", "_secret"))
+    return k in SECRET_KEYS or k in SAFETY_KEYS or k.endswith(("_enc", "_hash", "_token", "_secret"))
 
 
 def clean(v: Any) -> Any:
@@ -53,9 +56,12 @@ async def my_information(request: Request, user: UserPublic = Depends(get_curren
     doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0}) or {}
     sections: Dict[str, Any] = {}
     for coll in sorted(await db.list_collection_names()):
-        if coll in SKIP or coll in TECHNICAL or coll.startswith("system."):
+        if coll in SKIP or coll in TECHNICAL or coll in SAFETY_COLLECTIONS or coll.startswith("system."):
             continue
         rows = await db[coll].find(_owner_filter(coll, user.user_id, (user.email or "").lower())).to_list(500)
+        if coll == "self_journey_progress":
+            for r in rows:
+                (r.get("progress") or {}).pop("safety", None)
         if rows:
             sections[coll] = clean(rows)
     await record_phi_access(db, user_id=user.user_id, action="export", resource_type="account_information", request=request)
