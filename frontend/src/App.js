@@ -318,6 +318,7 @@ function AppRoutes() {
         {/* The parent's own private Foundation Statement, and the shared Co-Parenting Agreement (sharing package). */}
         <Route path="/foundation-statement" element={<ProtectedRoute requireRealUser><FoundationStatementRoute /></ProtectedRoute>} />
         <Route path="/coparenting-agreement" element={<ProtectedRoute requireRealUser><CoParentingAgreementRoute /></ProtectedRoute>} />
+        <Route path="/alignment-to-agreement" element={<ProtectedRoute requireRealUser><CoParentingAgreementRoute stepOnly /></ProtectedRoute>} />
         <Route path="/plan-options" element={<Navigate to="/" replace />} />
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />

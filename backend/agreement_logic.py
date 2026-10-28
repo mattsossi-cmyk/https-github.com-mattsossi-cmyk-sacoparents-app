@@ -639,6 +639,14 @@ def needs_response(state: Dict[str, Any], role: str) -> int:
     return n
 
 
+def readiness_step(my_signed: bool, my_shared: bool, state: Optional[Dict[str, Any]]) -> str:
+    """Which "From Alignment to Agreement" step to offer. Uses only what the co-parent chose to share."""
+    if state:
+        return "add_mine" if (my_signed and not my_shared and state["status"] == "draft") else "open_agreement"
+    return "create" if my_signed else "finish_statement"
+
+
+
 # --------------------------------------------------------------------------------------
 # The text of a version (what is approved, hashed and printed in the final PDF)
 # --------------------------------------------------------------------------------------

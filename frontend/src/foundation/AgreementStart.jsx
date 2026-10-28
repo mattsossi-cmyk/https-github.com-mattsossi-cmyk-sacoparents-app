@@ -19,7 +19,7 @@ function Checklist({ r }) {
     ['safety', 'Safety check complete', r.safetyCheck],
     ['mine', 'Your Self Journey complete', r.mySelfJourney],
     ['signed', 'Your Foundation Statement signed (your proposals come from it)', r.mySigned],
-    ['theirs', r.coParentLinked ? "Your co-parent's Foundation Statement signed (not needed to start)" : "Your co-parent hasn't joined your case yet (not needed to start)", r.coParentSigned],
+    ['theirs', r.coParentLinked ? 'Your co-parent has shared their proposals (not needed to start)' : "Your co-parent hasn't joined your case yet (not needed to start)", r.coParentShared],
   ];
   const title = r.state === 'ready' && r.mySigned ? "You're ready to start" : 'Almost there';
   return (
@@ -45,7 +45,7 @@ function Checklist({ r }) {
           first, then come back here.
         </p>
       )}
-      {r.coParentLinked && !r.coParentSigned && <p className="mt-3 text-sm text-[#4B4567]">Your co-parent can add their proposals at any time. We&rsquo;ll let them know in the app when you start.</p>}
+      {r.coParentLinked && !r.coParentShared && <p className="mt-3 text-sm text-[#4B4567]">Your co-parent can add their proposals at any time. We&rsquo;ll let them know in the app when you start.</p>}
     </section>
   );
 }
@@ -80,7 +80,7 @@ export function AgreementStart({ readiness, onShared, onOpen }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5" data-testid="agreement-start" data-state={readiness.state}>
       <AgreementStartCard readiness={readiness} busy={!!mode} onShare={setMode} onOpen={onOpen} />
-      <Checklist r={readiness} />
+      {readiness.step !== 'open_agreement' && <Checklist r={readiness} />}
       <NextSteps />
       {mode && <SharePreviewDialog mode={mode} onClose={() => setMode(null)} onDone={() => { setMode(null); onShared(); }} />}
     </div>

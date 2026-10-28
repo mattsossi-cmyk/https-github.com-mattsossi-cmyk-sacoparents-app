@@ -340,6 +340,19 @@ class MediatorAndAmendments(unittest.TestCase):
         self.assertEqual(L.signing_events(s, s2, "propose"), [("both", L.CHANGED)])
 
 
+class ReadinessStep(unittest.TestCase):
+    def test_steps(self):
+        share = L.shared_subset(signed(commit_no_badmouth=True))
+        self.assertEqual(L.readiness_step(False, False, None), "finish_statement")
+        self.assertEqual(L.readiness_step(True, False, None), "create")
+        agr = L.new_agreement({"mother": None, "father": share}, {})
+        self.assertEqual(L.readiness_step(True, False, agr), "add_mine")
+        self.assertGreater(L.needs_response(agr, "mother"), 0)
+        self.assertEqual(L.readiness_step(True, True, agr), "open_agreement")
+        self.assertEqual(L.readiness_step(False, False, agr), "open_agreement")
+
+
+
 
 if __name__ == "__main__":
     unittest.main()

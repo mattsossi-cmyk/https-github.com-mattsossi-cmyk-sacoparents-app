@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { getSharePreview, shareStatement } from './api';
 import { PRIVATE_PARTS, SHARED_PARTS } from './sharedParts';
 
-const CONFIRM = { start: 'Start our Agreement', add: 'Add my answers', update: 'Share updated answers' };
+const CONFIRM = { start: 'Share and continue', add: 'Share and continue', update: 'Share updated answers' };
 
 export function SharePreviewDialog({ mode, flush, onClose, onDone }) {
   const [preview, setPreview] = useState(null);

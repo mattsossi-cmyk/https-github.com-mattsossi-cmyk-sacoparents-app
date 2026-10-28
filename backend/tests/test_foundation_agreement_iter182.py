@@ -70,7 +70,11 @@ class TestReadiness:
             assert r.status_code == 200, r.text
             d = r.json()
             assert d["state"] == "ready", d
-            for k in ("safetyCheck", "mySelfJourney", "coParentLinked", "coParentSelfJourney", "mySigned", "hasAgreement"):
+            for k in ("safetyCheck", "mySelfJourney", "coParentLinked", "mySigned", "hasAgreement", "step", "coParentShared"):
+                assert k in d
+            # never tells whether the co-parent started, finished or signed their private statement
+            assert "coParentSigned" not in d and "coParentSelfJourney" not in d
+            for k in ():
                 assert k in d
             assert d["mySigned"] is False and d["hasAgreement"] is False
 

@@ -22,9 +22,18 @@ export function useReadiness() {
   return { readiness, error, reload };
 }
 
-// Label for links to /coparenting-agreement: "Create" until an agreement exists, then "Open".
-export function AgreementLinkText() {
+// Where the Self Journey's agreement button goes, so a parent who skipped can come back to the step.
+export function useAgreementLink() {
   const { readiness } = useReadiness();
-  return readiness?.hasAgreement ? 'Open Our Co-Parenting Agreement' : 'Create Our Co-Parenting Agreement';
+  const r = readiness || {};
+  if (r.step === 'add_mine') return { label: 'Add My Proposals', to: '/alignment-to-agreement', note: 'Your co-parent has started a proposed agreement. Add your proposals.' };
+  if (r.step === 'open_agreement') {
+    const n = r.needsResponse;
+    const note = r.agreementStatus === 'in_effect' ? 'Signed by both parents and in effect.'
+      : n ? `${n} item${n === 1 ? '' : 's'} waiting for you.` : 'Waiting on your co-parent.';
+    return { label: 'Open Our Co-Parenting Agreement', to: '/coparenting-agreement', note };
+  }
+  if (r.step) return { label: 'Create Our Co-Parenting Agreement', to: '/alignment-to-agreement', note: '' };
+  return { label: 'Co-Parenting Agreement', to: '/coparenting-agreement', note: '' };
 }
 

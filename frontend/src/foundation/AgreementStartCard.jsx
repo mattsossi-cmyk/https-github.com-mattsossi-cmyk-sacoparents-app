@@ -1,4 +1,4 @@
-// "From Alignment to Agreement" card: both shared, first to share, co-parent started it, or statement not signed.
+// "From Alignment to Agreement" card: both shared, first to share, co-parent started it, statement not signed, or open.
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -11,10 +11,16 @@ const INTRO = {
 const PRIMARY = 'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#3D1A78] px-5 font-extrabold text-white transition-colors hover:bg-[#2D105E] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 sm:w-auto';
 const SECONDARY = 'inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#CFC6E3] bg-white px-5 font-bold text-[#3D1A78] transition-colors hover:bg-[#F7F4FD] sm:w-auto';
 
+const CARD = { finish_statement: 'finish', add_mine: 'add', open_agreement: 'open' };
+
 export function startState(r) {
-  if (!r.mySigned) return 'finish';
-  if (r.hasAgreement) return 'add';
-  return r.coParentSigned ? 'both' : 'first';
+  return CARD[r.step] || (r.coParentShared ? 'both' : 'first');
+}
+
+function openText(r) {
+  if (r.agreementStatus === 'in_effect') return 'Your Co-Parenting Agreement is signed by both parents and in effect.';
+  const n = r.needsResponse;
+  return n ? `Your proposed agreement has ${n} item${n === 1 ? '' : 's'} waiting for you.` : 'Your proposed agreement is waiting on your co-parent.';
 }
 
 function Equation() {
@@ -31,21 +37,28 @@ function Equation() {
   );
 }
 
-function Actions({ s, canStart, busy, hasAgreement, onShare, onOpen }) {
+function Actions({ s, r, busy, onShare, onOpen }) {
   const navigate = useNavigate();
   const skip = <button type="button" onClick={() => navigate('/self-journey')} className={SECONDARY} data-testid="agreement-start-skip">Skip for now</button>;
-  const open = <button type="button" onClick={onOpen} className={SECONDARY} data-testid="agreement-start-open">Open Our Co-Parenting Agreement</button>;
+  if (s === 'open') {
+    return (
+      <>
+        <p className="w-full text-[#1A1330]" data-testid="agreement-start-open-text">{openText(r)}</p>
+        <button type="button" onClick={onOpen} className={PRIMARY} data-testid="agreement-start-open">Open Our Co-Parenting Agreement <ArrowRight size={18} aria-hidden="true" /></button>
+      </>
+    );
+  }
   if (s === 'finish') {
     return (
       <>
         <p className="w-full text-[#1A1330]" data-testid="agreement-start-finish-text">Sign your Foundation Statement first, then come back to this step.</p>
         <Link to="/foundation-statement" className={PRIMARY} data-testid="agreement-start-finish">Finish my Foundation Statement <ArrowRight size={18} aria-hidden="true" /></Link>
-        {hasAgreement && open}
         {skip}
       </>
     );
   }
   const add = s === 'add';
+  const canStart = r.state === 'ready';
   return (
     <>
       {add && <p className="w-full text-[#1A1330]" data-testid="agreement-start-add-text">Your co-parent has already started a proposed agreement. Add your proposals so both perspectives are compared.</p>}
@@ -53,7 +66,7 @@ function Actions({ s, canStart, busy, hasAgreement, onShare, onOpen }) {
         data-testid={add ? 'agreement-start-add' : 'agreement-create-btn'}>
         {add ? 'Add My Proposals' : 'Create Our Co-Parenting Agreement'}
       </button>
-      {add && open}
+      {add && <button type="button" onClick={onOpen} className={SECONDARY} data-testid="agreement-start-open-secondary">Open Our Co-Parenting Agreement</button>}
       {skip}
       {!canStart && <p className="w-full text-sm font-semibold text-[#4B4567]" data-testid="agreement-start-not-ready">Finish the steps below first.</p>}
     </>
@@ -81,11 +94,13 @@ export function AgreementStartCard({ readiness, busy, onShare, onOpen }) {
         <p>A Co-Parenting Agreement is not a legal agreement or court order, and it isn&rsquo;t meant to be legally binding. If it conflicts with your court order, the court order applies.</p>
       </div>
       <div className="mt-6 flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center" data-testid="agreement-start-actions">
-        <Actions s={s} canStart={readiness.state === 'ready'} busy={busy} hasAgreement={readiness.hasAgreement} onShare={onShare} onOpen={onOpen} />
+        <Actions s={s} r={readiness} busy={busy} onShare={onShare} onOpen={onOpen} />
       </div>
-      <p className="mt-4 text-sm text-[#6E6787]" data-testid="agreement-start-later">
-        You can come back anytime with the &ldquo;Create Our Co-Parenting Agreement&rdquo; button on your Self Journey page.
-      </p>
+      {s !== 'open' && (
+        <p className="mt-4 text-sm text-[#6E6787]" data-testid="agreement-start-later">
+          You can come back anytime with the &ldquo;Create Our Co-Parenting Agreement&rdquo; button on your Self Journey page.
+        </p>
+      )}
     </section>
   );
 }

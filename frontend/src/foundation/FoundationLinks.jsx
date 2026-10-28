@@ -5,7 +5,7 @@ import { ArrowRight, FileSignature } from 'lucide-react';
 
 import { STATEMENT_TITLE, useFoundationStatus } from '../lib/useFoundationStatus';
 import { OpenTopicsNote } from './OpenTopicsNote';
-import { AgreementLinkText } from './useReadiness';
+import { AgreementStepLink } from './AgreementStepLink';
 
 export function FoundationLinks() {
   const { status } = useFoundationStatus();
@@ -30,9 +30,9 @@ export function FoundationLinks() {
         <Link to="/foundation-statement" data-testid="sj-foundation-links-statement" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white px-5 font-extrabold text-[#3D1A78] transition-colors hover:bg-purple-50">
           Open my statement <ArrowRight size={18} aria-hidden="true" />
         </Link>
-        <Link to="/coparenting-agreement" data-testid="sj-foundation-links-agreement" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/60 px-5 font-extrabold text-white transition-colors hover:bg-white/10">
-          <AgreementLinkText /> <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+        <AgreementStepLink testid="sj-foundation-links-agreement" noteClassName="text-sm text-purple-100 sm:self-center" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/60 px-5 font-extrabold text-white transition-colors hover:bg-white/10">
+          <ArrowRight size={18} aria-hidden="true" />
+        </AgreementStepLink>
       </div>
     </section>
   );

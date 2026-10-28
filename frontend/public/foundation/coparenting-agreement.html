@@ -221,8 +221,12 @@
       .toolbar, .no-print, .flash { display: none !important; }
       .print-only { display: block; }
       .doc { padding: 0; gap: 0; display: block; }
-      .sheet { max-width: none; box-shadow: none; border-radius: 0; padding: 0; break-before: page; page-break-before: always; }
-      .sheet:first-child { break-before: auto; page-break-before: auto; }
+      .sheet { max-width: none; box-shadow: none; border-radius: 0; padding: 0; margin-bottom: 18px; }
+      .sheet + .sheet .sheet-head { display: none; }
+      .sheet .sheet-foot { display: none; }
+      .sheet:last-child .sheet-foot { display: flex; }
+      .sheet:last-child { break-before: page; page-break-before: always; }
+      .wet-sign.print-only { display: grid; }
       .item, .sign-box, .banner, .wet-sign { break-inside: avoid; page-break-inside: avoid; }
       h2.section-title, h3.subhead { break-after: avoid; page-break-after: avoid; }
       h2.section-title { font-size: 13pt; }

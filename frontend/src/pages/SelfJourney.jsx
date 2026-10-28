@@ -770,7 +770,7 @@ function FinishPage({ done }) {
         })}
       </ul>
 
-      <FoundationBanner testid="sjr-finish-foundation-banner" />
+      <FoundationBanner testid="sjr-finish-foundation-banner" finish />
 
       <section style={st.sectionAlert}>
         <h2 style={{ ...st.h2, color: RED }}>If safety becomes a concern</h2>

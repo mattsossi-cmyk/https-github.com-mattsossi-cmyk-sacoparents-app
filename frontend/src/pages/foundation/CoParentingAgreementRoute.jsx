@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { AgreementHold } from "../../foundation/AgreementHold";
 import { AgreementStart } from "../../foundation/AgreementStart";
@@ -18,17 +18,20 @@ function NotSetUp() {
 }
 
 // /coparenting-agreement: start card, the shared agreement, or the same hold screen for both parents.
-export default function CoParentingAgreementRoute() {
+// /alignment-to-agreement (stepOnly): just the "From Alignment to Agreement" step; it leads on to the agreement page.
+export default function CoParentingAgreementRoute({ stepOnly = false }) {
+  const navigate = useNavigate();
   const { readiness, error, reload } = useReadiness();
   const [opened, setOpened] = useState(false);
+  const toAgreement = () => navigate("/coparenting-agreement");
   // A parent who hasn't added their proposals sees the start card first; they can still open the agreement.
-  const showAgreement = readiness?.hasAgreement && (readiness.iShared || readiness.agreementSigned || opened);
+  const showAgreement = !stepOnly && readiness?.hasAgreement && (readiness.step === "open_agreement" || opened);
   let body;
   if (error) body = <p className="text-rose-700" role="alert" data-testid="agreement-route-error">{error}</p>;
   else if (!readiness) body = <p className="text-[#6E6787]" data-testid="agreement-route-loading">Loading…</p>;
-  else if (readiness.state === "hold") body = <><AgreementHold /><SignedAgreementView /></>;
+  else if (readiness.state === "hold") body = stepOnly ? <AgreementHold /> : <><AgreementHold /><SignedAgreementView /></>;
   else if (readiness.state === "not_set_up") body = <NotSetUp />;
   else if (showAgreement) body = <CoParentingAgreementPage readiness={readiness} onWithdrawn={reload} />;
-  else body = <AgreementStart readiness={readiness} onShared={reload} onOpen={() => setOpened(true)} />;
+  else body = <AgreementStart readiness={readiness} onShared={stepOnly ? toAgreement : reload} onOpen={stepOnly ? toAgreement : () => setOpened(true)} />;
   return <FoundationPageShell testid="agreement-route">{body}</FoundationPageShell>;
 }

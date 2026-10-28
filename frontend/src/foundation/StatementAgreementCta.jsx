@@ -1,4 +1,4 @@
-// After signing: the agreement step that fits where the family is (start, add my answers, open, not ready or hold).
+// After signing: the agreement step that fits where the family is (continue to the step, open, update or hold).
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Handshake } from 'lucide-react';
@@ -8,17 +8,6 @@ import { SharePreviewDialog } from './SharePreviewDialog';
 
 const BTN = 'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 font-extrabold transition-colors sm:w-auto';
 const GREEN = `${BTN} bg-emerald-700 text-white hover:bg-emerald-800`;
-
-function Waiting({ text, testid }) {
-  return (
-    <>
-      <button type="button" disabled data-testid="statement-agreement-start-disabled" className={`${BTN} cursor-not-allowed bg-slate-200 text-slate-500`}>
-        Start our Agreement
-      </button>
-      <p className="mt-2 text-sm text-slate-600" data-testid={testid}>{text}</p>
-    </>
-  );
-}
 
 function Body({ readiness, sharedAt, open }) {
   const r = readiness;
@@ -43,22 +32,25 @@ function Body({ readiness, sharedAt, open }) {
       </div>
     );
   }
-  if (r.hasAgreement) {
+  if (r.step === 'create' || r.step === 'add_mine') {
     return (
       <>
-        <p className="mb-3 text-sm text-slate-700">Your co-parent started your agreement. Add your answers so they can be compared with theirs.</p>
-        <button type="button" onClick={() => open('add')} data-testid="statement-agreement-add" className={GREEN}>Add my answers to our Agreement</button>
+        <p className="mb-3 text-sm text-slate-700" data-testid="statement-agreement-next-text">
+          {r.step === 'add_mine'
+            ? 'Your co-parent has started a proposed agreement. You can add your proposals so both perspectives are compared.'
+            : 'Your statement is signed. You can now choose to create a Co-Parenting Agreement with your co-parent.'}
+        </p>
+        <Link to="/alignment-to-agreement" data-testid="statement-agreement-continue" className={GREEN}>
+          Continue <ArrowRight size={18} aria-hidden="true" />
+        </Link>
       </>
     );
   }
-  if (r.state === 'ready') {
-    return (
-      <button type="button" onClick={() => open('start')} data-testid="statement-agreement-start" className={GREEN}>
-        Start our Agreement <ArrowRight size={18} aria-hidden="true" />
-      </button>
-    );
-  }
-  return <Waiting text="Finish the safety check and your Self Journey first." testid="statement-share-not-ready" />;
+  return (
+    <Link to="/coparenting-agreement" data-testid="statement-agreement-open" className={GREEN}>
+      Open our Agreement <ArrowRight size={18} aria-hidden="true" />
+    </Link>
+  );
 }
 
 export function StatementAgreementCta({ readiness, sharedAt, flush, onShared }) {
@@ -67,7 +59,7 @@ export function StatementAgreementCta({ readiness, sharedAt, flush, onShared }) 
   return (
     <div className="mt-5 border-t border-slate-200 pt-5" data-testid="statement-agreement-cta" data-state={readiness.state}>
       <h3 className="flex items-center gap-2 font-extrabold text-slate-900">
-        <Handshake size={18} className="text-emerald-700" aria-hidden="true" /> Co-Parenting Agreement
+        <Handshake size={18} className="text-emerald-700" aria-hidden="true" /> Next: From Alignment to Agreement (optional)
       </h3>
       <p className="mb-3 mt-1 text-sm text-slate-600">Only your proposals for both homes are compared. Everything else stays private.</p>
       <Body readiness={readiness} sharedAt={sharedAt} open={setMode} />

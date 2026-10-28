@@ -145,12 +145,10 @@ async def readiness(db, parent: Parent) -> Dict[str, Any]:
     if (await safety_hold(db, parent.family_id, [parent.user_id, other])
             or res["referral"] == "parallel_parenting" or res["mode"] == "restricted"):
         return {"state": "hold"}
-    safety, mine, theirs = res["setup_complete"], await _celebrated(db, parent.user_id), await _celebrated(db, other)
-    stmt = await db.foundation_statements.find_one({"user_id": other}, {"_id": 0, "data": 1}) if other else None
+    safety, mine = res["setup_complete"], await _celebrated(db, parent.user_id)
     # The first parent can start; the co-parent adds their proposals whenever they're ready.
     state = "ready" if (safety and mine) else "not_ready"
-    return {"state": state, "safetyCheck": safety, "mySelfJourney": mine, "coParentLinked": bool(other),
-            "coParentSelfJourney": theirs, "coParentSigned": logic.is_signed((stmt or {}).get("data") or {})}
+    return {"state": state, "safetyCheck": safety, "mySelfJourney": mine, "coParentLinked": bool(other)}
 
 
 def make_gate(db):
@@ -170,15 +168,21 @@ async def agreement_readiness(user: Dict[str, Any] = Depends(foundation_user), d
         return JSONResponse({"state": "not_set_up"}, headers=NO_STORE)
     body = await readiness(db, parent)
     if body["state"] != "hold":
+        # Only what the co-parent chose to share is told; never whether they started or signed their private statement.
         stmt = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1}) or {}
+        shares = {s["role"] async for s in db.foundation_shares.find({"family_id": parent.family_id}, {"_id": 0, "role": 1})}
+        other = "father" if parent.role == "mother" else "mother"
         body["mySigned"] = logic.is_signed(stmt.get("data") or {})
+        body["myShared"], body["coParentShared"] = parent.role in shares, other in shares
         agr = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0, "state": 1})
         body["hasAgreement"] = bool(agr)
-        if agr:
-            st = logic.normalized(agr["state"])
+        st = logic.normalized(agr["state"]) if agr else None
+        body["step"] = logic.readiness_step(body["mySigned"], body["myShared"], st)
+        body["agreementStatus"] = st["status"] if st else None
+        body["needsResponse"] = logic.needs_response(st, parent.role) if st else 0
+        if st:
             body["openTopics"] = logic.open_topics(st)
             body["agreementSigned"] = bool(st.get("original"))
-            body["iShared"] = bool((st.get("sharedBy") or {}).get(parent.role))
     return JSONResponse(body, headers=NO_STORE)
 
 
