@@ -5,6 +5,7 @@ import { ArrowRight, FileSignature } from 'lucide-react';
 
 import { STATEMENT_TITLE, useFoundationStatus } from '../lib/useFoundationStatus';
 import { OpenTopicsNote } from './OpenTopicsNote';
+import { AgreementLinkText } from './useReadiness';
 
 export function FoundationLinks() {
   const { status } = useFoundationStatus();
@@ -30,7 +31,7 @@ export function FoundationLinks() {
           Open my statement <ArrowRight size={18} aria-hidden="true" />
         </Link>
         <Link to="/coparenting-agreement" data-testid="sj-foundation-links-agreement" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/60 px-5 font-extrabold text-white transition-colors hover:bg-white/10">
-          Co-Parenting Agreement <ArrowRight size={18} aria-hidden="true" />
+          <AgreementLinkText /> <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </div>
     </section>

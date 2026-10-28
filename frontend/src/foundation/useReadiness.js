@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getReadiness } from './api';
 
-// Whether this family's Co-Parenting Agreement can start: ready | waiting | not_ready | hold | not_set_up.
+// Whether this family's Co-Parenting Agreement can start: ready | not_ready | hold | not_set_up.
 export function useReadiness() {
   const [readiness, setReadiness] = useState(null);
   const [error, setError] = useState('');
@@ -21,3 +21,10 @@ export function useReadiness() {
   }, [reload]);
   return { readiness, error, reload };
 }
+
+// Label for links to /coparenting-agreement: "Create" until an agreement exists, then "Open".
+export function AgreementLinkText() {
+  const { readiness } = useReadiness();
+  return readiness?.hasAgreement ? 'Open Our Co-Parenting Agreement' : 'Create Our Co-Parenting Agreement';
+}
+

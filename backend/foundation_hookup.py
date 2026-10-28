@@ -40,7 +40,7 @@ router = APIRouter(prefix="/coparenting-agreement", tags=["coparenting-agreement
 NO_STORE = {"Cache-Control": "no-store"}
 AGREEMENT_LINK = "/coparenting-agreement"
 HOLD_MESSAGE = "This case can't continue in the self-guided path."
-NOT_READY = "Both parents need to finish the safety check and the Self Journey before the agreement can go ahead."
+NOT_READY = "Finish the safety check and your Self Journey before the agreement can go ahead."
 HOLDS, HOLD_LOG = "agreement_holds", "agreement_hold_log"
 
 
@@ -146,9 +146,11 @@ async def readiness(db, parent: Parent) -> Dict[str, Any]:
             or res["referral"] == "parallel_parenting" or res["mode"] == "restricted"):
         return {"state": "hold"}
     safety, mine, theirs = res["setup_complete"], await _celebrated(db, parent.user_id), await _celebrated(db, other)
-    state = "ready" if (safety and mine and theirs) else "waiting" if mine else "not_ready"
+    stmt = await db.foundation_statements.find_one({"user_id": other}, {"_id": 0, "data": 1}) if other else None
+    # The first parent can start; the co-parent adds their proposals whenever they're ready.
+    state = "ready" if (safety and mine) else "not_ready"
     return {"state": state, "safetyCheck": safety, "mySelfJourney": mine, "coParentLinked": bool(other),
-            "coParentSelfJourney": theirs}
+            "coParentSelfJourney": theirs, "coParentSigned": logic.is_signed((stmt or {}).get("data") or {})}
 
 
 def make_gate(db):
@@ -176,6 +178,7 @@ async def agreement_readiness(user: Dict[str, Any] = Depends(foundation_user), d
             st = logic.normalized(agr["state"])
             body["openTopics"] = logic.open_topics(st)
             body["agreementSigned"] = bool(st.get("original"))
+            body["iShared"] = bool((st.get("sharedBy") or {}).get(parent.role))
     return JSONResponse(body, headers=NO_STORE)
 
 

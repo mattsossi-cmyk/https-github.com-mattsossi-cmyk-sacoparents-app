@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { OpenTopicsNote } from "../../foundation/OpenTopicsNote";
+import { AgreementLinkText } from "../../foundation/useReadiness";
 import { STATEMENT_TITLE, useFoundationStatus } from "../../lib/useFoundationStatus";
 
 const PURPLE = "#3D1A78";
@@ -45,7 +46,7 @@ export function FoundationBanner({ testid = "sjr-foundation-banner" }) {
         Open my statement →
       </Link>
       <Link to="/coparenting-agreement" style={st.btn2} data-testid={`${testid}-agreement`}>
-        Co-Parenting Agreement →
+        <AgreementLinkText /> →
       </Link>
       <OpenTopicsNote testid={`${testid}-open-topics`} className="mt-2 bg-white text-[#3D1A78]" />
       {status.has_case && !status.my_role && <RolePicker onPick={setRole} testid={testid} />}

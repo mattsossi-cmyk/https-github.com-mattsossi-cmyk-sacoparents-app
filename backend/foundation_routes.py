@@ -199,8 +199,8 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
                     continue
                 new_doc = {"rev": existing["rev"] + 1, "state": state}
             await tell_other(parent, f"{first_name(parent)} started your Co-Parenting Agreement. Sign your Foundation Statement "
-                                     "and add your answers so they can be compared." if existing is None
-                             else f"{first_name(parent)} added their answers to your Co-Parenting Agreement.")
+                                     "and add your proposals so they can be compared." if existing is None
+                             else f"{first_name(parent)} added their proposals to your Co-Parenting Agreement.")
             if existing is not None:
                 await tell(parent, logic.signing_events(existing["state"], state, "share"))
             return await agreement_view(parent, new_doc)

@@ -6,7 +6,6 @@ import { AgreementStart } from "../../foundation/AgreementStart";
 import CoParentingAgreementPage from "../../foundation/CoParentingAgreementPage";
 import { FoundationPageShell } from "../../foundation/FoundationPageShell";
 import { SignedAgreementView } from "../../foundation/SignedAgreementView";
-import { shareStatement } from "../../foundation/api";
 import { useReadiness } from "../../foundation/useReadiness";
 
 function NotSetUp() {
@@ -18,29 +17,18 @@ function NotSetUp() {
   );
 }
 
-// /coparenting-agreement: start screen (ready / waiting), the shared agreement, or the same hold screen for both parents.
+// /coparenting-agreement: start card, the shared agreement, or the same hold screen for both parents.
 export default function CoParentingAgreementRoute() {
   const { readiness, error, reload } = useReadiness();
-  const [busy, setBusy] = useState(false);
-  const [createError, setCreateError] = useState("");
-  const create = async () => {
-    setBusy(true);
-    setCreateError("");
-    try {
-      await shareStatement();
-      await reload();
-    } catch (e) {
-      setCreateError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [opened, setOpened] = useState(false);
+  // A parent who hasn't added their proposals sees the start card first; they can still open the agreement.
+  const showAgreement = readiness?.hasAgreement && (readiness.iShared || readiness.agreementSigned || opened);
   let body;
   if (error) body = <p className="text-rose-700" role="alert" data-testid="agreement-route-error">{error}</p>;
   else if (!readiness) body = <p className="text-[#6E6787]" data-testid="agreement-route-loading">Loading…</p>;
   else if (readiness.state === "hold") body = <><AgreementHold /><SignedAgreementView /></>;
   else if (readiness.state === "not_set_up") body = <NotSetUp />;
-  else if (readiness.hasAgreement) body = <CoParentingAgreementPage readiness={readiness} onWithdrawn={reload} />;
-  else body = <AgreementStart readiness={readiness} onCreate={create} busy={busy} error={createError} />;
+  else if (showAgreement) body = <CoParentingAgreementPage readiness={readiness} onWithdrawn={reload} />;
+  else body = <AgreementStart readiness={readiness} onShared={reload} onOpen={() => setOpened(true)} />;
   return <FoundationPageShell testid="agreement-route">{body}</FoundationPageShell>;
 }

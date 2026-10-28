@@ -1,4 +1,4 @@
-// After signing: the agreement step that fits where the family is (start, add my answers, open, waiting or hold).
+// After signing: the agreement step that fits where the family is (start, add my answers, open, not ready or hold).
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Handshake } from 'lucide-react';
@@ -58,7 +58,6 @@ function Body({ readiness, sharedAt, open }) {
       </button>
     );
   }
-  if (r.state === 'waiting') return <Waiting text="Waiting for your co-parent to finish the safety check and their Self Journey." testid="statement-share-waiting" />;
   return <Waiting text="Finish the safety check and your Self Journey first." testid="statement-share-not-ready" />;
 }
 

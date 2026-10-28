@@ -1,8 +1,10 @@
-// "Alignment into Agreement": ready (both parents done), waiting (your part done) or not ready yet.
-import React from 'react';
+// "From Alignment to Agreement": the start card, then the readiness checklist and what happens next.
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Circle } from 'lucide-react';
 
+import { AgreementStartCard } from './AgreementStartCard';
+import { SharePreviewDialog } from './SharePreviewDialog';
 import { SHARED_PARTS } from './sharedParts';
 
 const SERIF = { fontFamily: "'Lora', Georgia, serif" };
@@ -12,26 +14,14 @@ const STEPS = [
   ['Both sign off.', "It's final only when you both approve the same numbered version."],
 ];
 
-function Hero() {
-  return (
-    <section className="rounded-2xl bg-[#3D1A78] p-5 text-white sm:p-7" data-testid="agreement-start-hero">
-      <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wider">Your next chapter</span>
-      <p className="mt-3 text-xs font-bold uppercase tracking-widest text-purple-200">From Alignment to Agreement</p>
-      <h1 className="mt-1 text-3xl font-bold leading-tight sm:text-4xl" style={SERIF}>Create Your Co-Parenting Agreement</h1>
-      <p className="mt-2 max-w-md text-purple-100">Turn the work you&rsquo;ve each done into one co-parenting agreement for your child.</p>
-      <p className="mt-4 border-t border-white/20 pt-3 text-sm font-bold">Rough draft &rarr; Review together &rarr; Both sign off</p>
-    </section>
-  );
-}
-
 function Checklist({ r }) {
   const rows = [
-    ['safety', 'Safety check complete for both of you', r.safetyCheck],
+    ['safety', 'Safety check complete', r.safetyCheck],
     ['mine', 'Your Self Journey complete', r.mySelfJourney],
-    ['theirs', r.coParentLinked ? "Your co-parent's Self Journey complete" : "Your co-parent hasn't joined your case yet", r.coParentSelfJourney],
-    ['signed', 'Your Foundation Statement signed (your answers come from it)', r.mySigned],
+    ['signed', 'Your Foundation Statement signed (your proposals come from it)', r.mySigned],
+    ['theirs', r.coParentLinked ? "Your co-parent's Foundation Statement signed (not needed to start)" : "Your co-parent hasn't joined your case yet (not needed to start)", r.coParentSigned],
   ];
-  const title = r.state === 'ready' ? "You're both ready" : r.state === 'waiting' ? 'Your part is done' : 'Almost there';
+  const title = r.state === 'ready' && r.mySigned ? "You're ready to start" : 'Almost there';
   return (
     <section className="rounded-2xl border border-[#E5E0EE] bg-white p-5" data-testid="agreement-start-checklist">
       <h2 className="text-lg font-extrabold text-[#1A1330]" data-testid="agreement-start-status">{title}</h2>
@@ -48,14 +38,14 @@ function Checklist({ r }) {
           </li>
         ))}
       </ul>
-      {r.state === 'waiting' && <p className="mt-3 text-sm text-[#4B4567]">We&rsquo;ll let you know in the app when your co-parent has finished theirs.</p>}
-      {r.state !== 'ready' && r.state !== 'waiting' && <p className="mt-3 text-sm text-[#4B4567]">Finish your Self Journey to continue.</p>}
-      {r.state === 'ready' && !r.mySigned && (
+      {r.state !== 'ready' && <p className="mt-3 text-sm text-[#4B4567]">Finish the safety check and your Self Journey to continue.</p>}
+      {!r.mySigned && (
         <p className="mt-3 text-sm text-[#4B4567]">
           <Link to="/foundation-statement" className="font-bold text-[#3D1A78] underline" data-testid="agreement-start-sign-link">Sign your Foundation Statement</Link>{' '}
           first, then come back here.
         </p>
       )}
+      {r.coParentLinked && !r.coParentSigned && <p className="mt-3 text-sm text-[#4B4567]">Your co-parent can add their proposals at any time. We&rsquo;ll let them know in the app when you start.</p>}
     </section>
   );
 }
@@ -85,26 +75,14 @@ function NextSteps() {
   );
 }
 
-export function AgreementStart({ readiness, onCreate, busy, error }) {
-  const canCreate = readiness.state === 'ready' && readiness.mySigned;
+export function AgreementStart({ readiness, onShared, onOpen }) {
+  const [mode, setMode] = useState(null);
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5" data-testid="agreement-start" data-state={readiness.state}>
-      <Hero />
+      <AgreementStartCard readiness={readiness} busy={!!mode} onShare={setMode} onOpen={onOpen} />
       <Checklist r={readiness} />
       <NextSteps />
-      {error && <p className="text-sm font-semibold text-rose-700" role="alert" data-testid="agreement-start-error">{error}</p>}
-      <button
-        type="button"
-        onClick={onCreate}
-        disabled={!canCreate || busy}
-        data-testid="agreement-create-btn"
-        className="min-h-[52px] rounded-xl bg-emerald-700 px-5 text-lg font-extrabold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
-      >
-        {busy ? 'Creating…' : 'Create Our Agreement'}
-      </button>
-      {readiness.state === 'waiting' && (
-        <p className="-mt-2 text-center text-sm font-bold text-[#4B4567]" data-testid="agreement-start-waiting">Waiting for your co-parent</p>
-      )}
+      {mode && <SharePreviewDialog mode={mode} onClose={() => setMode(null)} onDone={() => { setMode(null); onShared(); }} />}
     </div>
   );
 }
