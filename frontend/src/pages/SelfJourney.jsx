@@ -5,7 +5,7 @@ import StartWithSafetyBanner from '../components/startWithSafety/StartWithSafety
 import startWithSafetyPhoto from '../components/startWithSafety/start-with-safety-photo.jpg';
 import { AbuseReportingNote } from '../components/privacy/AbuseReportingNote';
 import { useEscQuickExit } from '../lib/useEscQuickExit';
-import { clearPrivateMarks } from '../lib/privateMarks';
+import { VIDEOS_WATCHED_KEY, clearPrivateMarks } from '../lib/privateMarks';
 import { JourneyCelebration } from './selfJourney/JourneyCelebration';
 import { FoundationBanner } from '../components/foundation/FoundationBanner';
 import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
@@ -241,6 +241,19 @@ export function isJourneyComplete() {
   return readJourneyDone().length === STEPS.length;
 }
 
+// Pages whose "Watch first" video was watched to the end (or nearly), on this device only.
+export function readVideosWatched() {
+  const ids = new Set(readIds(VIDEOS_WATCHED_KEY));
+  return STEPS.filter((s) => ids.has(s.id)).map((s) => s.id);
+}
+
+function markVideoWatched(stepId) {
+  try {
+    const ids = readIds(VIDEOS_WATCHED_KEY);
+    if (!ids.includes(stepId)) localStorage.setItem(VIDEOS_WATCHED_KEY, JSON.stringify([...ids, stepId]));
+  } catch {}
+}
+
 function quickExit() {
   clearPrivateMarks();
   try { window.speechSynthesis?.cancel(); } catch {}
@@ -305,7 +318,10 @@ export default function SelfJourney() {
   };
 
   const clearProgress = () => {
-    if (window.confirm('Clear your progress on this device?')) setDone([]);
+    if (window.confirm('Clear your progress on this device?')) {
+      setDone([]);
+      try { localStorage.removeItem(VIDEOS_WATCHED_KEY); } catch {}
+    }
   };
 
   if (GUIDED_ONLY_SLUGS.includes(stepId)) return <Navigate to={`${GUIDED}/${stepId}`} replace />;
@@ -403,6 +419,7 @@ function PathImage({ step, style, emojiSize = 44, testid }) {
 }
 
 function Hub({ done, nextUnfinished, onClear }) {
+  const [watched] = useState(readVideosWatched);
   return (
     <>
       <h1 style={st.h1} data-testid="sjr-hub-title">Your Self Journey</h1>
@@ -428,18 +445,21 @@ function Hub({ done, nextUnfinished, onClear }) {
       <ol style={st.tileGrid} data-testid="sjr-tiles">
         {STEPS.map((s, i) => {
           const isDone = done.includes(s.id);
+          const seen = watched.includes(s.id);
           return (
             <li key={s.id}>
               <Link
                 to={`${BASE}/${s.id}`}
-                aria-label={`${i + 1}. ${s.title}, about ${s.minutes} minutes, ${isDone ? 'completed' : 'not started'}`}
+                aria-label={`${i + 1}. ${s.title}, about ${s.minutes} minutes, ${isDone ? 'completed' : 'not started'}${seen ? ', intro video watched' : ''}`}
                 style={{ ...st.tile, ...(s.alert ? st.tileAlert : null), ...(isDone ? st.tileDone : null) }}
                 data-testid={`sjr-card-${s.id}`}
                 data-done={isDone ? 'true' : 'false'}
+                data-video-watched={seen ? 'true' : 'false'}
               >
                 <span style={st.tileImgWrap}>
                   <PathImage step={s} style={st.tileImg} testid={`sjr-card-img-${s.id}`} />
                   {isDone && <span style={st.tileBadge} data-testid={`sjr-card-done-${s.id}`}>✓ Done</span>}
+                  {seen && <span style={st.tileVideoBadge} data-testid={`sjr-card-video-watched-${s.id}`}>✓ Video watched</span>}
                 </span>
                 <span style={st.tileBody}>
                   <span style={st.tileTitle}>
@@ -465,7 +485,7 @@ function Hub({ done, nextUnfinished, onClear }) {
         </button>
       )}
       <p style={st.note} data-testid="sjr-device-note">
-        Only which pages you've finished is remembered, on this device only. None of your thoughts or
+        Only which pages you've finished and which intro videos you've watched is remembered, on this device only. None of your thoughts or
         answers are saved. Quick Exit erases your progress.
       </p>
 
@@ -525,6 +545,11 @@ function IntroVideo({ step }) {
             style={{ ...st.video, objectFit: 'cover' }}
             aria-label={`${step.title} intro video`}
             onPlay={stopReading}
+            onTimeUpdate={(e) => {
+              const { currentTime, duration } = e.currentTarget;
+              if (duration && currentTime >= duration - 2) markVideoWatched(step.id);
+            }}
+            onEnded={() => markVideoWatched(step.id)}
             data-testid="sjr-video"
           >
             {local && <track kind="captions" src={v.replace(/\.mp4$/, '.vtt')} srcLang="en" label="English" default />}
@@ -575,7 +600,7 @@ function pageSegments(step) {
 }
 
 // Highlights the part being read and keeps it on screen.
-function useReadAlong(stepId) {
+export function useReadAlong(stepId) {
   const [reading, setReading] = useState(null);
   const refs = useRef({});
   useEffect(() => setReading(null), [stepId]);
@@ -915,6 +940,10 @@ const st = {
   tileDone: { borderColor: PURPLE },
   tileImgWrap: { position: 'relative', display: 'block' },
   tileImg: { display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', background: PURPLE_LIGHT },
+  tileVideoBadge: {
+    position: 'absolute', bottom: 8, left: 8, background: '#FFFFFF', color: PURPLE, border: `1px solid ${PURPLE}`,
+    fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '2px 8px',
+  },
   tileBadge: {
     position: 'absolute', top: 8, right: 8, background: PURPLE, color: '#FFFFFF',
     fontSize: 12, fontWeight: 700, borderRadius: 99, padding: '3px 9px',

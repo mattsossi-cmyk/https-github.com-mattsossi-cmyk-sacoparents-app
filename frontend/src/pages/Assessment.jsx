@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Disclaimer from '../components/Disclaimer';
-import { isJourneyComplete, markJourneyStepDone } from './SelfJourney';
+import { isJourneyComplete, markJourneyStepDone, useReadAlong } from './SelfJourney';
+import ListenButton from './selfJourneyGuide/ListenButton';
+import VoiceSpeed from './selfJourneyGuide/VoiceSpeed';
 import { JourneyCelebration } from './selfJourney/JourneyCelebration';
 import { PrintSummary, printSummary } from './assessment/PrintSummary';
 import { clearPrivateMarks } from '../lib/privateMarks';
@@ -284,22 +286,35 @@ function Results({ id, assessment, answers, answered, onRetake }) {
     });
   const middleRows = dedupe(results.middle);
   const growRows = dedupe(results.grow);
+  const { setReading, mark } = useReadAlong(id);
 
   return (
     <div data-testid="assessment-results">
-      <div style={st.celebrate}>
+      <div {...mark('res-intro', st.celebrate)}>
         <div style={{ fontSize: 40, lineHeight: 1 }} aria-hidden="true">🌱</div>
         <h1 style={{ ...st.h1, margin: '8px 0 4px' }} data-testid="assessment-results-title">Your {assessment.title} results</h1>
         <p style={{ margin: 0 }}>
           These show where things are going well and where small steps could help. They are not a grade or a diagnosis.
         </p>
       </div>
+      {answered > 0 && (
+        <div className="sjg no-print" data-testid="assessment-results-listen-row">
+          <div className="sjr-listen-row" style={{ margin: '0 0 6px' }}>
+            <ListenButton segments={resultSegments(assessment, results.strengths, middleRows, growRows)} onSegment={setReading}
+              label="Listen to my results" stopLabel="Stop reading" ariaLabel="Listen to my results" testid="assessment-results-listen" cloud />
+            <VoiceSpeed testid="assessment-results-speed" />
+          </div>
+          <p style={{ ...st.note, margin: '0 0 14px' }} data-testid="assessment-results-listen-note">
+            Listen sends these result words to our reading voice only to read them aloud. They are never saved.
+          </p>
+        </div>
+      )}
       {assessment.notice && <div style={st.notice} data-testid="assessment-results-notice">{assessment.notice}</div>}
       {allDone && <JourneyCelebration testid="assessment-celebration" />}
 
-      <ResultGroup testid="assessment-going-well" title="What’s going well" tone="good" rows={results.strengths} field="strong" empty="Keep going. Every step counts." />
-      <ResultGroup testid="assessment-on-your-way" title="On your way" tone="mid" rows={middleRows} field="grow" />
-      <ResultGroup testid="assessment-work-on" title="Areas to work on" tone="grow" rows={growRows} field="grow" />
+      <ResultGroup testid="assessment-going-well" title="What’s going well" tone="good" rows={results.strengths} field="strong" empty="Keep going. Every step counts." mark={mark} />
+      <ResultGroup testid="assessment-on-your-way" title="On your way" tone="mid" rows={middleRows} field="grow" mark={mark} />
+      <ResultGroup testid="assessment-work-on" title="Areas to work on" tone="grow" rows={growRows} field="grow" mark={mark} />
 
       {answered === 0 && <p style={st.note}>You skipped every question, so there are no results to show.</p>}
 
@@ -337,15 +352,28 @@ function Results({ id, assessment, answers, answered, onRetake }) {
   );
 }
 
-function ResultGroup({ testid, title, tone, rows, field, empty }) {
+const GROUPS = [['good', 'What’s going well', 'strong'], ['mid', 'On your way', 'grow'], ['grow', 'Areas to work on', 'grow']];
+
+// What "Listen to my results" reads, part by part, so the highlight can follow along.
+function resultSegments(assessment, strengths, middleRows, growRows) {
+  const segs = [{ id: 'res-intro', text: `Your ${assessment.title} results. These show where things are going well and where small steps could help. They are not a grade or a diagnosis.` }];
+  [strengths, middleRows, growRows].forEach((rows, g) => {
+    const [tone, title, field] = GROUPS[g];
+    if (!rows.length && tone === 'good') segs.push({ id: 'good-empty', text: `${title}. Keep going. Every step counts.` });
+    rows.forEach((r, i) => segs.push({ id: `${tone}-${r.id}`, text: `${i === 0 ? `${title}. ` : ''}${r.name}. ${r[field]}` }));
+  });
+  return segs;
+}
+
+function ResultGroup({ testid, title, tone, rows, field, empty, mark }) {
   if (!rows.length && !empty) return null;
   const look = { good: [GREEN_LIGHT, GREEN, '✓'], mid: [PURPLE_LIGHT, PURPLE, '→'], grow: [AMBER_LIGHT, AMBER, '★'] }[tone];
   return (
     <section style={{ marginBottom: 14 }} data-testid={testid}>
       <h2 style={{ ...st.h2, color: look[1] }}>{title}</h2>
-      {!rows.length && <p style={st.note}>{empty}</p>}
+      {!rows.length && <p {...mark(`${tone}-empty`, st.note)}>{empty}</p>}
       {rows.map((r) => (
-        <div key={r.id} style={{ background: look[0], borderRadius: 12, padding: 12, marginBottom: 8 }} data-testid={`${testid}-${r.id}`}>
+        <div key={r.id} {...mark(`${tone}-${r.id}`, { background: look[0], borderRadius: 12, padding: 12, marginBottom: 8 })} data-testid={`${testid}-${r.id}`}>
           <strong style={{ color: look[1] }}>{look[2]} {r.name}</strong>
           <p style={{ margin: '4px 0 0' }}>{r[field]}</p>
           {tone !== 'good' && r.link && (

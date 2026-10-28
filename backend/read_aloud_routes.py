@@ -30,9 +30,15 @@ class SpeakIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARS)
 
 
+SPOKEN = [(r"\b988\b", "9 8 8"), (r"\b911\b", "9 1 1"), (r"1-800-799-7233|800-799-7233", "1 800, 7 9 9, 72 33"),
+          (r"\b88788\b", "8 8 7 8 8")]
+
+
 def _clean(text: str) -> str:
-    text = re.sub(r"[→↗›‹▶■✓☰⏱]", " ", text)
+    text = re.sub(r"[→↗›‹▶■✓☰⏱★]", " ", text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]", " ", text)
+    for pattern, said in SPOKEN:
+        text = re.sub(pattern, said, text)
     return re.sub(r"\s+", " ", text).strip()
 
 
