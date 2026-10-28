@@ -85,8 +85,8 @@ export function PrivacyNoticeContent() {
           schedule, holidays, major decisions, other child costs and moving, your commitments about communication and
           exchanges, school and counselor positions and the outside support guidelines, the activities covenant, cost split and activity limit,
           each child&apos;s 1-year goal, the bullying response steps (not what happened), event attendance, phone, screen and social media rules
-          including each child&apos;s devices, and how to handle disagreements and the review period. The name you typed at the top of your
-          statement is shown on the agreement. Your purpose and vision, priorities, each child&apos;s needs and current standing, ratings,
+          including each child&apos;s devices, and how to handle disagreements and the review period. The name on your SA CoParents account is
+          shown on the agreement. Your purpose and vision, priorities, each child&apos;s needs and current standing, ratings,
           observations, bullying concerns and your support plan stay private. You can also choose to send those same proposals (never the
           private parts) to SA CoParents Align with your own Align invitation code. Both parents can see the agreement, comment on any section
           and work through it item by item; each change records which parent made it and when, makes a new numbered version, and your

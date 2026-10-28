@@ -160,3 +160,28 @@ See `test_credentials.md`.
 
 ## Align case-update (2026-10-27)
 - Contract: memory/drafts/align_case_update_contract.md. Parent enters own Align invitation code (encrypted). Sending OFF. Who-sees: private to the parent on Align until they include it.
+
+## Joint Co-Parenting Agreement per handover PDF + Father/Mother statements (2026-10-28, PREVIEW ONLY)
+- Source of truth for agreement sections: backend/agreement_sections.py (16 sections incl. schedule, holidays, decisions,
+  education, healthcare, communication, expenses, relocation, disputes). Server sends `sections` + `versionHash` with the
+  agreement; coparenting-agreement.html renders them (JS buildSections only for ?demo=1).
+- agreement_logic: every accept/propose/use_option = new numbered version + approvals cleared; notes and section comments
+  (action `comment`) don't. use_option: co-parent's answer = agreed by both; own answer = co-parent must accept.
+  Approve = `sign {name, version}` (version required, must match) storing name/at/version/SHA-256 of version_text;
+  both same hash -> in_effect (locked) + finalHash. can_withdraw = draft and no history.
+- PDFs (backend/foundation_pdf.py, reportlab + pdf_base.stamp_copyright_on_pdf): GET /api/coparenting-agreement/final.pdf
+  (locked only), GET /api/foundation-statement/pdf (own). Labels: backend/foundation_statement_layout.json from
+  `python scripts/extract_statement_layout.py` (re-run after changing either statement HTML).
+- Hold: saved per case in agreement_holds (no user id), log agreement_hold_log; admin list/clear
+  /api/coparenting-agreement/holds[/{case_id}/clear]; only a flag newer than the clear re-holds.
+- Statements (both HTML files): new proposals sheet (sched_regular, sched_exchanges, holidays_plan, decision_making,
+  expenses_plan, relocation_notice_days, relocation_plan; all in SHARED_FIELDS); embedded mode = one section at a time
+  (Back/Next + progress). Static PDFs rebuilt (15 pp) + stamped.
+- Signed statement card (SignedStatementActions): Print, Download PDF, Share with Align (statement_align_routes.py:
+  proposals only, own Align code, OFF while ALIGN_CASE_UPDATE_ENABLED=false), agreement CTA (start / add my answers /
+  open / waiting / hold). Agreement page: "Add my answers" banner, watermark "DRAFT – not legally binding", section pills
+  and comments, approvals with fingerprint, final PDF bar + court-approval/attorney-or-mediator note.
+- Agreement names come from the account name (not the private statement). Privacy Notice v16.
+- Tests: test_agreement_logic (26), tests/test_foundation_agreement_iter182.py (20), tests/test_agreement_versioning_iter183.py (14),
+  test_privacy_consent (11). Report: test_reports/iteration_183.json (all passed).
+- Deviation to confirm with user: Create Our Agreement also needs the creating parent's signed statement (answers come from it).

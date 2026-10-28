@@ -1,4 +1,4 @@
-"""Submits a parent's statement to the preview API for one test case.
+"""Submits a parent's shared proposals (never the private statement) to the preview API for one test case.
 
 Reads PREVIEW_ENDPOINT, MOTHER_TOKEN, FATHER_TOKEN and INTEGRATION_SHARED_SECRET from the environment; they are never
 hardcoded, logged or returned. Each statement goes with its own parent's token (mother -> MOTHER_TOKEN, father ->
@@ -25,7 +25,7 @@ MAX_CONTENT = 5000
 
 
 def configured() -> bool:
-    return all(os.environ.get(k) for k in ENV_KEYS)
+    return all(os.environ.get(k) for k in ENV_KEYS) and os.environ["PREVIEW_ENDPOINT"].strip().lower().startswith("https://")
 
 
 def _config() -> Tuple[str, Dict[str, str], bytes]:

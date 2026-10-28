@@ -66,7 +66,7 @@ async def run() -> dict:
         await db.portal_state.update_one(
             {"user_id": uid},
             {"$set": {"court_key": KEY, "court_legal_name": p["name"], "updated_at": now,
-                      "safety_ack": {"cleared": True, "flagged": False, "date": now[:10]}}},
+                      "safety_ack": {"cleared": True, "flagged": False, "date": now}}},
             upsert=True,
         )
         rows = [{"id": f"s{i + 1}", "number": i + 1, "name": n, "rating": RATING[c][0], "avg": RATING[c][1]}

@@ -96,12 +96,6 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             "versionHash": logic.version_hash(doc["state"]),
         }
 
-    async def family_names(family_id: str) -> Dict[str, str]:
-        names = {"mother": "", "father": ""}
-        async for s in db.foundation_statements.find({"family_id": family_id}, {"_id": 0, "role": 1, "data.parent_name": 1}):
-            names[s["role"]] = (s.get("data") or {}).get("parent_name", "")
-        return names
-
     # ---------------------------------------------------------------- Foundation Statement (private)
 
     @router.get("/foundation-statement")
@@ -158,7 +152,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
         shares: Dict[str, Optional[Dict[str, Any]]] = {"mother": None, "father": None}
         async for s in db.foundation_shares.find({"family_id": parent.family_id}, {"_id": 0}):
             shares[s["role"]] = s["data"]
-        names = await family_names(parent.family_id)
+        names = {parent.role: parent.name}   # the account name, never anything from the private statement
 
         for _ in range(MAX_RETRIES):
             existing = await db.coparenting_agreements.find_one({"family_id": parent.family_id}, {"_id": 0})

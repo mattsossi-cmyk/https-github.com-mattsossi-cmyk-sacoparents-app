@@ -108,7 +108,7 @@ from foundation_status_routes import router as foundation_status_router  # noqa:
 from foundation_align_share import router as foundation_align_share_router  # noqa: E402
 from foundation_card_routes import router as foundation_card_router  # noqa: E402
 from foundation_routes import create_foundation_router, ensure_indexes as ensure_foundation_indexes  # noqa: E402
-from foundation_hookup import foundation_user, make_gate, make_notifier, router as agreement_readiness_router, to_parent  # noqa: E402
+from foundation_hookup import ensure_hold_indexes, foundation_user, make_gate, make_notifier, router as agreement_readiness_router, to_parent  # noqa: E402
 from notifications import ensure_indexes as ensure_notification_indexes, router as notifications_router  # noqa: E402
 from preview_submit_routes import router as preview_submit_router  # noqa: E402
 from statement_align_routes import router as statement_align_router  # noqa: E402
@@ -356,6 +356,7 @@ async def startup_log():
     logger.info("SA CoParents backend ready. DB=%s", os.environ.get("DB_NAME"))
     await ensure_case_safety_indexes(app.state.db)
     await ensure_foundation_indexes(app.state.db)
+    await ensure_hold_indexes(app.state.db)
     await ensure_notification_indexes(app.state.db)
     await seed_help_services(app.state.db)
     # Contract sanity: every duration advertised by the joint-artefact

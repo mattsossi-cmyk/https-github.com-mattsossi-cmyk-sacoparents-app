@@ -33,6 +33,8 @@ from trauma_lens import PROCEDURAL_SAFEGUARDS
 from share_routes import record_share_token, is_share_token_revoked
 from analytics_routes import ADMIN_EMAILS
 from ai_notice_routes import user_has_ai_notice
+from foundation_hookup import latch_holds_for
+from safety_gate import BLOCKED_LEVEL_CEILING
 import report_visibility
 
 
@@ -605,6 +607,9 @@ async def submit_assessment(
     }
     await db.safety_assessments.insert_one(doc)
     doc.pop("_id", None)
+    level = result.get("level")
+    if level is not None and level <= BLOCKED_LEVEL_CEILING:
+        await latch_holds_for(db, current.user_id)
     return doc
 
 

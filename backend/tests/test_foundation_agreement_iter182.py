@@ -169,10 +169,11 @@ class TestStatementAndAgreement:
                 assert r.status_code == 200, (iid, r.text)
                 r = mom.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "accept", "id": iid})
             assert r.status_code == 200, (iid, r.text)
-        r = dad.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "sign", "name": "Casey Father"})
+        v = dad.get(f"{BASE_URL}/api/coparenting-agreement").json()["agreement"]["version"]
+        r = dad.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "sign", "name": "Casey Father", "version": v})
         assert r.status_code == 200, r.text
         # mom signs -> but mom's readiness? gate 'start' for sign requires ready
-        r = mom.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "sign", "name": "Morgan Mother"})
+        r = mom.post(f"{BASE_URL}/api/coparenting-agreement/actions", json={"action": "sign", "name": "Morgan Mother", "version": v})
         assert r.status_code == 200, r.text
         assert r.json()["agreement"]["status"] == "in_effect"
         # delete not allowed once signed

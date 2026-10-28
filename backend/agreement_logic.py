@@ -388,7 +388,9 @@ def apply_action(state: Dict[str, Any], role: str, payload: Dict[str, Any]) -> D
     if action == "sign":
         if not ready_to_sign(state):
             raise AgreementError("Every item must be agreed or left out before you can approve.")
-        if payload.get("version") is not None and str(payload.get("version")) != str(state["version"]):
+        if payload.get("version") is None:
+            raise AgreementError("Please approve the version you read: it's shown above the approval box.")
+        if str(payload.get("version")) != str(state["version"]):
             raise AgreementError(f"The agreement changed and is now version {state['version']}. Please read it again before approving.")
         if state["signatures"][role]:
             raise AgreementError("You've already approved this version.")

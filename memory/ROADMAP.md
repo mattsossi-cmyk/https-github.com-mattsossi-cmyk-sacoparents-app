@@ -15,8 +15,9 @@
 ## P0 (2026-10-28, preview only)
 - Preview submission test: save PREVIEW_ENDPOINT, MOTHER_TOKEN, FATHER_TOKEN and the replacement INTEGRATION_SHARED_SECRET via
   the secure card, then run `cd /app/backend && python scripts/preview_submit_test.py` and report the statuses.
-- User to review the Father's (then Mother's) statement and the Co-Parenting Agreement on a phone.
-- Old PRD step "Mother's matching statement" is covered by the package's mother HTML (same template).
+- User to review the Father's and Mother's statements and the Joint Co-Parenting Agreement on a phone.
+- Open questions from the handover: has a family law professional reviewed the safety check questions? Does checkbox +
+  typed name count as a valid signature in Texas, or is a stronger e-signature needed?
 
 ## P1
 - Agreement AI wording helper (requested earlier; needs integration_expert first). Agreement US Letter print exists in the HTML.

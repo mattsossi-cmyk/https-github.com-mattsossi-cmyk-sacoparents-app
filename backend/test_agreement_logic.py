@@ -153,16 +153,16 @@ class Signing(unittest.TestCase):
 
     def test_cannot_sign_until_settled(self):
         with self.assertRaises(L.AgreementError):
-            L.apply_action(self.s, "mother", {"action": "sign", "name": "Elena"})
+            L.apply_action(self.s, "mother", {"action": "sign", "name": "Elena", "version": self.s["version"]})
 
     def test_full_flow_and_versions(self):
         s = resolve_all(self.s)
         self.assertTrue(L.ready_to_sign(s))
-        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"]})
         self.assertEqual(s["status"], "draft")
         with self.assertRaises(L.AgreementError):
-            L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
-        s = L.apply_action(s, "father", {"action": "sign", "name": "Marcus"})
+            L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"]})
+        s = L.apply_action(s, "father", {"action": "sign", "name": "Marcus", "version": s["version"]})
         self.assertEqual(s["status"], "in_effect")
         self.assertIsNotNone(s["effectiveAt"])
         with self.assertRaises(L.AgreementError):
@@ -180,6 +180,8 @@ class Signing(unittest.TestCase):
     def test_approval_must_match_the_version_read(self):
         s = resolve_all(self.s)
         with self.assertRaises(L.AgreementError):
+            L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        with self.assertRaises(L.AgreementError):
             L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"] - 1})
         s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"]})
         self.assertEqual(s["signatures"]["mother"]["hash"], L.version_hash(s))
@@ -195,7 +197,7 @@ class Signing(unittest.TestCase):
 
     def test_change_after_one_signature_clears_it(self):
         s = resolve_all(self.s)
-        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena"})
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "Elena", "version": s["version"]})
         s = L.apply_action(s, "father", {"action": "propose", "id": "phone_age", "value": "14"})
         self.assertIsNone(s["signatures"]["mother"])
 
@@ -239,8 +241,8 @@ class SharingLater(unittest.TestCase):
     def test_share_refused_when_in_effect(self):
         m = L.shared_subset(signed())
         s = resolve_all(L.new_agreement({"mother": m, "father": m}, {}))
-        s = L.apply_action(s, "mother", {"action": "sign", "name": "E"})
-        s = L.apply_action(s, "father", {"action": "sign", "name": "M"})
+        s = L.apply_action(s, "mother", {"action": "sign", "name": "E", "version": s["version"]})
+        s = L.apply_action(s, "father", {"action": "sign", "name": "M", "version": s["version"]})
         with self.assertRaises(L.AgreementError):
             L.apply_share(s, {"mother": m, "father": m}, {})
 

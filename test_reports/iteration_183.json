@@ -1,0 +1,34 @@
+{
+  "summary": "Full backend + frontend test of Co-Parenting Agreement v2 (versioning, use_option semantics, section comments, approvals with SHA-256, locked final PDF, start_change, delete rules), Foundation Statement stepper/proposals/sign/signed card (Print, Download PDF, Share with Align, Start our Agreement), statement PDF, Share with Align (off in preview), persistent admin-cleared hold, readiness states (Ready/Waiting/Hold), notifications bell and privacy. Everything requested passed. Existing suites pass: test_agreement_logic (25), test_foundation_agreement_iter182 (20), test_privacy_consent (11), plus a new test_agreement_versioning_iter183 (14). UI checked at 390x844 and 1920x800 for father, mother, parent2 (hold).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/coparenting-agreement/actions {action:'sign'}", "issue": "'version' is optional. If it is left out, the stale-version check is skipped (agreement_logic.py line 391), so an API client can approve without saying which version it read. The UI always sends it. Consider making version required."},
+      {"endpoint": "POST /api/foundation-statement/share (family_names)", "issue": "parent_name is not in SHARED_FIELDS, but it is copied from each parent's private statement into the shared agreement's names. Low sensitivity, but it goes against the README rule that only SHARED_FIELDS ever leave an account. Either add parent_name to the documented shared list or take the name from the user account."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Statement/Agreement at 390px", "issues": ["The floating 'Main menu' pill (bottom-left) covers part of the iframe content (for example the SA CoParents logo and the sheet header) while scrolling. Minor."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_agreement_versioning_iter183.py", "/app/backend/tests/test_foundation_agreement_iter182.py", "/app/backend/test_agreement_logic.py", "/app/test_reports/pytest/pytest_iter183.xml"],
+  "action_items": [
+    "Optional: require 'version' in the sign action",
+    "Optional: decide how parent_name relates to the SHARED_FIELDS privacy rule"
+  ],
+  "critical_code_review_comments": [
+    "agreement_logic.apply_action sign: the version check runs only when a version is given (see minor issue).",
+    "foundation_routes.family_names reads parent_name from private statements and puts it into the shared agreement state.",
+    "Items both parents left blank are auto-set to leaveOut and agreed by both. Joint items (shared_purpose) stay 'empty', which shows as 'In progress' until someone proposes wording. This looks intended; just confirming."
+  ],
+  "updated_files": ["/app/backend/tests/test_agreement_versioning_iter183.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Used seed_agreement_pair.py (reseeded at the end, so the pair is clean). Waiting state was simulated by deleting the mother's journey_celebrations row and then restoring it. parent2's statement was signed for the HoldNotice check and reset to {} afterwards. The SA-DEMO01 hold was cleared by the admin in the test and restored afterwards (active:true, cleared_at/by unset). A 'cleared' log row from this test remains in agreement_hold_log.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: show-email toggle [data-testid=login-show-email-toggle], then the consent screen: tick all checkboxes and click [data-testid=consent-screen-continue]. Each statement sheet has its own .step-nav, so use '[data-step=\"1\"]:visible'. FoundationStatement.goTo(n) is 0-based (goTo(8) = Section 9 = proposals). Agreement approve: click the label 'I have read and agree to version N', fill #signName, then the 'Approve version N' button. Final PDF has 3 pages with the copyright line on each, both names and the finalHash. Server clock is Oct 2026.",
+  "test_credentials": "From /app/memory/test_credentials.md plus the review request (parent3/parent4/parent2/parent1 TestPass123!, admin mattsossi@bsossi.com/AdminPass123!) - all worked."
+}
