@@ -1028,7 +1028,7 @@ function AssistantSheet({ step, isSafetyStep, path, onClose, onAsk, logoSrc }) {
                 <GuideAvatar size={26} logoSrc={logoSrc} calm={isSafetyStep} decorative />
                 <div className="sj-bubble" data-testid="sj-bubble-assistant">
                   {m.text}
-                  <ListenButton text={m.text} testid={`sj-listen-${i}`} />
+                  <ListenButton text={m.text} testid={`sj-listen-${i}`} cloud />
                 </div>
               </div>
             )

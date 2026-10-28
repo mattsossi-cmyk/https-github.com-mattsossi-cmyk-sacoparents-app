@@ -11,7 +11,7 @@ import { FoundationBanner } from '../components/foundation/FoundationBanner';
 import { SECTION_1, SECTION_2 } from './safetyFirst/safetyScreenData';
 import SelfJourneyHandout, { fitHandoutToPage } from './SelfJourneyHandout';
 import SelfJourneyGuide from './selfJourneyGuide/SelfJourneyGuide';
-import ListenButton from './selfJourneyGuide/ListenButton';
+import ListenButton, { stopReading } from './selfJourneyGuide/ListenButton';
 import VoiceSpeed from './selfJourneyGuide/VoiceSpeed';
 
 /**
@@ -97,7 +97,7 @@ const STEPS = [
     title: 'Self Assessment',
     icon: '🪞',
     image: '/images/journey/self.webp',
-    video: null, // no intro video made for the Self Assessment yet
+    video: '/videos/self-journey/self-assessment.mp4', // photo + Shimmer voice + captions (scripts/build_self_journey_videos.py)
     assessment: { label: 'Start the Self Assessment', href: '/assessment/self-assessment' },
     minutes: 10,
     summary: 'Take a quiet look at where you are right now, for you and your child.',
@@ -124,7 +124,7 @@ const STEPS = [
     title: 'Safety First',
     icon: '🛡️',
     image: startWithSafetyPhoto,
-    video: '/videos/ipv-assessment-intro.mp4',
+    video: '/videos/self-journey/safety-first.mp4',
     assessment: { label: 'Open Family check-in', href: SAFETY_CHECK },
     minutes: 10,
     summary: 'Make sure working with the other parent is safe before choosing a path.',
@@ -147,7 +147,7 @@ const STEPS = [
     title: 'Parallel Parenting',
     icon: '↔️',
     image: '/images/journey/parallel.webp',
-    video: null, // no intro video made for Parallel Parenting yet
+    video: '/videos/self-journey/parallel-parenting.mp4',
     assessment: { label: 'Start the Parallel Parenting assessment', href: '/assessment/parallel-parenting' },
     minutes: 9,
     summary: 'A low-contact option for high-conflict or unsafe situations.',
@@ -176,7 +176,7 @@ const STEPS = [
     title: 'Co-Parenting',
     icon: '🤝',
     image: '/images/journey/coparent.webp',
-    video: '/videos/comm-style-reflection.mp4',
+    video: '/videos/self-journey/coparenting.mp4',
     assessment: { label: 'Start the Co-Parenting assessment', href: '/assessment/coparenting' },
     minutes: 10,
     summary: 'Working together on shared decisions when it is safe to do so.',
@@ -486,7 +486,7 @@ function Hub({ done, nextUnfinished, onClear }) {
     </>
   );
 }
-// else is treated as a video file (the path's picture shows until it plays). Never autoplays.
+// else is treated as a video file with a poster and captions beside it (same name). Never autoplays.
 function IntroVideo({ step }) {
   const v = step.video;
   if (!v) return null;
@@ -497,9 +497,13 @@ function IntroVideo({ step }) {
     : vm
     ? `https://player.vimeo.com/video/${vm[1]}?dnt=1`
     : null;
+  const local = !src && v.startsWith('/videos/self-journey/');
   return (
     <section style={st.videoWrap} data-testid="sjr-intro-video">
-      <h2 style={st.h2}>▶ Watch the intro</h2>
+      <div style={st.videoHead}>
+        <h2 style={{ ...st.h2, margin: 0 }} data-testid="sjr-video-title">Watch first</h2>
+        <span style={st.videoChip} data-testid="sjr-video-length">Under a minute · with captions</span>
+      </div>
       <div style={st.videoBox}>
         {src ? (
           <iframe
@@ -514,15 +518,17 @@ function IntroVideo({ step }) {
           <video
             key={step.id}
             src={v}
-            poster={step.image || undefined}
+            poster={local ? v.replace(/\.mp4$/, '-poster.jpg') : step.image || undefined}
             controls
             playsInline
             preload="metadata"
             style={{ ...st.video, objectFit: 'cover' }}
             aria-label={`${step.title} intro video`}
-            onPlay={() => window.speechSynthesis?.cancel()}
+            onPlay={stopReading}
             data-testid="sjr-video"
-          />
+          >
+            {local && <track kind="captions" src={v.replace(/\.mp4$/, '.vtt')} srcLang="en" label="English" default />}
+          </video>
         )}
       </div>
     </section>
@@ -620,6 +626,7 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
       ) : (
         !step.video && <PathImage step={step} style={st.heroImg} emojiSize={64} testid="sjr-step-image" />
       )}
+      <IntroVideo step={step} />
       <h1 {...mark('title', st.h1)} data-testid="sjr-step-title">
         {step.title}
       </h1>
@@ -633,6 +640,7 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
           stopLabel="Stop reading"
           ariaLabel="Listen to this page"
           testid="sjr-page-listen"
+          cloud
         />
         <VoiceSpeed testid="sjr-page-speed" />
       </div>
@@ -642,7 +650,6 @@ function StepPage({ step, index, isDone, onToggleDone, onCompleteAndNext, onJump
         </p>
       )}
 
-      <IntroVideo step={step} />
       <AssessmentCard step={step} isDone={isDone} />
 
       {step.sections.length > 0 && <h2 style={{ ...st.h2, margin: '20px 0 10px' }}>Learn more</h2>}
@@ -884,7 +891,9 @@ const st = {
   },
   footer: { borderTop: '1px solid #EEE9F6', padding: 16, fontSize: 14, color: GRAY, textAlign: 'center' },
   footerLink: { color: PURPLE },
-  videoWrap: { marginBottom: 16 },
+  videoWrap: { margin: '4px 0 18px', background: '#FFFFFF', border: '1px solid #E5E0EE', borderRadius: 16, padding: 12, boxShadow: '0 1px 3px rgba(61,26,120,0.08)' },
+  videoHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  videoChip: { fontSize: 13, fontWeight: 700, color: '#4B4567', background: PURPLE_LIGHT, borderRadius: 999, padding: '3px 10px' },
   videoBox: { position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 12, overflow: 'hidden', background: '#000000', marginTop: 8 },
   video: { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 },
   assessCard: { background: PURPLE_LIGHT, borderWidth: 2, borderStyle: 'solid', borderColor: PURPLE, borderRadius: 14, padding: 16, margin: '4px 0 16px' },

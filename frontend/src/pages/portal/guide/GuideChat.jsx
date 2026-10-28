@@ -20,6 +20,7 @@ function Bubble({ m, tp, listen, i }) {
         <ListenButton
           text={m.text}
           testid={`${tp}-chat-listen-${i}`}
+          cloud
           className="mt-1 text-[0.6875rem] font-semibold text-[#4a2574] bg-white border border-purple-200 rounded-full px-2.5 py-1 min-h-[28px]"
         />
       )}

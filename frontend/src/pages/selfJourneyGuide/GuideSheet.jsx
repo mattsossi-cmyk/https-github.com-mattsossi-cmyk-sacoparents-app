@@ -84,7 +84,7 @@ function Bubble({ m, i, calm, speaking = false, onClose }) {
         {m.link && (
           <Link to={m.link.to} className="sjg-link" onClick={onClose} data-testid="sjr-guide-answer-link">{m.link.label} →</Link>
         )}
-        {!speaking && <ListenButton text={m.text} testid={`sjr-guide-listen-${i}`} />}
+        {!speaking && <ListenButton text={m.text} testid={`sjr-guide-listen-${i}`} cloud />}
       </div>
     </div>
   );

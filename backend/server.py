@@ -122,6 +122,7 @@ from self_journey_weekly_routes import admin_router as self_journey_weekly_admin
 from guide_question_counts_routes import router as guide_question_counts_router  # noqa: E402
 from guide_question_counts_routes import admin_router as guide_question_counts_admin_router  # noqa: E402
 from voice_routes import router as voice_router  # noqa: E402
+from read_aloud_routes import router as read_aloud_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -308,6 +309,7 @@ api_router.include_router(self_journey_weekly_admin_router)
 api_router.include_router(guide_question_counts_router)
 api_router.include_router(guide_question_counts_admin_router)
 api_router.include_router(voice_router)
+api_router.include_router(read_aloud_router)
 api_router.include_router(case_settings_router)
 api_router.include_router(align_ping_router)
 api_router.include_router(case_safety_internal_router)
