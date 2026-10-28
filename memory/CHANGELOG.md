@@ -9855,3 +9855,12 @@ dashboard for sharing SELECTED completed reports with any professional.
 - Baseline: HTML unlock() snapshot + server `last_signed` on foundation_statements (owner-only `lastSigned` in GET).
 - Helper: backend/tests/sign_statements_iter191.py (made-up signed statements for parent3/parent4; run after any reseed).
 - Report: test_reports/iteration_191.json (all passed).
+
+## 2026-10-28 — Iteration 192 (preview only)
+- Agreement Change Note: when a parent is asked to sign again (agreement or amendment), the Signatures sheet shows each clause
+  that was reworded/added/removed since the version THEY signed, topic by topic, Before/Now; never who changed it.
+  Server keeps coparenting_agreements.approved[role] = {kind, number?, version, lines}; GET view adds `changes`.
+- Mediator Handout: GET /api/coparenting-agreement/mediator-handout.pdf (button "Mediator handout (PDF)" in the agreement
+  banner when a topic is marked "needs a mediator"). Lists only mediator topics with their open questions, note lines,
+  Find a Professional (PUBLIC_APP_URL/professionals) and support contacts; no answers or names; 409 when none; blocked on Hold.
+- Tests: tests/test_change_handout_iter192.py (+ tester's test_change_handout_extra_iter192.py). Report: iteration_192.json (all passed).

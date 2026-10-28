@@ -200,3 +200,8 @@ See `test_credentials.md`.
   changed answers while signed. Agreement history timeline on the agreement page, Hold signed view and final PDF.
 - Align preview send: still NOT run. User skipped the secure card on 2026-10-28 (PREVIEW_ENDPOINT still text; MOTHER_TOKEN,
   FATHER_TOKEN missing). scripts/preview_submit_test.py sends made-up TEST proposals only.
+
+## Agreement change note + mediator handout (2026-10-28, PREVIEW ONLY)
+- Change note on the Signatures sheet for a parent asked to sign again (since the version they signed; never who changed it).
+- Mediator handout PDF (only "needs a mediator" topics, open questions, note lines, Find a Professional, support contacts).
+- Align preview send: still NOT run; user skipped the secure card again (2026-10-28).

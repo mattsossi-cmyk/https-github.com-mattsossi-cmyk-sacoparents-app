@@ -1,0 +1,19 @@
+{
+  "summary": "Iter 192: Agreement Change Note + Mediator Handout PDF. Backend: 14 regression tests (test_change_handout_iter192, test_signing_amendments_iter186, test_lock_history_iter190) + 3 new tests (test_change_handout_extra_iter192: mediator-count change note, amendment outcome change note, handout parity/1-page/hold) all pass. UI (iframe /coparenting-agreement): no note before anyone signs; mother signs -> no note; father 'Suggest a change' on phone_age -> 15, mother accepts -> note above sign box: 'Since you signed version 6, 1 thing has changed in 1 topic:' / 'Phones, Screens & Social Media' / 'Age for first smartphone' / 'Before: 13' / 'Now: 15'; no Mother/Father/names/'proposed'. Father never sees a note; note disappears after mother re-signs. Signed state: handout button in signed banner, download topics-for-our-mediator.pdf; amendment: mother saves outcome A, signs amendment, father changes outcome to B via UI -> mother sees 'Outcome recorded from mediation Before: A / Now: B'. Handout button hidden when no mediator topic (API 409), appears after marking, disappears on unmark. Hold: API 403 neutral message, Hold view has no iframe/button. No horizontal overflow at 1920x800 and 390x844.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_change_handout_extra_iter192.py", "/app/backend/tests/test_change_handout_iter192.py", "/app/test_reports/pytest/iter192.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "foundation_pdf.mediator_handout_pdf: 'one page' is not enforced; with many mediator topics/questions (each block has 3 note lines) it can spill onto a 2nd page. Consider capping/compacting if one page is a hard requirement.",
+    "changeNoteHTML summary counts the synthetic 'Topics still being worked out' group as a topic (e.g. relocation agreed -> 'changed in 2 topics'). Minor wording nuance.",
+    "In signed state a topic with a saved (unsigned) outcome drops out of the handout (status no longer 'mediator') - seems intentional, just noting.",
+    "agreement_routes / agreement_logic.py is 914 lines (>700) - consider splitting."
+  ],
+  "updated_files": ["/app/backend/tests/test_change_handout_extra_iter192.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Used ui_setup_iter187.py ready/signed/open; ended with reset + sign_statements_iter191.py; agreement_holds for SA-AGR-TEST01 removed (0 left). SA-DEMO01 untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login via fetch POST /api/auth/login with credentials include inside page, then /coparenting-agreement; use frame_locator('[data-testid=agreement-frame]'). Father edit on agreed item is 'Suggest a change' (data-action=edit data-id=phone_age, input [data-edit-form=phone_age] [data-edit=value], save [data-action=save-edit]). Outcome textarea #outcome-<section>, save [data-testid=topic-outcome-save-<section>]. Align send not tested."
+}
