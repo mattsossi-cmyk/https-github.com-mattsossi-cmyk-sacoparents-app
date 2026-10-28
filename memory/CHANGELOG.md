@@ -9886,3 +9886,11 @@ dashboard for sharing SELECTED completed reports with any professional.
 - HTML print CSS from the package. Tests: tests/test_first_to_share_iter194.py, tests/test_agreement_start_card_iter195.py,
   test_agreement_logic.ReadinessStep. Report iteration_194.json: 2 HIGH navigation bugs + intro text fixed afterwards.
 
+
+## 2026-10-28 — Shimmer voice + video tiles (preview only)
+- New: backend/read_aloud_routes.py (+ tests/test_read_aloud_iter196.py), scripts/build_self_journey_videos.py,
+  frontend/public/videos/self-journey/*. Changed: ListenButton.jsx (cloud), SelfJourney.jsx (STEPS video, IntroVideo tile
+  at top), GuideSheet note copy, chat Listen buttons cloud. Report iteration_196.json: 100%/100%; minor items fixed
+  (global rate cap, pruning, mid-read fallback, note copy).
+- Earlier publishes this day: Self Journey 4 pages; From Alignment to Agreement; health & school points + proposal reminder.
+

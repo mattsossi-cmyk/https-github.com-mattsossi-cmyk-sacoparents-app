@@ -35,20 +35,21 @@ const fetchAudio = (text) =>
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`read aloud ${r.status}`))))
     .then((b) => URL.createObjectURL(b));
 
-// Plays parts in the Shimmer voice, fetching the next part while one plays. Calls onPart(id) as each starts.
+// Plays parts in the Shimmer voice, fetching the next part while one plays. Calls onPart(id) as each starts, and
+// onDone(index of the part that failed, or null).
 function playCloud(parts, rate, onPart, onDone) {
   let stopped = false;
   const audio = new Audio();
   const urls = [];
-  const end = (failedAtStart) => {
+  const end = (failedAt) => {
     if (stopped) return;
     stopped = true;
     audio.pause();
     urls.forEach((u) => u && URL.revokeObjectURL(u));
     if (current === handle) current = null;
-    onDone(failedAtStart);
+    onDone(failedAt);
   };
-  const handle = { stop: () => end(false) };
+  const handle = { stop: () => end(null) };
   current?.stop();
   current = handle;
   const pending = parts.map(() => null);
@@ -58,7 +59,7 @@ function playCloud(parts, rate, onPart, onDone) {
   };
   const play = async (i) => {
     if (stopped) return;
-    if (i >= parts.length) { end(false); return; }
+    if (i >= parts.length) { end(null); return; }
     try {
       const url = await load(i);
       load(i + 1)?.catch(() => {});
@@ -69,7 +70,7 @@ function playCloud(parts, rate, onPart, onDone) {
       audio.onended = () => play(i + 1);
       await audio.play();
     } catch {
-      end(i === 0);
+      end(i);
     }
   };
   play(0);
@@ -112,11 +113,11 @@ export default function ListenButton({
     onSegment?.(null);
   };
 
-  const speakDevice = () => {
+  const speakDevice = (segs = segments || [{ id: null, text }]) => {
     if (!speechSupported()) return finish();
     const lang = document.documentElement.lang || 'en-US';
     const voice = voiceFor(lang);
-    const parts = (segments || [{ id: null, text }]).flatMap((seg) =>
+    const parts = segs.flatMap((seg) =>
       chunks(seg.text).map((c, i) => {
         const u = new SpeechSynthesisUtterance(c);
         if (voice) u.voice = voice;
@@ -148,9 +149,9 @@ export default function ListenButton({
     if (!cloud) return speakDevice();
     const parts = (segments || [{ id: null, text }]).filter((s) => s.text && s.text.trim());
     if (!parts.length) return finish();
-    // If the Shimmer voice can't start, the device voice reads instead.
+    // If the Shimmer voice fails, the device voice reads the rest.
     cloudStop.current = playCloud(parts, Math.min(speedRate(), maxRate), (id) => onSegment?.(id),
-      (failedAtStart) => { cloudStop.current = null; if (failedAtStart) speakDevice(); else finish(); });
+      (failedAt) => { cloudStop.current = null; if (failedAt === null) finish(); else speakDevice(parts.slice(failedAt)); });
   };
 
   return (

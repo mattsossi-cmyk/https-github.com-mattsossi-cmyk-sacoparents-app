@@ -66,7 +66,7 @@ export default function GuideSheet({ steps, step, onClose }) {
               ))}
             </div>
           )}
-          <p className="sjg-note" data-testid="sjr-guide-note">The questions above are answered on your device. We only count which question was tapped, never who tapped it.</p>
+          <p className="sjg-note" data-testid="sjr-guide-note">The questions above are answered on your device; Listen plays the answer in our reading voice. We only count which question was tapped, never who tapped it.</p>
         </div>
         <GuideAskBox steps={steps} step={step} busy={busy} setBusy={setBusy} add={add} />
       </div>

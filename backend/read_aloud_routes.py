@@ -1,7 +1,7 @@
-"""Read aloud in the Shimmer voice (OpenAI TTS via the Emergent LLM key) for the Self Journey chat box and page Listen
-buttons. Only public page text and guide answers are sent here, never a parent's private statement. Nothing is saved:
-audio is cached in memory only. Open to visitors (the reading Self Journey needs no account), so it is capped by size
-and by a per-visitor rate limit.
+"""Read aloud in the Shimmer voice (OpenAI TTS via the Emergent LLM key) for the Self Journey chat boxes and page Listen
+buttons. Only public page text and guide answers (ready-made, or written by the same AI provider) are sent here, never a
+parent's private statement. Nothing is saved: audio is cached in memory only. Open to visitors (the reading Self Journey
+needs no account), so it is capped by size, per visitor and overall.
 """
 from __future__ import annotations
 
@@ -18,10 +18,12 @@ router = APIRouter(prefix="/read-aloud", tags=["read-aloud"])
 
 VOICE, MODEL = "shimmer", "tts-1"
 MAX_CHARS = 1500
-LIMIT, WINDOW = 60, 600  # requests per visitor per 10 minutes
+LIMIT, WINDOW = 60, 600  # new (uncached) texts per visitor per 10 minutes
+GLOBAL_LIMIT = 600  # new texts for everyone per 10 minutes, in case a visitor hides behind changing headers
 _CACHE: "OrderedDict[str, bytes]" = OrderedDict()
 _CACHE_SIZE = 300
 _HITS: "defaultdict[str, deque]" = defaultdict(deque)
+_ALL: deque = deque()
 
 
 class SpeakIn(BaseModel):
@@ -36,12 +38,18 @@ def _clean(text: str) -> str:
 
 def _limited(request: Request) -> bool:
     who = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "?")
-    now, hits = time.monotonic(), _HITS[who]
+    now = time.monotonic()
+    for key in [k for k, q in _HITS.items() if not q or now - q[-1] > WINDOW]:
+        del _HITS[key]
+    while _ALL and now - _ALL[0] > WINDOW:
+        _ALL.popleft()
+    hits = _HITS[who]
     while hits and now - hits[0] > WINDOW:
         hits.popleft()
-    if len(hits) >= LIMIT:
+    if len(hits) >= LIMIT or len(_ALL) >= GLOBAL_LIMIT:
         return True
     hits.append(now)
+    _ALL.append(now)
     return False
 
 

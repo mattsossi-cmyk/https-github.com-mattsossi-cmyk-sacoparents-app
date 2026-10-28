@@ -1,0 +1,29 @@
+{
+  "summary": "Tested the Shimmer read-aloud endpoint and the Self Journey video tiles, page Listen and chat Listen. Backend: 11/11 pytest pass. Speak returns a 78KB audio/mpeg file in 3.5s; the cached repeat takes 0.23s and returns the same bytes; empty, whitespace or symbol-only text gives 400/422; text over 1500 characters gives 422; no login is needed. Frontend at 390px on all 4 pages: the 'Watch first' tile (title and 'Under a minute · with captions' chip) sits above sjr-step-title. Each <video> has the right src, poster and captions <track>, and all 12 files return 200 with the correct content type and byte-range support. The videos are H.264/AAC with the index at the front, and last 31.2s, 36.1s, 33.3s and 33.6s. On safety-first the safety banner is above the tile. No horizontal overflow (scrollWidth 390). Page Listen (data-voice=shimmer) sends one POST per part, the audio plays, the highlight moves summary -> sec-0, clicking again stops and clears the highlight, and a video play event stops the reading. If the request is aborted or gets a 503, the page falls back to speechSynthesis (7 utterances) with no page errors. Quick Exit cancels speech before leaving. In the chat guide, the sjr-guide-listen-* buttons are shimmer and call speak; starting a second Listen resets the first to 'Listen'. Regression: sfc-abuse-note-listen is data-voice=device and sends 0 read-aloud requests. ParentStatementCard has no cloud prop, so it uses the device voice (checked in code only). No bugs found.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "/api/read-aloud/speak", "issue": "The per-visitor rate limit uses the first X-Forwarded-For entry, which the client can set, so the 60 per 10 minutes cap can be bypassed by changing that header. To harden it, use the last trusted hop or add a global cap. The 429 was not triggered live, to save credits; checked in code only."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Self Journey guide sheet", "issues": ["sjr-guide-note says 'The questions above are answered on your device', but Listen now sends the answer text to the server for the Shimmer voice. Consider adjusting the copy (the text is public, so this is minor)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_read_aloud_iter196.py", "/app/test_reports/pytest/pytest_iter196.xml"],
+  "action_items": [
+    "Optional: harden the read-aloud rate limit key against X-Forwarded-For spoofing.",
+    "Optional: if a later part fails mid-read (i>0), playCloud stops without a device-voice fallback. Consider falling back for the remaining parts.",
+    "Optional: update the sjr-guide-note copy now that Listen uses the server voice."
+  ],
+  "critical_code_review_comments": [
+    "read_aloud_routes.py: the in-memory cache and rate-limit dicts are per process. _HITS keys are never removed (slow memory growth across many IPs).",
+    "portal GuideChat (AI answers) uses cloud TTS. AI answers can echo the parent's private assessment context. The text has already gone to the LLM, but this differs slightly from the 'never private' note in the module docstring."
+  ],
+  "updated_files": ["/app/backend/tests/test_read_aloud_iter196.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Playwright's Chromium has no H.264 (canPlayType returns ''), so the real video can't play in automation ('no supported sources'). This is an environment limit, not an app bug; durations were read from the mp4 mvhd header. To test video-stops-reading, dispatch a 'play' event on sjr-video. Headless has 0 speechSynthesis voices, so device-voice buttons finish immediately. About 10 uncached TTS calls were used: self-assessment page parts and 2 guide answers, which are now cached."
+}

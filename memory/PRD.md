@@ -250,3 +250,14 @@ See `test_credentials.md`.
 - Proposal reminder (amendment_reminders.send_proposal_reminders, daily cron): once, 7 days after started_at, to the one
   parent who hasn't shared, in-app + email, link /alignment-to-agreement, skipped on hold. Only agreements created after
   this change have started_at (older drafts are not reminded).
+
+## Shimmer voice + Self Journey video tiles (2026-10-28, report iteration_196, preview only)
+- POST /api/read-aloud/speak (read_aloud_routes.py): OpenAI TTS tts-1 "shimmer" via EMERGENT_LLM_KEY; public; ≤1500 chars;
+  memory cache only (nothing saved); 60 new texts/visitor/10 min + 600 overall.
+- ListenButton `cloud` prop → Shimmer (falls back to device voice for the rest if a part fails). Used for chat box answers
+  (GuideSheet, guided SelfJourney chat, portal GuideChat) and "Listen to this page" on the 4 pages. Private texts
+  (ParentStatementCard, AbuseReportingNote) stay on the device voice.
+- "Watch first" tile above each page title: /videos/self-journey/<id>.mp4 (+ -poster.jpg, .vtt captions), 31–36 s, photo
+  with slow zoom + Shimmer narration. Built by scripts/build_self_journey_videos.py (imageio-ffmpeg; sources in
+  scripts/self_journey_video_sources). Old ipv-assessment-intro / comm-style-reflection videos no longer used there.
+
