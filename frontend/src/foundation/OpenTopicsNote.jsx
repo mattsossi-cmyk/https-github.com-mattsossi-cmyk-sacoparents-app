@@ -6,7 +6,7 @@ import { useReadiness } from './useReadiness';
 
 export function OpenTopicsNote({ testid, className = '' }) {
   const { readiness } = useReadiness();
-  const n = readiness && readiness.state !== 'hold' && readiness.hasAgreement ? readiness.openTopics : 0;
+  const n = readiness && readiness.state !== 'hold' && readiness.agreementSigned ? readiness.openTopics : 0;
   if (!n) return null;
   return (
     <Link to="/coparenting-agreement" data-testid={testid} className={`block rounded-xl px-4 py-3 text-sm font-semibold ${className}`}>

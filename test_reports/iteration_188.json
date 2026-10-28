@@ -1,0 +1,54 @@
+{
+  "summary": "Iteration 188: tested the open-topics note, the safety-free 'Download My Information', the five agreement notifications, Father and Mother Foundation Statements, and the joint agreement from start to finish (Waiting, Not ready, Ready, Hold, propose/accept, needs-a-mediator, sign, change clears both signatures, locked items, amendment, PDF during a Hold). Align send was NOT tested, as asked. Backend: 87/87 pytest passed (earlier suites plus the new test_export_scan_iter188.py). Frontend: almost everything passes. One real bug: the dashboard and /self-journey open-topics note also shows BEFORE the agreement is signed. Two smaller issues: the toolbar 'need your response' count shows 0 on page load, and a signed Foundation Statement can still be edited.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/coparenting-agreement/readiness", "issue": "openTopics is returned while the agreement is still unsigned ('ready' state: openTopics=2, agreementSigned=false; 'open' state: same). This is not wrong in itself, but the frontend uses it without checking agreementSigned (see frontend bug)."},
+      {"endpoint": "GET /api/my-information/foundation", "issue": "Sends the full coParentingAgreement state without running account_export.clean(). The only 'safety' it contains is the agreement item key 'location_child_safety' (a child-location clause, not a safety screen), so this is acceptable. Consider sending it through clean() anyway, for consistency."},
+      {"endpoint": "GET /api/me/information (parent1)", "issue": "Judgment call: self_journey_read_guide_chats still holds the parent's own disclosure ('I am scared of my ex, he threatens me...') and the guide's DV-hotline reply. Your spec allows guide chat text. But this is safety-disclosure content in a file that may be opened on a shared device, so the product owner should decide whether to strip guide-chat turns that mention threats, DV or unsafe situations."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OpenTopicsNote (frontend/src/foundation/OpenTopicsNote.jsx line 9)", "issue": "The note shows while there is NO signed agreement. Reproduce: run `python backend/tests/ui_setup_iter187.py ready` (or `open`) and log in as parent3: /dashboard shows home-open-topics 'Co-Parenting Agreement: 2 topics are still being worked out...', and /self-journey shows sjr-foundation-banner-open-topics. During a draft change it showed '3 topics'. Cause: the condition uses readiness.hasAgreement and not readiness.agreementSigned. Fix: `readiness && readiness.state !== 'hold' && readiness.agreementSigned ? readiness.openTopics : 0`.", "selector": "[data-testid=home-open-topics], [data-testid=sjr-foundation-banner-open-topics]", "priority": "HIGH"},
+      {"component": "coparenting-agreement.html toolbar #summary", "issue": "On first page load 'N need your response' always shows 0, while the draft banner shows the right number (dad: toolbar '0 need your response' vs banner '6 need your response'; mom: 0 vs 1). After any action it becomes correct (6, then 5). It is 0 again after a reload. Look at counts() (around line 553) and how the first load() / meta.view is applied in the first frame render vs after send().", "selector": "#summary (inside iframe)", "priority": "MEDIUM"},
+      {"component": "Foundation Statement (mother-/father-foundation-statement.html)", "issue": "After signing, the fields are still editable (#parent_name, #purpose isEditable=true even after a reload). The UI says 'Changing any answer removes your signature until you sign again.' The review request expects sign -> read-only. Either make signed statements read-only, or confirm the 'edit clears signature' behaviour is intended.", "selector": "#parent_name, #purpose in [data-testid=statement-frame]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/dashboard door view (mobile 390 and desktop)", "issues": ["The fixed 'In danger? Call 911...' strip overlaps the bottom of the home-open-topics card and the content under it until you scroll. Add bottom padding equal to the strip height plus the bottom nav."]},
+      {"screen": "/coparenting-agreement after the original is signed and an amendment is pending", "issues": ["The page header still reads 'Draft · Version 7 / DRAFT – NOT LEGALLY BINDING' and the watermark appears on the signatures part, next to the green 'Agreement signed by both parents (locked)'. This could confuse parents. Consider labelling it 'Amendment draft'."]}
+    ]
+  },
+  "passed_checks": [
+    "Signed state (parent3 + parent4): home-open-topics on /dashboard has the exact text 'Co-Parenting Agreement: 2 topics are still being worked out and may be added later by amendment.' with href /coparenting-agreement, and clicking it opens /coparenting-agreement. sjr-foundation-banner-open-topics on /self-journey has the same text. Desktop 1920x800 and mobile 390x844 have 0px horizontal overflow. No topic names.",
+    "Hold (agreement_holds upsert): no note on the dashboard or /self-journey for either parent. The Hold screen is identical and neutral for both parents (Find a Professional, DV hotline, 911), with no create, sign or iframe. Signed state during a Hold: the 'Your signed agreement' list plus 'Download signed PDF' works for both parents (co-parenting-agreement-7-....pdf) and nothing can be signed.",
+    "final.pdf after the signed setup: 'still being worked out' appears exactly once ('2 topics are...'). After an amendment signed in the UI: exactly 2 ('2 topics are...' and Amendment 1 '1 topic is...'). There is no 'Topics still being worked out' heading, 'Relocation' (still open) does not appear, and none of the private values (Week on week off, 2-2-3, TEST_PRIVATE) appear. The settled 'Parenting Schedule' appears only in the amendment.",
+    "Toolbar agreed count: '4 of 6 agreed', then '5 of 6' after the schedule outcome is saved and the amendment signed (mom and dad).",
+    "Amendment in the UI: the outcome is saved into #outcome-schedule, the title is 'Amendment 1: adds 1 topic', the count note reads '1 topic is...', mom and dad each click 'Sign amendment', 'Nothing new to sign yet' appears, and the dashboard note becomes '1 topic is...'.",
+    "All five notifications seen in the NotificationBell and created through UI actions: READY (both, after the second mediator mark), CO_SIGNED (dad, after mom signed), CHANGED (both, after dad's leave-out change following mom's signature; mom's signature was cleared), SIGNED (both), AMEND_READY (both). The exact wording matches and none of them reveal topics or answers.",
+    "Agreement start: Waiting state ('Your part is done' + agreement-start-waiting, create disabled) and the co-parent's 'Almost there' state (create disabled) are correct. In the Ready state, 'Create Our Agreement' creates the draft. Dad can accept items directly. Mom's private text is not visible to dad. Only the parent who marked a topic sees 'Remove mediator mark'.",
+    "Foundation Statement: parent3 sees 'Mother's Foundation Statement' (data-role=mother) and parent4 sees Father's. Autosave shows 'Saved' and the answers persist after a reload. Signing through #confirm_sign/#sig_typed/#signBtn sets data-signed=yes, which persists after a reload. Download gives mothers-foundation-statement.pdf, Print runs with no error, and mobile has 0 overflow. Dad's API calls (foundation-statement with ?role=mother, my-information/foundation, share-preview) never return mom's text.",
+    "Download My Information: the API has no safety keys or collections for parent1-4. The Account page HTML download works for parent1 (2.9MB) and parent3. The remaining 'safety' mentions are only the allowed ones (Safety & Supervision, the parent's own 'emotional safety' text, guide chats, consent text). Normal data is still present and the co-parent's private statement data is absent."
+  ],
+  "test_report_links": ["/app/backend/tests/test_export_scan_iter188.py", "/app/test_reports/pytest/iter188_a.xml", "/app/test_reports/pytest/iter188_b.xml"],
+  "action_items": [
+    "HIGH: OpenTopicsNote.jsx: show the note only when readiness.agreementSigned is true (it currently shows on unsigned drafts in the 'ready' and 'open' states).",
+    "MEDIUM: coparenting-agreement.html: the toolbar 'need your response' count is 0 on first load; make it match the banner.",
+    "MEDIUM: decide whether a signed Foundation Statement must be read-only (currently editable, and editing clears the signature).",
+    "LOW: decide whether guide-chat turns that disclose threats or DV should be removed from the export; consider sending /my-information/foundation through clean().",
+    "LOW: bottom padding so the fixed danger strip does not cover the dashboard open-topics card."
+  ],
+  "critical_code_review_comments": [
+    "OpenTopicsNote uses hasAgreement where the spec needs agreementSigned.",
+    "account_export.clean() matches safety only through SAFETY_MARKS fields and key names. Free text in other fields (for example chat 'text') is not checked. That is fine for the spec, but it is not a strict guarantee.",
+    "/api/my-information/foundation returns the raw agreement state, including per-item logs and notes from both parents. This is shared data, but it bypasses the export's clean()."
+  ],
+  "updated_files": ["/app/backend/tests/test_export_scan_iter188.py (new)"],
+  "success_rate": {"backend": "100% (87/87)", "frontend": "~88% (1 high, 2 medium issues)"},
+  "seed_data_creation": "None kept. SA-AGR-TEST01 was reseeded with `ui_setup_iter187.py reset` at the end. All agreement_holds for SA-AGR-TEST01 were removed. Dad's journey_celebrations row was temporarily hidden to test the Waiting state and has been restored. SA-DEMO01 hold untouched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use `python backend/tests/ui_setup_iter187.py ready|open|signed|reset`. Open-topics note bug: in the 'ready' state, home-open-topics must have count 0 (it was 1 in iter188). To test the Waiting state, temporarily remove parent4's db.journey_celebrations row and restore it afterwards. The statement iframe is [data-testid=statement-frame]; go to the sign step by clicking button[data-step='1'] until #signBtn is visible. The agreement iframe is the first iframe; toolbar is #summary. The NotificationBell is [data-testid=notifications-bell] with items [data-testid^=notification-]. Align send was not tested.",
+  "rca of the issue": "Open-topics note visible before signing: readiness returns openTopics whenever an agreement document exists (foundation_hookup.py line 177). OpenTopicsNote.jsx line 9 gates on hasAgreement, so any draft that has mediator-marked or open sections shows 'N topics are still being worked out'. Mitigation: gate on readiness.agreementSigned (already in the response)."
+}

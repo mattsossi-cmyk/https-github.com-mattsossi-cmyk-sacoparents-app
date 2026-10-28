@@ -4,7 +4,19 @@ from dotenv import load_dotenv
 
 sys.path.insert(0, "/app/backend")
 load_dotenv("/app/backend/.env")
-from account_export import clean  # noqa: E402
+from account_export import clean, drop_safety_turns  # noqa: E402
+
+
+def test_hotline_turns_and_flagged_messages_left_out():
+    msgs = [
+        {"role": "user", "text": "What is parallel parenting?"},
+        {"role": "guide", "text": "It means..."},
+        {"role": "user", "text": "I am scared of my ex"},
+        {"role": "guide", "text": "Call 911 or the hotline 1-800-799-7233."},
+        {"role": "user", "text": "Thanks"},
+    ]
+    assert drop_safety_turns(msgs) == [msgs[0], msgs[1], msgs[4]]
+    assert clean([{"content": "x", "safety_flag": True}, {"content": "y", "safety_flag": False}]) == [{"content": "y"}]
 
 
 def test_safety_keys_and_rows_left_out():

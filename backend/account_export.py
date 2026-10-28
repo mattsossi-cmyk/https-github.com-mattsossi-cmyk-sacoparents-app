@@ -28,10 +28,12 @@ SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_h
                "code_hash", "otp", "secret", "access_token", "refresh_token"}
 # Safety answers, flags and plans are left out of the file (it may be opened on a shared device).
 SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety", "agreement_holds",
-                      "agreement_hold_log"}
+                      "agreement_hold_log", "nd_assessments"}
 SAFETY_KEYS = {"safety_ack", "safety_plan"}
 # A record is safety material when one of these says "safety" (screen results, safety steps, safety pathway sends).
 SAFETY_MARKS = ("source", "assessment", "category", "label", "group", "step_id")
+# The guides always reply with the DV hotline when a parent mentions danger, abuse or fear.
+HOTLINE = "799-7233"
 NO_STORE = {"Cache-Control": "no-store"}
 
 
@@ -43,9 +45,23 @@ def _secret(key: str) -> bool:
 def _safety_row(v: Any) -> bool:
     if not isinstance(v, dict):
         return False
+    if v.get("safety_flag") is True or v.get("safety_flagged") is True:
+        return True
     files = v.get("files") if isinstance(v.get("files"), list) else []
     return any("safety" in str(v.get(k) or "").lower() for k in SAFETY_MARKS) or \
         any(isinstance(f, dict) and "safety" in str(f.get("name") or "").lower() for f in files)
+
+
+def drop_safety_turns(msgs: list) -> list:
+    """Leaves out each guide reply that shares the hotline, and the parent message it answered."""
+    out: list = []
+    for m in msgs:
+        if isinstance(m, dict) and m.get("role") != "user" and HOTLINE in str(m.get("text") or m.get("content") or ""):
+            if out and isinstance(out[-1], dict) and out[-1].get("role") == "user":
+                out.pop()
+            continue
+        out.append(m)
+    return out
 
 
 def clean(v: Any) -> Any:
@@ -73,6 +89,11 @@ async def my_information(request: Request, user: UserPublic = Depends(get_curren
         if coll == "self_journey_progress":
             for r in rows:
                 (r.get("progress") or {}).pop("safety", None)
+        for r in rows:
+            if isinstance(r.get("messages"), list):
+                r["messages"] = drop_safety_turns(r["messages"])
+        if coll == "coach_messages":
+            rows = drop_safety_turns(rows)
         if rows:
             rows = clean(rows)
         if rows:

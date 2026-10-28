@@ -793,12 +793,14 @@
         const signedPart = remote && meta.view ? (secId ? secStatus(secId) === 'signed' : !meta.view.signing || !meta.view.signing.kind)
           : state.status === 'in_effect';
         const draft = !signedPart;
-        const tag = draft ? 'Draft · Version ' + state.version : 'Signed · ' + (state.original ? 'Version ID ' + esc(state.original.versionId) : 'Version ' + state.version);
+        const amendDraft = draft && state.status === 'in_effect';
+        const tag = amendDraft ? 'Amendment draft · Version ' + state.version
+          : draft ? 'Draft · Version ' + state.version : 'Signed · ' + (state.original ? 'Version ID ' + esc(state.original.versionId) : 'Version ' + state.version);
         return '<section class="sheet' + (draft ? ' is-draft' : '') + '">' +
           '<div class="sheet-head"><div class="brand">' + LOGO +
             '<div><div class="brand-name">SA CoParents</div><div class="brand-sub">' + sub + '</div></div></div>' +
             '<div class="badge-wrap"><span class="badge">Joint Agreement</span><span class="sec-num">' + tag + '</span>' +
-              (draft ? '<span class="draft-mark">DRAFT &ndash; not legally binding</span>' : '') + '</div></div>' +
+              (draft ? '<span class="draft-mark">' + (amendDraft ? 'AMENDMENT DRAFT &ndash; not signed yet' : 'DRAFT &ndash; not legally binding') + '</span>' : '') + '</div></div>' +
           '<div class="sheet-body">' + body + '</div>' +
           '<div class="sheet-foot"><span class="foot-left">© 2026 SA CoParents • sacoparentsapp.online</span>' +
             '<span class="foot-mid">Co-Parenting Agreement</span>' +
@@ -1021,11 +1023,11 @@
       }
 
       function render() {
-        renderSummary();
         document.querySelectorAll('#demoSwitch button').forEach(function (b) {
           b.setAttribute('aria-pressed', String(b.dataset.viewer === viewer));
         });
         if (!state) {
+          renderSummary();
           doc.innerHTML = '<section class="sheet"><div class="empty-state">No Co-Parenting Agreement yet. Either parent can start one with Create Our Agreement once you\'re both ready.</div></section>';
           document.getElementById('printWatermark').hidden = true;
           return;
@@ -1033,6 +1035,7 @@
         const sections = buildSections(state.childSlots);
         itemSec = {};
         sections.forEach(function (sec) { sec.items.forEach(function (d) { if (!d.sub) itemSec[d.id] = sec.id; }); });
+        renderSummary();
         const total = sections.length + 1;
         let html = '';
         sections.forEach(function (sec, idx) {
