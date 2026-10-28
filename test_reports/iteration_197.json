@@ -1,0 +1,32 @@
+{
+  "summary": "Tested this iteration's changes at 390px: spoken-number cleanup in read-aloud, 'Listen to my results' on Assessment results (Shimmer), 'Listen to my result' on Safety First check-in result (device voice), and the 'Video watched' badge on Self Journey hub cards. Backend: 21/21 pytest pass (new test_read_aloud_numbers_iter197.py + iter196 regression). _clean turns 988 -> '9 8 8', 911 -> '9 1 1', 1-800-799-7233 / 800-799-7233 -> '1 800, 7 9 9, 72 33', 88788 -> '8 8 7 8 8', strips the star; it leaves 9112/19880 alone; '988' text and pre-spelled '9 8 8' text share one cache entry; star-only text gives 400. Assessment results (self-assessment): the listen row, the Voice speed control and the privacy note render, data-voice=shimmer. 4 POSTs (intro, going-well-empty, on-your-way, work-on), all 200. The highlight moves intro -> good-empty -> on-your-way-stress. Stop clears the highlight. With a mocked 503 it falls back to the device voice (6 utterances), with highlight. Retake while reading unmounts cleanly. Safety First result: data-voice=device, 0 read-aloud requests, 11 utterances covering the card, all 7 recommendations and the help text, the card highlights, stop works. Hub: an 'ended' event marks the video watched; a timeupdate with no duration does not; there are no duplicates. The badge and aria-label ', intro video watched' show; device note copy is updated; Quick Exit clears the key. No horizontal overflow, no page errors. 1 minor UI bug: after 'Clear progress', the Video watched badges stay until reload.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "/api/read-aloud/speak", "issue": "The module docstring still says only public page text and guide answers are sent. Assessment result text (which shows the parent's answers, e.g. 'Stress is high right now... call 988') is now sent too. Update the docstring and privacy notes."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SelfJourney Hub (Clear progress)", "issue": "clearProgress removes localStorage 'sacp_self_journey_videos', but Hub keeps `watched` from useState(readVideosWatched), read once on mount. The '✓ Video watched' badges and data-video-watched=true stay on screen after clearing, until reload. Repro: mark 2 videos watched, open /self-journey, Clear progress, confirm. The Done badges go but 2 Video watched badges remain. Fix: lift watched state into SelfJourney and reset it in clearProgress, or pass a reset key to Hub.", "selector": "[data-testid^='sjr-card-video-watched-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Safety First result", "issues": ["sfc-result-listen-note ('Read by your phone's own voice...') still shows when speechSynthesis isn't supported, even though ListenButton then renders nothing. Hide the note when there is no button."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_read_aloud_numbers_iter197.py", "/app/backend/tests/test_read_aloud_iter196.py", "/app/test_reports/pytest/pytest_iter197.xml"],
+  "action_items": [
+    "Fix Hub: reset the Video watched badges when Clear progress is confirmed (state is stale).",
+    "Optional: hide the Safety First listen note when the device voice isn't available.",
+    "Optional: update the read_aloud_routes.py docstring and privacy copy, since Assessment results (personal) now go to the cloud voice. Or confirm this is the intended product decision; Safety First deliberately stays on the device voice."
+  ],
+  "critical_code_review_comments": [
+    "Assessment.jsx: the `answered > 0` guard on the listen row can't currently be false, because no assessment question has a `skip` option. Harmless.",
+    "SPOKEN regexes don't cover the '1-800-799-SAFE' form. That form isn't in the current copy, so this is only for the future.",
+    "The video is marked watched when currentTime >= duration - 2, so seeking to the end counts as watched. Acceptable for a local-only marker."
+  ],
+  "updated_files": ["/app/backend/tests/test_read_aloud_numbers_iter197.py"],
+  "success_rate": {"backend": "100%", "frontend": "95%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Public pages show the legal-ack modal first: click legal-ack-checkbox, then legal-ack-continue-button. Safety First check-in: click every [data-testid$='-no'] then sfc-next, across 2 sections; that gives level 3 'Assisted Problem-Solving'. Assessments have no skip option. Click assessment-answer-N, then assessment-next. To test device voice, stub speechSynthesis.speak in page.evaluate. To mark a video watched, dispatch new Event('ended') on [data-testid=sjr-video], because Chromium can't play H.264. About 4 uncached TTS calls were used for the self-assessment results (now cached)."
+}

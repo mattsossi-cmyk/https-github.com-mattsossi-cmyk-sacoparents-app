@@ -279,6 +279,7 @@ export default function SelfJourney() {
   const { stepId } = useParams();
   const navigate = useNavigate();
   const [done, setDone] = useState(readJourneyDone);
+  const [clears, setClears] = useState(0); // remounts the hub so its "Video watched" ticks clear too
   useEscQuickExit(quickExit);
 
   useEffect(() => {
@@ -321,6 +322,7 @@ export default function SelfJourney() {
     if (window.confirm('Clear your progress on this device?')) {
       setDone([]);
       try { localStorage.removeItem(VIDEOS_WATCHED_KEY); } catch {}
+      setClears((n) => n + 1);
     }
   };
 
@@ -357,7 +359,7 @@ export default function SelfJourney() {
             done={done}
           />
         ) : (
-          <Hub done={done} nextUnfinished={nextUnfinished} onClear={clearProgress} />
+          <Hub key={clears} done={done} nextUnfinished={nextUnfinished} onClear={clearProgress} />
         )}
       </main>
 

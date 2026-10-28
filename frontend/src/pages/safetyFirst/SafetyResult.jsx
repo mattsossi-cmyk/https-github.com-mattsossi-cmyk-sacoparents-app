@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Check, MessageSquare, Phone, RotateCcw, ShieldCheck } from "lucide-react";
 
 import { BackToSelfJourney } from "../../components/BackToSelfJourney";
-import ListenButton from "../selfJourneyGuide/ListenButton";
+import ListenButton, { speechSupported } from "../selfJourneyGuide/ListenButton";
 import { useReadAlong } from "../SelfJourney";
 
 const TONES = {
@@ -53,13 +53,15 @@ export function SafetyResult({ result, onStartOver }) {
         <p className="mt-1 font-semibold text-[#1A1330]">{result.headline}</p>
         <p className="mt-2 text-sm leading-relaxed text-[#4B4567]">{result.summary}</p>
       </section>
-      <div data-testid="sfc-result-listen-row">
-        <ListenButton segments={segments(result)} onSegment={setReading} label="Listen to my result" stopLabel="Stop reading"
-          ariaLabel="Listen to my result" testid="sfc-result-listen" className={LISTEN} />
-        <p className="mt-1.5 text-xs text-[#5A5378]" data-testid="sfc-result-listen-note">
-          Read by your phone&apos;s own voice, so your result never leaves this screen.
-        </p>
-      </div>
+      {speechSupported() && (
+        <div data-testid="sfc-result-listen-row">
+          <ListenButton segments={segments(result)} onSegment={setReading} label="Listen to my result" stopLabel="Stop reading"
+            ariaLabel="Listen to my result" testid="sfc-result-listen" className={LISTEN} />
+          <p className="mt-1.5 text-xs text-[#5A5378]" data-testid="sfc-result-listen-note">
+            Read by your phone&apos;s own voice, so your result never leaves this screen.
+          </p>
+        </div>
+      )}
       <section className="rounded-2xl border border-[#E9E2F7] bg-white p-4" data-testid="sfc-recommendations">
         <h2 className="text-base font-bold text-[#1A1330]">What may help</h2>
         <ul className="mt-3 space-y-2 text-sm text-[#1A1330]">

@@ -1,7 +1,8 @@
-"""Read aloud in the Shimmer voice (OpenAI TTS via the Emergent LLM key) for the Self Journey chat boxes and page Listen
-buttons. Only public page text and guide answers (ready-made, or written by the same AI provider) are sent here, never a
-parent's private statement. Nothing is saved: audio is cached in memory only. Open to visitors (the reading Self Journey
-needs no account), so it is capped by size, per visitor and overall.
+"""Read aloud in the Shimmer voice (OpenAI TTS via the Emergent LLM key) for the Self Journey chat boxes, page Listen
+buttons and the three assessment results pages. Sent here: public page text, guide answers (ready-made, or written by
+the same AI provider) and a parent's own assessment result wording (the parent is told on screen). Never a private
+statement or the Safety First result (that stays on the phone's own voice). Nothing is saved: audio is cached in memory
+only. Open to visitors (the reading Self Journey needs no account), so it is capped by size, per visitor and overall.
 """
 from __future__ import annotations
 

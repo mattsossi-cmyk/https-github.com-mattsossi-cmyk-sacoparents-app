@@ -258,6 +258,14 @@ See `test_credentials.md`.
   (GuideSheet, guided SelfJourney chat, portal GuideChat) and "Listen to this page" on the 4 pages. Private texts
   (ParentStatementCard, AbuseReportingNote) stay on the device voice.
 - "Watch first" tile above each page title: /videos/self-journey/<id>.mp4 (+ -poster.jpg, .vtt captions), 31–36 s, photo
+
+## Results read aloud + video ticks (2026-10-28, report iteration_197)
+- "Listen to my results" on the 3 assessment results pages (Shimmer, highlight follows each row; on-screen note says the
+  words go to the reading voice only, never saved). Safety First result: "Listen to my result" on the phone's own voice
+  only (never sent). read_aloud _clean speaks 988 / 911 / 1-800-799-7233 / 88788 digit by digit.
+- Hub cards show "✓ Video watched" once the page's video plays to the end (or within 2 s); key sacp_self_journey_videos
+  (device only), cleared by Clear progress and Quick Exit.
+
   with slow zoom + Shimmer narration. Built by scripts/build_self_journey_videos.py (imageio-ffmpeg; sources in
   scripts/self_journey_video_sources). Old ipv-assessment-intro / comm-style-reflection videos no longer used there.
 
