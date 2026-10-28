@@ -1,0 +1,32 @@
+{
+  "summary": "Iter 190: tested the signed Foundation Statement lock, Edit and re-sign, the server 409 guard, and the agreement history (agreement page, signed Hold view, final PDF). Every requested flow passed for both parents (parent3 mother, parent4 father) at 1920 and 390 widths. Backend: test_lock_history_iter190.py plus test_signing_amendments_iter186.py, 12/12 passed. Align send was not run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Foundation Statement iframe toolbar (locked)", "issues": ["#resetBtn is disabled but looks the same as when it works (opacity 1, cursor:pointer). Add disabled styling, e.g. opacity .5 and cursor:not-allowed."]},
+      {"screen": "Agreement history timeline (iframe)", "issues": ["The bold entry title (.tl-what strong) shows in a lighter grey than the date and the version line, so the most important text has the least emphasis. Set an explicit dark colour such as #0f172a."]},
+      {"screen": "Hold signed view (React)", "issues": ["The agreement-hold-history list has no 'Agreement history' heading (the iframe version has one). It is a small inconsistency."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_lock_history_iter190.py", "/app/backend/tests/test_signing_amendments_iter186.py", "/app/test_reports/pytest/iter190.xml"],
+  "action_items": [
+    "Optional: add visual disabled styling to the iframe Reset button when the statement is locked",
+    "Optional: darken the timeline entry title colour",
+    "Optional: add an 'Agreement history' heading to the Hold view timeline",
+    "Note: `ui_setup_iter187.py reset` (t.reseed) clears the parent3/parent4 Foundation Statements. After the reset I re-saved the signed statements from my backups. Future agents should restore the statements after any reset."
+  ],
+  "critical_code_review_comments": [
+    "editResign() calls fs.unlock() and then flush() right away. This depends on unlock() dispatching foundation:change synchronously so that pendingRef gets set. It works today, but it is fragile if the event ever becomes async.",
+    "If the unlock save fails (offline), the UI shows the statement as unsigned while the server still has it signed. The next edit gets a 409, and the frame retries with the same unsigned body, which is fine. There is no explicit error message for this case beyond 'Couldn't save'.",
+    "history() works out openAfter by subtracting len(sections) for each amendment. That is correct only if every amendment section was one of the originally open topics."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "parent3@test.com / parent4@test.com, password TestPass123!",
+  "seed_data_creation": "Used ui_setup_iter187.py signed. Amendment 1 was created through the UI (outcome saved by father, both signed). A Hold was toggled on and then removed (0 agreement_holds for SA-AGR-TEST01). Final state: reset was run, and both parent3 and parent4 statements are re-saved as SIGNED (original answers). SA-DEMO01 was not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Lock checks: in the iframe, window.FoundationStatement.isLocked(). Every non-hidden form element is readOnly (text) or disabled (check/radio/select). #signBtn is hidden and #resetBtn is disabled. Edit and re-sign removes signed_at right away (checked with a reload). Re-signing in the iframe locks the statement again. Agreement history: pick the frame whose URL contains coparenting-agreement.html and that has #summary. Amendment signing uses #signConfirm, #signName and button[data-action=sign-amendment]. reseed/reset clears the parent statements, so back them up and restore them via PUT /api/foundation-statement."
+}

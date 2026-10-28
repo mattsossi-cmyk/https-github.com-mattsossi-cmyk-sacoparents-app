@@ -194,3 +194,9 @@ See `test_credentials.md`.
 - Five fixed notifications in agreement_logic.py (READY, CO_SIGNED, CHANGED, SIGNED, AMEND_READY).
 - Test helper: `python backend/tests/ui_setup_iter187.py ready|open|signed|reset` (SA-AGR-TEST01, parent3=mother, parent4=father).
 - Reports: test_reports/iteration_187.json, iteration_188.json, iteration_189.json.
+
+## Statement lock + agreement history (2026-10-28, PREVIEW ONLY)
+- Signed Foundation Statement is read-only; "Edit and re-sign" removes the signature right away; server 409 guard on
+  changed answers while signed. Agreement history timeline on the agreement page, Hold signed view and final PDF.
+- Align preview send: still NOT run. User skipped the secure card on 2026-10-28 (PREVIEW_ENDPOINT still text; MOTHER_TOKEN,
+  FATHER_TOKEN missing). scripts/preview_submit_test.py sends made-up TEST proposals only.

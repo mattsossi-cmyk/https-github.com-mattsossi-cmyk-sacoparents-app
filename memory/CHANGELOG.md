@@ -9836,3 +9836,14 @@ dashboard for sharing SELECTED completed reports with any professional.
   collections safety_*, case_safety, agreement_holds, agreement_hold_log, nd_assessments, nd_coordinator_alerts.
 - Verified by testing agent (iteration_188.json, iteration_189.json): five notification messages, Father/Mother statements,
   agreement Ready/Waiting/Hold, signing, change clears signatures, amendments, PDF during Hold. Align send NOT run (user: later).
+
+## 2026-10-28 — Iteration 190 (preview only)
+- Signed Foundation Statement is read-only (HTML setLocked/unlock; React EditResignButton with confirm dialog). "Edit and
+  re-sign" removes the signature right away (user choice). Server: PUT /api/foundation-statement returns 409 when a still-signed
+  body changes answers of a signed statement (agreement_logic.answers_changed).
+- Agreement history timeline (agreement_logic.history): agreement page (historyHTML, pending "Amendment N is ready to sign"),
+  Hold signed view (SignedAgreementView History), and final PDF "Agreement history" table. Dates, version IDs, topics signed,
+  count still open; never open-topic names or who signed first.
+- scripts/preview_submit_test.py now always sends made-up TEST proposals (never saved statements).
+- Tests: tests/test_lock_history_iter190.py (4). Report: test_reports/iteration_190.json (all passed).
+- Note: ui_setup_iter187.py reset clears parent3/parent4 statements; re-sign them after a reset.

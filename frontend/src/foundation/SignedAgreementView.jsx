@@ -33,6 +33,8 @@ function Part({ title, rec, testid }) {
 function History({ items }) {
   if (!items || !items.length) return null;
   return (
+    <>
+    <h3 className="text-sm font-bold uppercase tracking-wide text-[#3D1A78]">Agreement history</h3>
     <ol className="space-y-2 border-l-2 border-[#E5E0EE] pl-4" data-testid="agreement-hold-history">
       {items.map((e) => {
         const left = e.openAfter ? `${e.openAfter} ${e.openAfter === 1 ? 'topic' : 'topics'} still being worked out` : 'Every topic signed';
@@ -47,6 +49,7 @@ function History({ items }) {
         );
       })}
     </ol>
+    </>
   );
 }
 
