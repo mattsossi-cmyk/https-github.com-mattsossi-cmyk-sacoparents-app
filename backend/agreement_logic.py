@@ -768,7 +768,34 @@ def signed_view(state: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not state.get("original"):
         return None
     return {"original": state["original"], "amendments": state.get("amendments") or [], "openTopics": open_topics(state),
-            "names": state.get("names") or {}}
+            "names": state.get("names") or {}, "history": history(state)}
+
+
+def history(state: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The signed agreement, then each signed amendment: date, version ID, topics signed, topics still open after it."""
+    o = state.get("original")
+    if not o:
+        return []
+
+    def titles(lines: List[List[str]]) -> List[str]:
+        return [label for kind, label, _ in lines if kind == "section"]
+
+    left = o.get("openCount", 0)
+    out = [{"kind": "agreement", "number": 0, "at": o["effectiveAt"], "versionId": o["versionId"],
+            "topics": titles(o["lines"]), "openAfter": left}]
+    for a in state.get("amendments") or []:
+        left = max(0, left - len(a.get("sections") or []))
+        out.append({"kind": "amendment", "number": a["number"], "at": a["signedAt"], "versionId": a["versionId"],
+                    "linkedTo": a["linkedTo"], "topics": titles(a["lines"]), "openAfter": left})
+    return out
+
+
+def answers_changed(old: Dict[str, Any], new: Dict[str, Any]) -> bool:
+    """True when any statement answer (not the signature fields) differs; blank, None and False count as the same."""
+    def norm(v: Any) -> Any:
+        return "" if v in (None, False, "") else v
+    keys = (set(old) | set(new)) - {"confirm_sign", "sig_typed", "signed_at"}
+    return any(norm(old.get(k)) != norm(new.get(k)) for k in keys)
 
 
 def _sig_count(state: Dict[str, Any]) -> int:

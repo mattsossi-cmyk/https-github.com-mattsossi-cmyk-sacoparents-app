@@ -99,6 +99,14 @@ export default function FoundationStatementPage({ readiness, onShared }) {
     const fs = frameApi();
     if (fs) fs.goTo(fs.lastSection());
   };
+  const editResign = () => {
+    const fs = frameApi();
+    if (!fs) return;
+    fs.unlock(); // removes the signature and queues the save
+    setSigned(false);
+    flush();
+    fs.goTo(0);
+  };
 
   if (error && !loaded) return <p className="p-6 text-red-700" role="alert" data-testid="statement-load-error">{error}</p>;
   if (!loaded) return <p className="p-6 text-slate-500" data-testid="statement-loading">Loading your statement…</p>;
@@ -121,7 +129,7 @@ export default function FoundationStatementPage({ readiness, onShared }) {
       />
 
       {signed ? (
-        <SignedStatementActions role={loaded.role} readiness={readiness} sharedAt={loaded.sharedAt} flush={flush} onPrint={print} onShared={onShared} />
+        <SignedStatementActions role={loaded.role} readiness={readiness} sharedAt={loaded.sharedAt} flush={flush} onPrint={print} onShared={onShared} onEditResign={editResign} />
       ) : (
         <UnsignedNote onGoToSign={goToSign} />
       )}

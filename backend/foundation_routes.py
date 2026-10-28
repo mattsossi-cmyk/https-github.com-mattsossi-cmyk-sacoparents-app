@@ -106,6 +106,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             "sectionStatus": logic.section_statuses(state),
             "openTopics": logic.open_topics(state),
             "signing": signing,
+            "history": logic.history(state),
             "versionHash": signing.get("hash") or state.get("finalHash") or "",
         }
 
@@ -128,6 +129,10 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             data = logic.clean_statement(body.get("data"))
         except logic.AgreementError as e:
             raise HTTPException(400, str(e))
+        prev = await db.foundation_statements.find_one({"user_id": parent.user_id}, {"_id": 0, "data": 1})
+        old = (prev or {}).get("data") or {}
+        if logic.is_signed(old) and logic.is_signed(data) and logic.answers_changed(old, data):
+            raise HTTPException(409, "Your statement is signed and locked. Tap \u201cEdit and re-sign\u201d to change it.")
         now = _now()
         await db.foundation_statements.update_one(
             {"user_id": parent.user_id},

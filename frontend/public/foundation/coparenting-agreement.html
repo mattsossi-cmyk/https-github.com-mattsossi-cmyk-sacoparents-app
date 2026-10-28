@@ -135,6 +135,14 @@
     .outcome { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
     .signed-record { background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #14532d; display: flex; flex-direction: column; gap: 4px; }
     .count-note { background: #faf5ff; border: 1px solid #e9d5ff; color: #3b0764; border-radius: 6px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+    .history { margin-top: 14px; }
+    .timeline { list-style: none; margin: 8px 0 0 6px; padding: 0 0 0 16px; border-left: 2px solid #cbd5e1; }
+    .timeline li { position: relative; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0 12px 4px; font-size: 14px; }
+    .timeline li::before { content: ''; position: absolute; left: -24px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #0f2d4a; box-shadow: 0 0 0 3px #fff; }
+    .timeline li.tl-pending::before { background: #fff; border: 2px solid #c59b27; width: 8px; height: 8px; }
+    .tl-date { min-width: 100px; font-weight: 700; color: #0f2d4a; }
+    .tl-what { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+    .tl-meta { display: block; color: #475569; font-size: 13px; margin-top: 2px; }
     .item-value { font-size: 14px; color: #1e293b; white-space: pre-wrap; overflow-wrap: anywhere; }
     .item-value.muted { color: var(--muted); font-style: italic; }
     .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -823,14 +831,15 @@
             (amends ? ', with ' + amends + ' signed ' + plural(amends, 'amendment', 'amendments') : '') + '.</span>' +
             '<span class="actions no-print"><button type="button" class="btn btn-navy btn-small" data-action="final-pdf">Download final PDF</button></span></div>' +
             '<div class="final-note">This agreement may need court approval to be enforceable. We suggest a review by a family law attorney or mediator before you file it.</div>';
+          if (remote && meta.view && meta.view.openTopics) {
+            banner += '<div class="count-note" data-testid="agreement-open-topics">' + esc(meta.view.signing.note || '') + '</div>';
+          }
+          banner += historyHTML();
         } else {
           const med = countStatus('mediator');
           banner = '<div class="banner draft"><span><strong>Draft, version ' + state.version + '.</strong> ' + c.agreed + ' of ' + c.total + ' items agreed. ' +
             (med ? med + ' ' + plural(med, 'topic', 'topics') + ' set aside for a mediator. ' : '') +
             (c.mine ? c.mine + ' ' + plural(c.mine, 'needs', 'need') + ' your response.' : 'Nothing is waiting on you.') + '</span></div>';
-        }
-        if (remote && meta.view && meta.view.openTopics && state.status === 'in_effect') {
-          banner += '<div class="count-note" data-testid="agreement-open-topics">' + esc(meta.view.signing.note || '') + '</div>';
         }
         const shared = ROLES.map(function (r) {
           return who(r) + (state.sharedBy[r] ? ' shared their proposals' : ' hasn\'t shared yet and can respond to each item directly');
@@ -927,6 +936,28 @@
 
       function sigLine(sig, versionId) {
         return '<span class="sig-done">Signed by ' + esc(sig.name) + ' · ' + esc(fmt(sig.at)) + ' · version ID ' + esc(versionId) + '</span>';
+      }
+
+      // Same for both parents: when the agreement and each amendment were signed, never who did what first.
+      function historyHTML() {
+        const h = (remote && meta.view && meta.view.history) || [];
+        if (!h.length) return '';
+        const g = meta.view.signing || {};
+        const rows = h.map(function (e) {
+          const n = e.topics.length;
+          const what = e.kind === 'agreement'
+            ? 'Agreement signed by both parents · ' + n + ' ' + plural(n, 'topic', 'topics')
+            : 'Amendment ' + e.number + ' signed by both parents · adds ' + e.topics.map(esc).join(', ');
+          const left = e.openAfter ? e.openAfter + ' ' + plural(e.openAfter, 'topic', 'topics') + ' still being worked out' : 'Every topic signed';
+          return '<li data-testid="agreement-history-' + (e.kind === 'agreement' ? 'original' : 'amendment-' + e.number) + '">' +
+            '<span class="tl-date">' + esc(fmt(e.at)) + '</span><span class="tl-what"><strong>' + what + '</strong>' +
+            '<span class="tl-meta">Version ID ' + esc(e.versionId) + ' · ' + left + '</span></span></li>';
+        });
+        if (g.kind === 'amendment') {
+          rows.push('<li class="tl-pending" data-testid="agreement-history-pending"><span class="tl-date">Now</span>' +
+            '<span class="tl-what"><strong>Amendment ' + g.number + ' is ready to sign</strong></span></li>');
+        }
+        return '<div class="history" data-testid="agreement-history"><h3 class="subhead">Agreement history</h3><ol class="timeline">' + rows.join('') + '</ol></div>';
       }
 
       function signedRecordHTML() {

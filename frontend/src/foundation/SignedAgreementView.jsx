@@ -30,6 +30,26 @@ function Part({ title, rec, testid }) {
   );
 }
 
+function History({ items }) {
+  if (!items || !items.length) return null;
+  return (
+    <ol className="space-y-2 border-l-2 border-[#E5E0EE] pl-4" data-testid="agreement-hold-history">
+      {items.map((e) => {
+        const left = e.openAfter ? `${e.openAfter} ${e.openAfter === 1 ? 'topic' : 'topics'} still being worked out` : 'Every topic signed';
+        const what = e.kind === 'agreement'
+          ? `Agreement signed by both parents · ${e.topics.length} ${e.topics.length === 1 ? 'topic' : 'topics'}`
+          : `Amendment ${e.number} signed by both parents · adds ${e.topics.join(', ')}`;
+        return (
+          <li key={e.versionId} className="text-sm text-[#1A1330]" data-testid={`agreement-hold-history-${e.kind === 'agreement' ? 'original' : `amendment-${e.number}`}`}>
+            <span className="font-bold text-[#3D1A78]">{when(e.at)}</span> · {what}
+            <span className="block text-[#6E6787]">Version ID {e.versionId} · {left}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function SignedAgreementView() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -46,6 +66,7 @@ export function SignedAgreementView() {
         <Lock size={18} className="text-[#3D1A78]" aria-hidden="true" /> Your signed agreement
       </h2>
       <p className="text-sm text-[#4B4567]">What you both signed stays available to read and download. Nothing new can be signed right now.</p>
+      <History items={data.history} />
       <Part title="Co-Parenting Agreement" rec={data.original} testid="agreement-hold-signed-original" />
       {data.amendments.map((a) => (
         <Part key={a.number} title={`Amendment ${a.number}`} rec={a} testid={`agreement-hold-signed-amendment-${a.number}`} />

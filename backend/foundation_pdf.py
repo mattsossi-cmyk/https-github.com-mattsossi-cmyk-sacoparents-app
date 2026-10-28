@@ -154,6 +154,7 @@ def agreement_pdf(state: Dict[str, Any]) -> bytes:
     # Each signed document already carries its own count note; only close with a line once nothing is left open.
     if state.get("amendments") and not logic.open_topics(state):
         story.append(_p("Every topic is now part of the signed agreement.", "body"))
+    story += _history(state)
     last = (state["amendments"][-1] if state.get("amendments") else o)["versionId"]
     return _build(story, f"{title} \u2022 version ID {last}")
 
@@ -172,6 +173,23 @@ def _clauses(lines: List[List[str]]) -> List[Any]:
         else:
             out.append(_p("\u2022 " + text, "body"))
     return out
+
+
+def _history(state: Dict[str, Any]) -> List[Any]:
+    rows = [["Date", "What was signed", "Version ID", "Still being worked out"]]
+    for e in logic.history(state):
+        n = len(e["topics"])
+        what = (f"Co-Parenting Agreement, signed by both parents ({n} topic{'s' if n != 1 else ''})" if e["kind"] == "agreement"
+                else f"Amendment {e['number']}, signed by both parents: adds {', '.join(e['topics'])}")
+        left = e["openAfter"]
+        rows.append([_when(e["at"]), _p(what, "body"), e["versionId"], f"{left} topic{'s' if left != 1 else ''}" if left else "None"])
+    table = Table(rows, colWidths=[1.3 * inch, 3.0 * inch, 1.3 * inch, 1.2 * inch])
+    table.setStyle(TableStyle([
+        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9), ("FONT", (0, 1), (-1, -1), "Helvetica", 9),
+        ("TEXTCOLOR", (0, 0), (-1, 0), NAVY), ("LINEBELOW", (0, 0), (-1, 0), 0.8, NAVY),
+        ("GRID", (0, 1), (-1, -1), 0.4, colors.HexColor("#cbd5e1")), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    return [Spacer(1, 10), KeepTogether([_p("Agreement history", "h2"), table])]
 
 
 def _signatures(rec: Dict[str, Any]) -> List[Any]:

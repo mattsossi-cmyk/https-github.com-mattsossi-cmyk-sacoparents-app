@@ -2,8 +2,8 @@
 each with its own token.
 
 Run:  cd /app/backend && python scripts/preview_submit_test.py
-Uses each test parent's saved, signed statement; a parent without one gets a made-up TEST statement instead.
-Either way only agreement_logic.SHARED_FIELDS leave (same as the in-app Send button).
+Sends a made-up TEST statement for each role (never a saved statement, never real family details).
+Only agreement_logic.SHARED_FIELDS leave (same as the in-app Send button).
 Prints only the request format and HTTP status per parent, plus the preview's short reply with any key hidden.
 """
 import asyncio
@@ -18,13 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
 
-from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
-
 import agreement_logic as logic  # noqa: E402
 from preview_submit import ENV_KEYS, configured, submit_statement  # noqa: E402
 from preview_submit_routes import proposals  # noqa: E402
 
-TEST = {"mother": "parent1@test.com", "father": "parent2@test.com"}
+ROLES = ("mother", "father")
 
 
 def sample(role: str) -> dict:
@@ -46,19 +44,13 @@ async def main() -> int:
     if not os.environ["PREVIEW_ENDPOINT"].strip().lower().startswith("https://"):
         print("PREVIEW_ENDPOINT is not an https web address. Nothing was sent.")
         return 1
-    db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
     failed = 0
-    for role, email in TEST.items():
-        user = await db.users.find_one({"email": email}, {"_id": 0, "user_id": 1})
-        doc = await db.foundation_statements.find_one({"user_id": user["user_id"]}, {"_id": 0, "data": 1}) if user else None
-        data, source = (doc or {}).get("data") or {}, "saved"
-        if not logic.is_signed(data):
-            data, source = sample(role), "TEST sample"
-        body = proposals(data)
+    for role in ROLES:
+        body = proposals(sample(role))
         assert set(body["answers"]) <= set(logic.SHARED_FIELDS)
         res = await submit_statement(role, body)
         failed += not res["ok"]
-        print(f"{role}: {source} proposals ({len(body['answers'])} answers) -> ok={res['ok']} format={res['format']} "
+        print(f"{role}: TEST sample proposals ({len(body['answers'])} answers) -> ok={res['ok']} format={res['format']} "
               f"attempts={res['attempts']}")
         print(f"  reply: {res['reply'][:200]}")
     return 1 if failed else 0

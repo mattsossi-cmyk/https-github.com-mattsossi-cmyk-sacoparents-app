@@ -219,6 +219,7 @@
     .sig-status { font-size: 14px; font-weight: 600; }
     .sig-status.signed { color: var(--success); }
     .sig-status.unsigned { color: var(--muted); }
+    .is-locked input[readonly], .is-locked textarea[readonly], .is-locked select:disabled { background: #f8fafc; cursor: default; }
     .sig-status.warn { color: var(--danger); }
 
     /* Print-only pieces */
@@ -802,6 +803,7 @@
             <input type="hidden" id="signed_at" name="signed_at">
             <div class="no-print">
               <button type="button" class="btn btn-sign" id="signBtn">Sign statement</button>
+              <button type="button" class="btn btn-outline" id="unlockBtn" hidden>Edit and re-sign</button>
             </div>
             <div id="sigStatus" class="sig-status unsigned" role="status" aria-live="polite">Not signed yet.</div>
           </div>
@@ -1066,6 +1068,27 @@
         const name = form.elements['sig_typed'].value.trim();
         if (at && name) showSigStatus('Signed electronically by ' + name + ' on ' + formatSigned(at) + '.', 'signed');
         else showSigStatus('Not signed yet.', 'unsigned');
+        setLocked(!!(at && name));
+      }
+      // A signed statement is read-only until the parent chooses "Edit and re-sign" (that removes the signature).
+      function setLocked(on) {
+        document.body.classList.toggle('is-locked', on);
+        Array.prototype.forEach.call(form.elements, function (el) {
+          if (el.type === 'hidden' || el.tagName === 'BUTTON' || el.tagName === 'FIELDSET') return;
+          if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio')) el.readOnly = on;
+          else el.disabled = on;
+        });
+        document.getElementById('signBtn').hidden = on;
+        document.getElementById('unlockBtn').hidden = !on || EMBEDDED;
+        document.getElementById('resetBtn').disabled = on;
+      }
+      function unlock() {
+        if (!form.elements['signed_at'].value) return;
+        form.elements['signed_at'].value = '';
+        form.elements['confirm_sign'].checked = false;
+        refreshSignature();
+        showSigStatus('Your signature was removed. Make your changes, then sign again.', 'warn');
+        notifyChange();
       }
       function sign() {
         if (!form.elements['confirm_sign'].checked) { showSigStatus('Please tick the confirmation box first.', 'warn'); return; }
@@ -1225,6 +1248,7 @@
       form.addEventListener('submit', function (e) { e.preventDefault(); });
 
       document.getElementById('signBtn').addEventListener('click', sign);
+      document.getElementById('unlockBtn').addEventListener('click', unlock);
       document.getElementById('saveBtn').addEventListener('click', saveDraft);
       document.getElementById('resetBtn').addEventListener('click', resetForm);
       document.getElementById('printBtn').addEventListener('click', function () { syncTextareas(); window.print(); });
@@ -1242,6 +1266,7 @@
 
       window.FoundationStatement = { role: 'father', getData: getData, setData: setData, clear: clear,
         goTo: function (n) { showStep(n, true); }, lastSection: function () { return sheetsList().length - 1; },
+        unlock: unlock, isLocked: function () { return document.body.classList.contains('is-locked'); },
         print: function () { syncTextareas(); window.print(); } };
     })();
   </script>
