@@ -186,7 +186,7 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             if existing is None:
                 try:
                     await db.coparenting_agreements.insert_one(
-                        {"family_id": parent.family_id, "rev": 1, "state": state, "updated_at": now})
+                        {"family_id": parent.family_id, "rev": 1, "state": state, "updated_at": now, "started_at": now})
                 except Exception:   # the other parent created it at the same moment; retry as an update
                     continue
                 new_doc = {"rev": 1, "state": state}

@@ -410,7 +410,10 @@
           { title: 'School', items: [
             check('school_counselor_allowed', 'Either parent or the school may arrange school counselor check-ins without unnecessary delay.'),
             check('counselor_neutral', 'School counselors stay neutral supporters of the children and are not drawn into court disputes.'),
-            check('school_records_equal', 'Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes.')
+            check('school_records_equal', 'Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes.'),
+            check('school_messages', 'Both parents are on the school\'s contact and message lists and get school emails, newsletters and alerts directly.'),
+            check('school_conferences', 'Both parents are welcome at parent-teacher conferences, together or separately; a parent who can\'t go is told what was discussed.'),
+            check('school_iep504', 'If a child has an IEP or 504 plan, both parents are invited to its meetings and get a copy of the plan and any changes.')
           ] },
           { title: 'Activities & Friends', items: [
             check('covenant_commit', 'Activities & social events: A child\'s school, activities, and time with friends belong to the child. Neither parent keeps a child from practices, games, meetings, club activities, or important social events because they fall during that parent\'s time. Both parents provide transport, gear, and encouragement, whoever\'s day it is.'),
@@ -464,7 +467,9 @@
             area('med', 'Medical & dental decisions', [
               check('med_emergency', 'In an emergency, either parent may get care right away and tells the other parent as soon as possible.'),
               check('med_routine', 'Routine care (checkups, dentist, scheduled vaccines) doesn\'t need advance agreement; the other parent is told the results.'),
-              check('med_records', 'Both parents can talk directly with the children\'s doctors and see their records.')
+              check('med_records', 'Both parents can talk directly with the children\'s doctors and see their records.'),
+              check('med_doctors', 'We choose the children\'s doctors and dentists together, and neither parent changes them without telling the other first.'),
+              check('med_medicines', 'Medicines, refills and instructions travel with the children between homes, and each home gives them as prescribed.')
             ], num('med_emergency_hours', 'Tell the other parent about emergency care within', 'hours')),
             area('edu', 'School & education decisions', [
               check('edu_daily', 'Day-to-day school matters (homework, projects, field trips) are handled by the parent with the children at the time.'),
@@ -1265,7 +1270,7 @@
         mother: {
           child1_init: 'M.R.', child1_age: '8', child2_init: 'J.R.', child2_age: '11',
           commit_no_badmouth: true, commit_no_messenger: true, commit_transitions: true, commit_call_access: true,
-          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true, protocol_support: true,
+          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true, protocol_support: true, school_messages: true, school_conferences: true, school_iep504: true,
           covenant_commit: true, father_cost_share: '50', mother_cost_share: '50', max_activities: '2',
           ptg_c1_goal: 'Earn her first 4-H county ribbon and join the swim club.',
           ptg_c2_goal: 'Keep A/B honor roll through the move to middle school.',
@@ -1278,7 +1283,7 @@
           no_post_coparent: true, no_child_social_pressure: true, no_location_posts: true, photo_posting_rule: 'Private accounts only',
           notify_online_24h: true,
           dis_keep_from_children: true, dis_in_writing: true, dis_child_voice: true,
-          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true,
+          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true, med_doctors: true, med_medicines: true,
           med_notice: 'In the app, within 48 hours', med_opinion: 'The pediatrician', med_days: '5', med_final: 'mediator',
           edu_daily: true, edu_notice: 'In the app, within 48 hours', edu_opinion: 'School counselor', edu_days: '7', edu_final: 'coordinator',
           couns_section5: true, couns_urgent: true, couns_continue: true, couns_final: 'mediator',
@@ -1288,7 +1293,7 @@
         father: {
           child1_init: 'M.R.', child1_age: '8', child2_init: 'J.R.', child2_age: '11',
           commit_no_badmouth: true, commit_no_messenger: true, commit_transitions: true, commit_call_access: true,
-          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true,
+          school_counselor_allowed: true, counselor_neutral: true, school_records_equal: true, school_messages: true, school_iep504: true,
           covenant_commit: true, father_cost_share: '40', mother_cost_share: '60', max_activities: '2',
           ptg_c1_goal: 'Complete her first 4-H showmanship project.',
           bully_school_action: 'Joint meeting with the vice principal; bus seat near the driver.',
@@ -1300,7 +1305,7 @@
           no_post_coparent: true, no_child_social_pressure: true, gaming_chat_rules: 'Friends-only chat; no voice chat with strangers',
           notify_online_24h: true,
           dis_keep_from_children: true, dis_in_writing: true,
-          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true,
+          med_emergency: true, med_emergency_hours: '2', med_routine: true, med_records: true, med_doctors: true, med_medicines: true,
           med_notice: 'In the app, within 48 hours', med_opinion: 'The pediatrician', med_days: '3', med_final: 'mediator',
           edu_daily: true, edu_deadlines: true, edu_notice: 'In the app, within 48 hours', edu_opinion: 'Teacher', edu_days: '7', edu_final: 'mediator',
           couns_urgent: true, couns_continue: true, couns_final: 'mediator',

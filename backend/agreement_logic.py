@@ -67,6 +67,7 @@ STATEMENT_CHECKBOXES = {
     "no_post_coparent", "no_child_social_pressure", "no_location_posts", "notify_online_24h",
     "dis_keep_from_children", "dis_in_writing", "dis_child_voice",
     "med_emergency", "med_routine", "med_records", "edu_daily", "edu_deadlines",
+    "med_doctors", "med_medicines", "school_messages", "school_conferences", "school_iep504",
     "couns_section5", "couns_urgent", "couns_continue",
     "extra_continue", "extra_written", "extra_child_interest",
     "confirm_sign",
@@ -109,7 +110,8 @@ SHARED_FIELDS = sorted(
         "no_child_social_pressure", "no_location_posts", "photo_posting_rule",
         "gaming_chat_rules", "notify_online_24h",
         "dis_keep_from_children", "dis_in_writing", "dis_child_voice",
-        "med_emergency", "med_emergency_hours", "med_routine", "med_records",
+        "med_emergency", "med_emergency_hours", "med_routine", "med_records", "med_doctors", "med_medicines",
+        "school_messages", "school_conferences", "school_iep504",
         "edu_daily", "edu_deadlines", "couns_section5", "couns_urgent", "couns_continue",
         "extra_continue", "extra_written", "extra_child_interest", "review_months",
     }

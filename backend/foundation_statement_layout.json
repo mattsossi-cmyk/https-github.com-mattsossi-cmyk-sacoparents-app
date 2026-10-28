@@ -349,6 +349,21 @@
      "name": "school_records_equal",
      "type": "check",
      "label": "Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes."
+    },
+    {
+     "name": "school_messages",
+     "type": "check",
+     "label": "Both parents are on the school's contact and message lists and get school emails, newsletters and alerts directly."
+    },
+    {
+     "name": "school_conferences",
+     "type": "check",
+     "label": "Both parents are welcome at parent-teacher conferences, together or separately; a parent who can't go is told what was discussed."
+    },
+    {
+     "name": "school_iep504",
+     "type": "check",
+     "label": "If a child has an IEP or 504 plan, both parents are invited to its meetings and get a copy of the plan and any changes."
     }
    ]
   },
@@ -854,6 +869,16 @@
      "name": "med_records",
      "type": "check",
      "label": "Both parents can talk directly with the children's doctors and see their records."
+    },
+    {
+     "name": "med_doctors",
+     "type": "check",
+     "label": "We choose the children's doctors and dentists together, and neither parent changes them without telling the other first."
+    },
+    {
+     "name": "med_medicines",
+     "type": "check",
+     "label": "Medicines, refills and instructions travel with the children between homes, and each home gives them as prescribed."
     },
     {
      "name": "med_notice",
@@ -1403,6 +1428,21 @@
      "name": "school_records_equal",
      "type": "check",
      "label": "Both parents have equal access to grades, IEPs, portal logins, attendance, and discipline notes."
+    },
+    {
+     "name": "school_messages",
+     "type": "check",
+     "label": "Both parents are on the school's contact and message lists and get school emails, newsletters and alerts directly."
+    },
+    {
+     "name": "school_conferences",
+     "type": "check",
+     "label": "Both parents are welcome at parent-teacher conferences, together or separately; a parent who can't go is told what was discussed."
+    },
+    {
+     "name": "school_iep504",
+     "type": "check",
+     "label": "If a child has an IEP or 504 plan, both parents are invited to its meetings and get a copy of the plan and any changes."
     }
    ]
   },
@@ -1908,6 +1948,16 @@
      "name": "med_records",
      "type": "check",
      "label": "Both parents can talk directly with the children's doctors and see their records."
+    },
+    {
+     "name": "med_doctors",
+     "type": "check",
+     "label": "We choose the children's doctors and dentists together, and neither parent changes them without telling the other first."
+    },
+    {
+     "name": "med_medicines",
+     "type": "check",
+     "label": "Medicines, refills and instructions travel with the children between homes, and each home gives them as prescribed."
     },
     {
      "name": "med_notice",

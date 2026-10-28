@@ -43,6 +43,7 @@ COMMON = {
     "sched_exchanges": "Fridays after school at the school; in summer, 5:00 PM at the public library",
     "dis_keep_from_children": True, "dis_in_writing": True, "dis_child_voice": True,
     "med_emergency": True, "med_emergency_hours": "2", "med_routine": True, "med_records": True,
+    "med_doctors": True, "med_medicines": True, "school_messages": True, "school_conferences": True, "school_iep504": True,
     "edu_daily": True, "edu_deadlines": True, "couns_section5": True, "couns_urgent": True, "couns_continue": True,
     "extra_continue": True, "extra_written": True, "extra_child_interest": True,
     "med_notice": "In the app, within 2 days", "med_opinion": "The children's pediatrician", "med_days": "7", "med_final": "mediator",

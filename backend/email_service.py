@@ -1304,6 +1304,27 @@ def send_amendment_reminder(*, to_email: str, link_url: str, first_name: Optiona
     )
 
 
+def send_proposal_reminder(*, to_email: str, link_url: str, first_name: Optional[str] = None) -> None:
+    """Once, a week after a co-parent started the agreement, to the parent who hasn't added proposals. No answers or topics."""
+    hello = f"Hi {first_name}," if first_name else "Hi,"
+    lead = "Your co-parent started a proposed Co-Parenting Agreement about a week ago. You can add your proposals whenever you're ready."
+    note = ("It's optional. Only your proposals for both homes are compared; the rest of your Foundation Statement stays private.")
+    plain = f"{hello}\n\n{lead}\n\n{note}\n\nAdd my proposals:\n{link_url}\n"
+    body_html = (
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{hello}</p>'
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{lead}</p>'
+        f'<p style="font-size:13px;line-height:1.55;color:#857E9C;margin:0 0 22px 0;">{note}</p>'
+    )
+    html = _branded_html(headline="A gentle reminder", body_html=body_html, cta_label="Add my proposals", cta_url=link_url)
+    _send(
+        to_email=to_email,
+        subject="A gentle reminder from SA CoParents",
+        html=html,
+        text=plain,
+        failure_message="We couldn't send the reminder email right now.",
+    )
+
+
 def send_reassess_reminder(
     *,
     to_email: str,
