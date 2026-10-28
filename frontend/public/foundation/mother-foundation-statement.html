@@ -1147,7 +1147,7 @@
       function shownAnswer(f, v) {
         if (f.type === 'check') return v ? 'Ticked' : 'Not ticked';
         if (v === null || v === undefined || String(v).trim() === '') return '(blank)';
-        if (f.type === 'radio') return f.options[String(v)] || String(v);
+        if (f.type === 'radio') return /^\d$/.test(String(v)) && f.options[String(v)] === String(v) ? v + ' out of 5' : f.options[String(v)] || String(v);
         const s = String(v).trim() + (f.unit ? ' ' + f.unit : '');
         return s.length > 300 ? s.slice(0, 297) + '…' : s;
       }

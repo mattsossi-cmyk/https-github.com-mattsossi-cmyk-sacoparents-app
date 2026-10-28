@@ -9847,3 +9847,11 @@ dashboard for sharing SELECTED completed reports with any professional.
 - scripts/preview_submit_test.py now always sends made-up TEST proposals (never saved statements).
 - Tests: tests/test_lock_history_iter190.py (4). Report: test_reports/iteration_190.json (all passed).
 - Note: ui_setup_iter187.py reset clears parent3/parent4 statements; re-sign them after a reset.
+
+## 2026-10-28 — Iteration 191 (preview only)
+- Statement Change Note: above the Sign button (signing section only), after "Edit and re-sign" the parent sees each changed
+  answer grouped by section with "Before" / "Now" (checkbox Ticked/Not ticked, ratings "N out of 5", "(blank)", child labels
+  use initials, long text cut at 300 chars). Live while editing; not printed; signing needs nothing extra.
+- Baseline: HTML unlock() snapshot + server `last_signed` on foundation_statements (owner-only `lastSigned` in GET).
+- Helper: backend/tests/sign_statements_iter191.py (made-up signed statements for parent3/parent4; run after any reseed).
+- Report: test_reports/iteration_191.json (all passed).

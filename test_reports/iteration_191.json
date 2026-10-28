@@ -1,0 +1,24 @@
+{
+  "summary": "Tested the Statement Change Note end to end for the mother (parent3, desktop 1920x800) and the father (parent4, mobile 390x844), plus the backend lastSigned snapshot. Everything requested passed. While the statement is signed, the note is hidden. After Edit and re-sign it shows 'No answers have changed…' on the Final Affirmation section. After 5 changes (purpose text, untick prio_routines, phone_age 13->14, rate_joy radio, child field needs_c1_dev) it showed 'you changed 5 answers in 5 sections', with section titles, question labels, Before/Now, Ticked/Not ticked, (blank), and the child label shown as 'AB: Key need'. Changing phone_age back removed it from the note live (4 in 4). After a reload the same changes were still listed. The med_final radio shows its option text ('Go to a mediator'). The note sits above #signBtn. Signing again hid the note and locked the statement, and the lock held after a reload. Edit and re-sign after that compared against the new signature ('No answers have changed…'), also after a reload. The note has class no-print and its computed display is none in print media. The father's GET returns only his own role, data and lastSigned. No horizontal overflow at 390 or 1920 (page and iframe scrollWidth equal clientWidth). Long answers are cut at 300 characters with '…'. 7/7 pytest passed (the new change-note tests plus iter190 regression). Both statements were re-signed at the end with sign_statements_iter191.py and checked.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Change note (rating questions)", "issues": ["Rating radios (rate_joy etc.) show only the bare number ('Before: (blank) / Now: 2'), because the option label is just the digit. Consider '2 out of 5' or the scale meaning so the note reads clearly."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_change_note_iter191.py", "/app/backend/tests/test_lock_history_iter190.py", "/app/test_reports/pytest/pytest_iter191.xml"],
+  "action_items": ["Optional: make rating answers in the change note more descriptive (e.g. 'N out of 5')."],
+  "critical_code_review_comments": [
+    "childLabel() swaps 'Child N' for the CURRENT initials, so if the parent changes child1_init itself, the Before/Now labels use the new initials. This is a minor edge case.",
+    "Stand-alone (non-embedded) use has no persisted baseline: it lives only in memory after unlock(), so it is lost on reload. The embedded app is fine because it uses lastSigned from the API.",
+    "test_lock_history_iter190.py leaves parent3/parent4 statements unsigned, so run sign_statements_iter191.py after it."
+  ],
+  "updated_files": ["/app/backend/tests/test_change_note_iter191.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None new. parent3/parent4 statements were re-signed at the end using sign_statements_iter191.py.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To get the iframe, use the frame whose URL contains 'foundation-statement.html' and wait for window.FoundationStatement. To move to the section holding a field: FoundationStatement.goTo(index of el.closest('section.sheet') among section.sheet). lastSection() is 9. The edit flow uses data-testid statement-edit-resign-btn then statement-edit-resign-confirm. Signing uses #confirm_sign, #sig_typed and #signBtn. Child field example: needs_c1_dev. Radios: rate_joy and med_final."
+}

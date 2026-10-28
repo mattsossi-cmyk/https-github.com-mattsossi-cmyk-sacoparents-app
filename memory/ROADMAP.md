@@ -16,7 +16,7 @@
 - Align preview send (user chose "later" on 2026-10-28): PREVIEW_ENDPOINT holds text, not a URL; MOTHER_TOKEN/FATHER_TOKEN
   missing. Fix via secure card, inspect scripts/preview_submit_test.py so it sends proposals only (never whole statements),
   then send once; if rejected, adjust format and retry once.
-- Decide: should a signed Foundation Statement be read-only? Today it stays editable and editing clears the signature.
+- Signed statement lock + change note: done 2026-10-28.
 - User to review the Father's and Mother's statements and the Joint Co-Parenting Agreement on a phone.
 - Open questions from the handover: has a family law professional reviewed the safety check questions? Does checkbox +
   typed name count as a valid signature in Texas, or is a stronger e-signature needed?
