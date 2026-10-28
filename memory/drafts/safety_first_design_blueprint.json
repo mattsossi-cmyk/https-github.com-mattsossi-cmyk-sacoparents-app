@@ -1,0 +1,159 @@
+{
+  "theme": "Light (Grounded Calm Safety Mode)",
+  "archetype": "Grounded & Reassuring Safety Interface",
+  "page_route": "/safety-first",
+  "typography": {
+    "font_family": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700,
+      "extrabold": 800
+    },
+    "scale": {
+      "h1": "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3D1A78]",
+      "h2": "text-xl sm:text-2xl font-bold tracking-tight text-[#1A1330]",
+      "h3": "text-lg sm:text-xl font-semibold text-[#1A1330]",
+      "body": "text-base font-normal text-[#4B4567] leading-relaxed",
+      "body_sm": "text-sm font-normal text-[#5A5378] leading-normal",
+      "label": "text-xs font-semibold uppercase tracking-wider text-[#6E678E]"
+    }
+  },
+  "color_system": {
+    "primary": "#3D1A78",
+    "primary_hover": "#2D105E",
+    "secondary_teal": "#1B93A4",
+    "destructive_red": "#B42318",
+    "destructive_bg": "#FEF3F2",
+    "destructive_border": "#FECDCA",
+    "background_page": "#F7F4FD",
+    "surface_card": "#FFFFFF",
+    "border_subtle": "#E9E2F7",
+    "border_focus": "#3D1A78",
+    "text_dark": "#1A1330",
+    "text_muted": "#5A5378",
+    "tone_colors": {
+      "danger": {
+        "badge_bg": "#FEF3F2",
+        "badge_text": "#B42318",
+        "border": "#FECDCA",
+        "card_accent": "#B42318"
+      },
+      "warning": {
+        "badge_bg": "#FFFAEB",
+        "badge_text": "#B54708",
+        "border": "#FEDF89",
+        "card_accent": "#D97706"
+      },
+      "info": {
+        "badge_bg": "#F0F9FF",
+        "badge_text": "#026AA2",
+        "border": "#B9E6FE",
+        "card_accent": "#0284C7"
+      },
+      "ok": {
+        "badge_bg": "#ECFDF3",
+        "badge_text": "#027A48",
+        "border": "#A6F4C5",
+        "card_accent": "#12B76A"
+      }
+    }
+  },
+  "layout_blueprints": {
+    "sticky_header": {
+      "bg": "bg-white/95 backdrop-blur-md border-b border-[#E9E2F7]",
+      "z_index": "z-50",
+      "elements": [
+        "Link to /self-journey/safety-first with data-testid='sfc-back' (min height 44px)",
+        "Red Quick Exit button with data-testid='sfc-quick-exit' (triggers leaveNow & Esc key handler)"
+      ]
+    },
+    "emergency_help_bar": {
+      "bg": "bg-[#FEF3F2] border-b border-[#FECDCA]",
+      "text": "text-[#B42318] text-xs sm:text-sm font-medium",
+      "data_testid": "sfc-help-bar",
+      "resources": [
+        "911 (Call) - data-testid='sfc-call-911'",
+        "DV Hotline 1-800-799-7233 - data-testid='sfc-call-ndv'",
+        "Text START to 88788 - data-testid='sfc-text-start'",
+        "988 Suicide & Crisis Lifeline - data-testid='sfc-call-988'",
+        "Local help link /help - data-testid='sfc-get-help'"
+      ]
+    },
+    "stage_0_intro": {
+      "data_testid": "sfc-intro",
+      "components": [
+        "AbuseReportingNote (data-testid='sfc-abuse-note')",
+        "Heading: Safety First check-in",
+        "Description: Private Family Violence & Communication Safety Screen (36 questions, ~10 mins)",
+        "Privacy Promise Card (data-testid='sfc-private-note'): Explaining local memory only, zero saving, cleared on exit",
+        "What Happens Next Box: Explains privacy of results and child-focused safety pathways",
+        "Start Button (data-testid='sfc-start'): Full-width min 48px height primary purple button"
+      ]
+    },
+    "stage_1_2_assessment": {
+      "data_testid": "sfc-section-s1 / sfc-section-s2",
+      "components": [
+        "StepHeader & ProgressStrip: Visual progress bar (Section 1 of 2 / Section 2 of 2)",
+        "Question Cards list (data-testid='question-<id>'): Section 1 (28 items), Section 2 (8 items)",
+        "YNUButton triad: Yes / No / I'd rather not answer buttons (min 44px tap targets)",
+        "HighConcernOverlay: Triggered immediately when a high-concern question is answered Yes",
+        "Missing Answers Alert (data-testid='sfc-missing'): Appears when attempting Next with unanswered items",
+        "Navigation bar: Next (data-testid='sfc-next') and Back (data-testid='sfc-prev')"
+      ]
+    },
+    "stage_3_result": {
+      "data_testid": "sfc-result",
+      "components": [
+        "Result Level Card (data-testid='sfc-result-card'): Tone-based background/border containing Level Title (data-testid='sfc-result-title'), Headline, and Summary",
+        "Recommendations Card (data-testid='sfc-recommendations'): Structured list of practical safety recommendations",
+        "Help Resources Box (data-testid='sfc-resources'): Quick call/text buttons for emergency hotlines",
+        "Privacy & Device Safety Note (data-testid='sfc-result-private'): Reminder that answers were scored locally",
+        "Actions Group: Clear answers & start over button (data-testid='sfc-start-over') and Professional Alignment link (data-testid='sfc-align-link')"
+      ]
+    }
+  },
+  "data_testid_manifest": {
+    "safety-first-checkin": "Main page root container",
+    "sfc-quick-exit": "Sticky header Quick Exit button",
+    "sfc-back": "Sticky header back link to /self-journey/safety-first",
+    "sfc-help-bar": "Top emergency hotline help bar",
+    "sfc-intro": "Introduction stage container",
+    "sfc-start": "Start check-in button",
+    "sfc-private-note": "Privacy guarantee note box in intro",
+    "sfc-section-s1": "Section 1 questions container",
+    "sfc-section-s2": "Section 2 questions container",
+    "question-<id>": "Individual question card wrapper (e.g. question-s1_q1)",
+    "sfc-missing": "Missing questions alert message",
+    "sfc-next": "Next section / See result primary button",
+    "sfc-prev": "Previous section button",
+    "sfc-result": "Result stage container",
+    "sfc-result-card": "Level & pathway result banner card",
+    "sfc-result-title": "Result level title heading",
+    "sfc-recommendations": "List of recommended safety steps",
+    "sfc-resources": "Emergency help resources card in result view",
+    "sfc-call-911": "Call 911 emergency link/button",
+    "sfc-call-ndv": "National DV hotline call link",
+    "sfc-text-start": "Text START to 88788 link",
+    "sfc-call-988": "988 Suicide & Crisis lifeline link",
+    "sfc-get-help": "Local help page link (/help)",
+    "sfc-result-private": "Result page privacy reminder",
+    "sfc-start-over": "Clear answers and start over button",
+    "sfc-align-link": "SACOparentsAlign professional case link (/start-with-safety)",
+    "sfc-abuse-note": "Mandatory abuse reporting notice component"
+  },
+  "motion_and_accessibility": {
+    "reduced_motion": "Wrap all framer-motion animations with prefers-reduced-motion checks or use clean CSS transitions (opacity-only or transform 0.15s ease-out).",
+    "tap_targets": "All buttons and interactive options MUST have minimum tap target of 44px x 44px.",
+    "contrast": "Strict WCAG AA contrast (min 4.5:1 text to bg). Dark purple #3D1A78 on white/slate-50, red #B42318 on #FEF3F2.",
+    "no_emoji": "Zero decorative emojis. Use clean SVG icons or text labels only."
+  },
+  "instructions_to_main_agent": [
+    "Rebuild /app/frontend/src/pages/safetyFirst/SafetyFirstCheckin.jsx and SafetyResult.jsx into a clean unified Safety First flow.",
+    "Retain all existing data models and scoring rules in safetyScreenData.js (28 section 1 questions, 8 section 2 questions, 4 pathway score levels).",
+    "Ensure sticky header has z-50 and non-transparent background (bg-white/95 backdrop-blur-md).",
+    "Strictly apply data-testid tags matching the data_testid_manifest.",
+    "Maintain the grounded calm mode tone: safe, private, empathetic, clean, and free from bright decorative gradients or emoji characters."
+  ]
+}

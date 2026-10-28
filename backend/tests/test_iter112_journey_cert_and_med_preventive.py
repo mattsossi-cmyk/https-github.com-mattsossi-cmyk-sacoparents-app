@@ -101,7 +101,6 @@ class TestCertificateHappy:
         for step in [
             "Self-Assessment",
             "Co-Parenting Assessment",
-            "Your Child's Specific Needs",
             "Foundation Statement",
             "Parallel Parenting Plan",
             "Communication Builder",

@@ -22,7 +22,7 @@ export function JourneyCelebration({ testid = 'sjr-celebration' }) {
       <div style={{ fontSize: 44, lineHeight: 1 }} aria-hidden="true">
         <span className="sjr-celebrate-icon">🎉</span>
       </div>
-      <h2 style={st.title} data-testid={`${testid}-title`}>You finished all 7 pages</h2>
+      <h2 style={st.title} data-testid={`${testid}-title`}>You finished all 4 pages</h2>
       <p style={{ margin: '0 0 14px' }}>
         You took an honest look at yourself, your child and your family. That is real work, and your child benefits from it.
       </p>

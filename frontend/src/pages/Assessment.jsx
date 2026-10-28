@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import Disclaimer from '../components/Disclaimer';
 import { isJourneyComplete, markJourneyStepDone } from './SelfJourney';
 import { JourneyCelebration } from './selfJourney/JourneyCelebration';
@@ -12,7 +12,8 @@ import { ASSESSMENTS, SCALES, scoreAssessment } from '../data/assessmentData';
  * Route:  <Route path="/assessment/:id" element={<Assessment />} />
  *
  * One page runs every assessment. Questions live in src/data/assessmentData.js.
- * Ids: self-assessment, parallel-parenting, coparenting, medical, educational, psychological
+ * Ids: self-assessment, parallel-parenting, coparenting
+ * Old Medical, Educational and Mental Health links go to /self-journey (those are on the court-ordered path now).
  *
  * PRIVACY: answers live only in this page's memory. Nothing is saved on
  * SA CoParents and nothing ever goes to the other parent. Results are shown on
@@ -39,6 +40,7 @@ const GREEN_LIGHT = '#ECF8F1';
 const GRAY = '#6B6480';
 const EXIT_URL = 'https://www.google.com/search?q=weather';
 const TAP_GUARD_MS = 350;
+const RETIRED_IDS = ['medical', 'educational', 'psychological'];
 
 function quickExit() {
   clearPrivateMarks();
@@ -102,6 +104,8 @@ export default function Assessment() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  if (RETIRED_IDS.includes(id)) return <Navigate to="/self-journey" replace />;
 
   if (!assessment) {
     return (

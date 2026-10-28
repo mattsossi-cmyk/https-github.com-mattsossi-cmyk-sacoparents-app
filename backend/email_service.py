@@ -1283,6 +1283,27 @@ def send_pair_celebration_nudge(
 
 # Self-Assessment reassess reminder (6-week + 8-week follow-up).
 # Plain, neutral subject line by design; callers skip safety-flagged parents.
+def send_amendment_reminder(*, to_email: str, link_url: str, first_name: Optional[str] = None) -> None:
+    """Once per amendment, a week after it started waiting for signatures. Says nothing about topics or who signed."""
+    hello = f"Hi {first_name}," if first_name else "Hi,"
+    lead = "An amendment to your Co-Parenting Agreement has been waiting about a week for signatures."
+    note = "Nothing changes until both parents sign. Sign in whenever you're ready to review it."
+    plain = f"{hello}\n\n{lead}\n\n{note}\n\nReview the amendment:\n{link_url}\n"
+    body_html = (
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{hello}</p>'
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{lead}</p>'
+        f'<p style="font-size:13px;line-height:1.55;color:#857E9C;margin:0 0 22px 0;">{note}</p>'
+    )
+    html = _branded_html(headline="A gentle reminder", body_html=body_html, cta_label="Review the amendment", cta_url=link_url)
+    _send(
+        to_email=to_email,
+        subject="A gentle reminder from SA CoParents",
+        html=html,
+        text=plain,
+        failure_message="We couldn't send the reminder email right now.",
+    )
+
+
 def send_reassess_reminder(
     *,
     to_email: str,

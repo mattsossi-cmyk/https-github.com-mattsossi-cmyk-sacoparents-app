@@ -11,7 +11,7 @@ import "./JourneyFlow.css";
 /*
   SA CoParents — Journey Flow
   Order: Self Journey → Start with Safety → split into
-         Co-Parenting path or Parallel Parenting path → Child's Needs → Foundation Statement → Export PDF
+         Co-Parenting path or Parallel Parenting path → Foundation Statement → Export PDF
 */
 
 // Real screens. "print" = the same Export PDF as the header button.
@@ -21,7 +21,6 @@ export const ROUTES = {
   safety: "/safety-first",
   coparenting: "/assessment/coparenting",
   parallelBuilder: "/dashboard?open=parallel-builder-steps",
-  childNeeds: "/dashboard?open=child-needs",
   foundation: "/dashboard?open=foundation",
   retakeSelfAssessment: "/assessment/self-assessment",
   exportPdf: "print",
@@ -135,7 +134,7 @@ export default function JourneyFlow({ actions = {}, embedded = false }) {
         <h1>Your journey, step by step</h1>
         <p>
           Start with your Self Journey, then the safety check. Your answers guide you to the
-          co-parenting path or the parallel parenting path. Both lead to your child&apos;s needs.
+          co-parenting path or the parallel parenting path. Both lead to your Foundation Statement.
         </p>
       </header>
 
@@ -158,9 +157,6 @@ export default function JourneyFlow({ actions = {}, embedded = false }) {
 
       <section className="jf-column">
         <div className="jf-join" aria-hidden="true" />
-        <Arrow />
-        <StepCard id="childNeeds" step="Both paths" title="Identify Your Child's Needs" subtitle="Educational · medical · psychological"
-          img={IMG("needs")} alt="Identify Your Child's Needs screen" onGo={go} />
         <Arrow />
         <StepCard id="foundation" step="Both paths" title="Create Your Foundation Statement" subtitle="Shared goals · values · your child's future"
           img={IMG("foundation")} alt="Create Your Foundation Statement screen" onGo={go} />

@@ -86,15 +86,14 @@ class TestJourneySummaryPdf:
         assert r.content[:4] == b"%PDF"
         text = _pdf_text(r.content)
         assert "Journey Summary" in text
-        assert "Progress: 0 of 5 assessments completed" in text
+        assert "Progress: 0 of 2 assessments completed" in text
         assert "If you have safety concerns, speak with a qualified professional" in text
         assert "1. Self-Assessment" in text
         assert "2. Co-Parenting" in text
-        assert "3." in text and "Educational" in text
-        assert "4." in text and "Medical" in text
-        assert "5." in text and "Psychological" in text
-        # Fresh → all five not completed
-        assert text.count("Not completed yet.") == 5
+        # Medical, Educational and Mental Health are court-ordered path only, not in the Self Journey summary
+        assert "Educational" not in text and "Psychological" not in text
+        # Fresh → both not completed
+        assert text.count("Not completed yet.") == 2
         assert "not legal advice" in text.lower()
 
     def test_parent1_pdf_has_progress(self, parent1_token):
@@ -104,8 +103,7 @@ class TestJourneySummaryPdf:
         assert "Journey Summary" in text
         # parent1 has at least some assessments completed per prior iteration state
         import re
-        m = re.search(r"Progress:\s+(\d) of 5 assessments completed", text)
+        m = re.search(r"Progress:\s+(\d) of 2 assessments completed", text)
         assert m, text[:400]
-        assert 0 <= int(m.group(1)) <= 5
+        assert 0 <= int(m.group(1)) <= 2
         assert "1. Self-Assessment" in text
-        assert "5." in text

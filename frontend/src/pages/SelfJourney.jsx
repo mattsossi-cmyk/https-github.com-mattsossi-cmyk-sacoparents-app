@@ -36,6 +36,8 @@ const BASE = '/self-journey';
 const GUIDED = '/self-journey/guided';
 // Old guided-journey links (/self-journey/safety, …) open the same page in the guided journey.
 const GUIDED_ONLY_SLUGS = ['safety', 'situation', 'child-needs', 'foundation', 'mediation', 'summary'];
+// Medical, Educational and Mental Health left the Self Journey (they stay on the court-ordered path).
+const RETIRED_SLUGS = ['medical', 'educational', 'psychological'];
 const STORAGE_KEY = 'sacp_self_journey_done';
 // The retired Journey library's ticks (same page ids) carry over once, then the old key is removed.
 const OLD_LIBRARY_KEY = 'sacp_journey_library_done';
@@ -104,6 +106,10 @@ const STEPS = [
         heading: 'Why start here',
         body: 'Before choosing a path, it helps to understand your own needs, worries and hopes. There are no right or wrong answers, and nothing here is saved or shared.',
       },
+      {
+        heading: 'Caring for yourself',
+        body: 'Your well-being affects your child. Support from a counselor, a support group or trusted friends counts as part of the plan. If you are struggling, call or text 988 any time.',
+      },
     ],
     prompts: [
       'What does my child need most from both parents right now?',
@@ -143,7 +149,7 @@ const STEPS = [
     image: '/images/journey/parallel.webp',
     video: null, // no intro video made for Parallel Parenting yet
     assessment: { label: 'Start the Parallel Parenting assessment', href: '/assessment/parallel-parenting' },
-    minutes: 12,
+    minutes: 9,
     summary: 'A low-contact option for high-conflict or unsafe situations.',
     reviewed: true,
     sections: [
@@ -159,6 +165,10 @@ const STEPS = [
         heading: 'Common tools',
         body: 'A detailed written parenting plan, exchanges at a neutral or public place, a co-parenting app for messages, and BIFF responses (Brief, Informative, Friendly, Firm).',
       },
+      {
+        heading: 'Protecting your child',
+        body: 'Keep adult conflict away from your child: no messages carried through them and no questions about the other home. Predictable routines and permission to love both parents help. Write health and school basics (doctors, medicines, school contacts) into the plan so each home can follow them without needing to talk.',
+      },
     ],
   },
   {
@@ -168,7 +178,7 @@ const STEPS = [
     image: '/images/journey/coparent.webp',
     video: '/videos/comm-style-reflection.mp4',
     assessment: { label: 'Start the Co-Parenting assessment', href: '/assessment/coparenting' },
-    minutes: 12,
+    minutes: 10,
     summary: 'Working together on shared decisions when it is safe to do so.',
     sections: [
       {
@@ -183,73 +193,13 @@ const STEPS = [
         heading: 'Habits that help',
         body: 'Regular check-ins, consistent rules across both homes, never using the child as a messenger, and agreeing ahead of time how to handle disagreements.',
       },
-    ],
-  },
-  {
-    id: 'medical',
-    title: 'Medical',
-    icon: '🩺',
-    image: '/images/sa-needs-medical-640.webp',
-    imagePosition: 'center 30%',
-    video: '/videos/special-needs-facebook.mp4',
-    assessment: { label: 'Start the Medical assessment', href: '/assessment/medical' },
-    minutes: 8,
-    summary: 'Keeping your child’s health care consistent across two homes.',
-    sections: [
-      {
-        heading: 'Things to agree on',
-        body: 'Who the doctors and dentists are, how appointments are scheduled and shared, how medications travel between homes, and who has access to records.',
-      },
-      {
-        heading: 'Special health needs',
-        body: 'If your child has a chronic condition, disability or special needs, write down care routines, emergency contacts and equipment so both homes can follow them.',
-      },
-    ],
-  },
-  {
-    id: 'educational',
-    title: 'Educational',
-    icon: '🎒',
-    image: '/images/sa-needs-educational-640.webp',
-    imagePosition: 'center 30%',
-    video: '/videos/special-needs-facebook.mp4',
-    assessment: { label: 'Start the Educational assessment', href: '/assessment/educational' },
-    minutes: 8,
-    summary: 'Supporting school, learning and activities from both homes.',
-    sections: [
-      {
-        heading: 'Things to agree on',
-        body: 'School choice, who attends conferences, how report cards and school messages are shared, homework routines, and activities and their costs.',
-      },
-      {
-        heading: 'IEPs and 504 plans',
-        body: 'If your child has an IEP or 504 plan, both parents can usually ask the school to include them in meetings and communications.',
-      },
-    ],
-  },
-  {
-    id: 'psychological',
-    title: 'Mental Health',
-    icon: '💜',
-    image: '/images/sa-needs-psychological-640.webp',
-    imagePosition: 'center 30%',
-    video: '/videos/special-needs-facebook.mp4',
-    assessment: { label: 'Start the Mental Health assessment', href: '/assessment/psychological' },
-    minutes: 10,
-    summary: 'Your child’s emotional well-being, and yours.',
-    reviewed: true,
-    sections: [
       {
         heading: 'How children may react',
-        body: 'Children can show stress through sleep changes, clinginess, anger, falling grades or physical complaints. Reactions often depend on age and on how much conflict they see.',
+        body: 'Children can show stress through sleep changes, clinginess, anger, falling grades or physical complaints. Reactions often depend on age and on how much conflict they see. Predictable routines, permission to love both parents and a counselor when needed all help.',
       },
       {
-        heading: 'What helps',
-        body: 'Predictable routines, permission to love both parents, keeping adult conflict away from the child, and a counselor when needed.',
-      },
-      {
-        heading: 'Caring for yourself',
-        body: 'Your well-being affects your child. Support from a counselor, a support group or trusted friends counts as part of the plan. If you are struggling, call or text 988 any time.',
+        heading: 'Health and school across two homes',
+        body: 'Agree who the doctors and dentists are, how appointments and results are shared, how medicines travel between homes, and what each home does in an emergency. Ask the school to send messages, report cards and conference invitations to both parents, and keep homework routines similar. If your child has an IEP or 504 plan, both parents can usually ask to be included in meetings.',
       },
     ],
   },
@@ -359,6 +309,7 @@ export default function SelfJourney() {
   };
 
   if (GUIDED_ONLY_SLUGS.includes(stepId)) return <Navigate to={`${GUIDED}/${stepId}`} replace />;
+  if (RETIRED_SLUGS.includes(stepId)) return <Navigate to={BASE} replace />;
 
   return (
     <div style={st.page} data-testid="sjr-page">

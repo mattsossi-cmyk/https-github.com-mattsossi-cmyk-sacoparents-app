@@ -11,7 +11,6 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pydantic import BaseModel, Field
 
 from auth import UserPublic, get_current_user, get_db
-from child_needs_routes import CONTENT as NEEDS_CONTENT
 from coparenting_routes import COLLECTION as CP_COLLECTION
 from coparenting_scoring import compute_scores as cp_scores
 from journey_certificate_pdf import build_certificate_pdf
@@ -47,7 +46,6 @@ STEP_CELEBRATIONS = "journey_step_celebrations"
 STEP_TITLES = [
     "Self-Assessment",
     "Co-Parenting Assessment",
-    "Your Child's Specific Needs",
     "Foundation Statement",
     "Parallel Parenting Plan",
     "Communication Builder",
@@ -59,12 +57,11 @@ class CertificateIn(BaseModel):
 
 
 async def _missing_steps(db: AsyncIOMotorDatabase, uid: str) -> List[str]:
-    needs = await db.child_needs_assessments.find_one({"user_id": uid}, {"_id": 0, "completed_at": 1}) or {}
+    # Medical, Educational and Mental Health are court-ordered path only, so they're not Self Journey steps.
     portal = await db.portal_state.find_one({"user_id": uid}, {"_id": 0, "biff_logs": 1}) or {}
     done = [
         bool(await db.self_assessment_history.find_one({"user_id": uid}, {"_id": 1})),
         bool(await db[CP_COLLECTION].find_one({"user_id": uid, "completed": True}, {"_id": 1})),
-        all((needs.get("completed_at") or {}).get(k) for k in ("educational", "medical", "psychological")),
         bool(await db.foundation_builder.find_one({"user_id": uid}, {"_id": 1})),
         bool(await db.parallel_parenting_plans.find_one({"user_id": uid, "completed_at": {"$ne": None}}, {"_id": 1})),
         len(portal.get("biff_logs") or []) > 1,  # the first entry is the built-in demo
@@ -168,15 +165,12 @@ async def journey_summary_pdf(
     cp_doc = await db[CP_COLLECTION].find_one({"user_id": uid, "completed": True}, {"_id": 0}, sort=[("updated_at", -1)])
     if cp_doc and not cp_doc.get("scores"):
         cp_doc["scores"] = cp_scores(cp_doc.get("answers") or {})
-    needs = await db.child_needs_assessments.find_one({"user_id": uid}, {"_id": 0}) or {}
     pdf_bytes = build_journey_summary_pdf(
         parent_name=user.name,
         sa_history=history,
         sa_content=SA_CONTENT,
         band_for=band_for,
         cp_doc=cp_doc,
-        needs_content=NEEDS_CONTENT,
-        needs_state=needs,
     )
     return StreamingResponse(
         BytesIO(pdf_bytes),

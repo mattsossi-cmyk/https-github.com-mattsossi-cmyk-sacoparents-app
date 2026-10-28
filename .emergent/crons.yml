@@ -13,7 +13,7 @@ crons:
     method: POST
     enabled: true
   - name: sa-reassess-reminder
-    description: "Daily 9am Central: agreement alerts; Mondays also waiting-assessment reminders + professional digest"
+    description: "Daily 9am Central: agreement alerts and one-week amendment reminders; Mondays also waiting-assessment reminders + professional digest"
     cron: "0 9 * * *"
     timezone: "America/Chicago"
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.

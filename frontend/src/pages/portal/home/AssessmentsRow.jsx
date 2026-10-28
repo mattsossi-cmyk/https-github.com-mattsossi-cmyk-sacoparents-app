@@ -1,19 +1,17 @@
 import { Link } from "react-router-dom";
-import { ClipboardList, HeartPulse, School, Shield, Smile, Split, Users } from "lucide-react";
+import { ClipboardList, Shield, Split, Users } from "lucide-react";
 
 import { ASSESSMENTS } from "../../../data/assessmentData";
 
+// The four Self Journey assessments (Medical, Educational and Mental Health are on the court-ordered path).
 const ROW = [
   { id: "self-assessment", Icon: ClipboardList },
   { id: "safety-first", Icon: Shield, name: "Safety First check-in", href: "/safety-first", alert: true },
   { id: "parallel-parenting", Icon: Split },
   { id: "coparenting", Icon: Users },
-  { id: "medical", Icon: HeartPulse },
-  { id: "educational", Icon: School },
-  { id: "psychological", Icon: Smile },
 ];
 
-// Every assessment, right after the home's welcome picture. All of them work only on the parent's screen.
+// The Self Journey assessments, right after the home's welcome picture. All of them work only on the parent's screen.
 export function AssessmentsRow() {
   return (
     <section aria-labelledby="pd-assessments-title" data-testid="pd-assessments" className="rounded-2xl border border-[#E2DAF0] bg-white p-4 shadow-sm">

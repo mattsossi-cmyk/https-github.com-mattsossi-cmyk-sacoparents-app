@@ -20,7 +20,7 @@ export function JourneySummaryButton({ onClick, downloading }) {
   );
 }
 
-// "X of 5 assessments done" ring; tapping it opens the next unfinished assessment.
+// "X of 2 assessments done" ring; tapping it opens the next unfinished assessment.
 export function AssessProgressRing({ done, onOpen }) {
   const count = ASSESS_ORDER.filter((k) => done[k]).length;
   const next = ASSESS_ORDER.find((k) => !done[k]);

@@ -891,6 +891,12 @@ def change_note(approved: Optional[Dict[str, Any]], state: Dict[str, Any], signi
 
 # ---------------------------------------------------------------- Mediator handout
 
+def pending_amendment(state: Dict[str, Any]) -> Optional[int]:
+    """The number of the amendment waiting for signatures, if any."""
+    sg = signing_view(state)
+    return sg.get("number") if sg.get("kind") == "amendment" else None
+
+
 def handout_topics(state: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Topics marked "needs a mediator", each with the questions still to decide. Never anyone's answers."""
     st = section_statuses(state)

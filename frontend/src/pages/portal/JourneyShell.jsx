@@ -19,7 +19,7 @@ import { CbJourneyCard } from "./selfJourney/CbJourneyCard";
 import { WelcomeArtwork } from "./WelcomeArtwork";
 import { AssessmentsRow } from "./home/AssessmentsRow";
 import { JourneyArtCard } from "./selfJourney/JourneyArtCard";
-import { ASSESS_ART, ASSESS_ORDER, NEEDS_ART, PP_ART } from "./selfJourney/selfJourneyArt";
+import { ASSESS_ART, ASSESS_ORDER, PP_ART } from "./selfJourney/selfJourneyArt";
 import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessProgressRing";
 import { JourneyCelebration } from "./selfJourney/JourneyCelebration";
 import SelfJourneyFinish from "../../foundation/SelfJourneyFinish";
@@ -28,7 +28,6 @@ import { OpenTopicsNote } from "../../foundation/OpenTopicsNote";
 import { useJourneySummary } from "./selfJourney/useJourneySummary";
 import { useCoparentingDone } from "./selfJourney/useCoparentingDone";
 import { useChildNeeds } from "./childNeeds/useChildNeeds";
-import { SendToProvider } from "./childNeeds/SendToProvider";
 import { FlowArrow } from "./selfJourney/FlowArrow";
 import { useParallelStatus } from "./selfJourney/useParallelDone";
 import { useStepsCelebrated } from "./selfJourney/useStepsCelebrated";
@@ -895,7 +894,7 @@ export function JourneyShell({
   const journeySummary = useJourneySummary(user?.user_id);
   const [celebrating, setCelebrating] = useState(false);
   const [fsPrompt, setFsPrompt] = useState(false);
-  // First time a parent reaches 5 of 5 on the Self Journey: confetti once, saved on the account.
+  // First time a parent finishes both Self Journey assessments: confetti once, saved on the account.
   useEffect(() => {
     if (view !== "self" || nextAssess || journeySummary.celebrated || assessOpen || cpAssessOpen) return;
     setCelebrating(true);
@@ -909,16 +908,15 @@ export function JourneyShell({
   const journeySteps = [
     { n: 1, label: "Self-Assessment", to: "door-self-art-assess", done: !!assessDone.self },
     { n: 2, label: "Co-Parenting Assessment", to: "door-self-art-assess", done: !!assessDone.coparent },
-    { n: 3, label: "Your Child's Specific Needs", to: "door-self-art-needs", done: NEEDS_ART.items.every((i) => assessDone[i.key]) },
-    { n: 4, label: "Foundation Statement", to: "door-self-card-foundation", done: !!foundationBuilder.savedAt },
-    { n: 5, label: "Parallel Parenting", to: "door-self-art-parallel", done: ppDone },
-    { n: 6, label: "Communication Builder", to: "door-self-card-biff", done: biffAuthoredCount > 0 },
+    { n: 3, label: "Foundation Statement", to: "door-self-card-foundation", done: !!foundationBuilder.savedAt },
+    { n: 4, label: "Parallel Parenting", to: "door-self-art-parallel", done: ppDone },
+    { n: 5, label: "Communication Builder", to: "door-self-card-biff", done: biffAuthoredCount > 0 },
   ];
   const resumeStep = journeySteps.find((s) => !s.done);
   const allStepsDone = !resumeStep;
   const stepsCelebrated = useStepsCelebrated(user?.user_id);
   const [sparkle, setSparkle] = useState(false);
-  // First time all 6 Self Journey steps are done: purple sparkle once, saved on the account.
+  // First time all 5 Self Journey steps are done: purple sparkle once, saved on the account.
   useEffect(() => {
     if (view !== "self" || !allStepsDone || stepsCelebrated.celebrated || celebrating || ppOpen || assessOpen || cpAssessOpen) return;
     setSparkle(true);
@@ -1298,7 +1296,6 @@ export function JourneyShell({
           actions={{
             coparenting: () => setCpAssessOpen(true),
             parallelBuilder: () => openPp(0),
-            childNeeds: () => openChildNeeds("self"),
             foundation: () => openFoundation("self"),
           }}
         />
@@ -1321,13 +1318,6 @@ export function JourneyShell({
           <AssessProgressRing done={assessDone} onOpen={openAssessKey} />
           <div className="flex flex-col sm:flex-row gap-2 [&>*]:flex-1">
             <JourneySummaryButton onClick={journeySummary.downloadPdf} downloading={journeySummary.downloading} />
-            {user?.user_id && (
-              <SendToProvider
-                completedAt={childNeeds.state.completed_at}
-                testid="door-self-send-provider"
-                className="w-full py-2.5 rounded-full bg-white hover:bg-purple-50 border border-purple-300 text-purple-900 text-[0.8125rem] font-bold transition-colors"
-              />
-            )}
           </div>
         </div>
 

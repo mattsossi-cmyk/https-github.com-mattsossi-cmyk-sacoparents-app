@@ -126,6 +126,7 @@ async def self_assessment_reminders_cron(
     # Dedupe lives in `self_assessment_reminders` (one sent row per entry + kind).
     run_id = request.headers.get("X-Webhook-Id") or "manual"
 
+    from amendment_reminders import send_amendment_reminders
     from court_agreement_alerts import flush_all
     from professional_digest import send_professional_digests
     from requested_reminders import send_requested_reminders
@@ -147,6 +148,11 @@ async def self_assessment_reminders_cron(
             logger.info("agreement alerts flushed run_id=%s sent=%s", run_id, await flush_all(db))
         except Exception as exc:  # noqa: BLE001
             logger.exception("agreement alert flush run_id=%s failed: %s", run_id, exc)
+        # Once per amendment: a reminder to both parents when it has waited a week for signatures.
+        try:
+            logger.info("amendment reminders run_id=%s stats=%s", run_id, await send_amendment_reminders(db))
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("amendment reminders run_id=%s failed: %s", run_id, exc)
 
     background.add_task(_run)
     return {"ok": True, "run_id": run_id, "enqueued": "self-assessment-reminders"}

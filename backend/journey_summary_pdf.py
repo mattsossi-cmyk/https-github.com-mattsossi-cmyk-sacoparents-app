@@ -1,4 +1,4 @@
-"""Journey Summary PDF: one parent's five Self Journey assessments in a single document."""
+"""Journey Summary PDF: one parent's two Self Journey assessments in a single document."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -6,7 +6,6 @@ from typing import Any, Callable, Dict, List, Optional
 
 from fpdf import FPDF
 
-from child_needs_pdf import render_notices
 from pdf_base import _safe, render_pdf_copyright
 
 PURPLE = (76, 40, 137)
@@ -18,7 +17,6 @@ LINE = (236, 232, 245)
 DISCLAIMER = "Prepared from this parent's own answers. General information, not legal advice."
 SAFETY = "If you have safety concerns, speak with a qualified professional before sharing this document."
 NOT_YET = "Not completed yet."
-NEEDS_ORDER = ["educational", "medical", "psychological"]
 
 
 class _SummaryPDF(FPDF):
@@ -58,7 +56,7 @@ def _header(pdf: FPDF, parent_name: str, done: int) -> None:
     pdf.set_text_color(*INK)
     pdf.cell(0, 5, _safe(f"Parent: {parent_name}     Prepared: {datetime.now():%b %d, %Y}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "B", 9.5)
-    pdf.cell(0, 5, f"Progress: {done} of 5 assessments completed", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5, f"Progress: {done} of 2 assessments completed", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
 
 
@@ -139,15 +137,6 @@ def _coparent(pdf: FPDF, doc: Optional[Dict[str, Any]]) -> None:
         _score(pdf, f"Section {s['number']}: {s['name']}", s.get("rating") or "Not answered")
 
 
-def _needs(pdf: FPDF, n: int, category: Dict[str, Any], answers: Dict[str, str], completed_at: Optional[str]) -> None:
-    _section(pdf, n, category["form_title"], completed_at)
-    if not completed_at:
-        return
-    for f in category["fields"]:
-        if (answers.get(f["id"]) or "").strip():
-            _row(pdf, f["label"], answers[f["id"]])
-
-
 def build_journey_summary_pdf(
     *,
     parent_name: str,
@@ -155,12 +144,9 @@ def build_journey_summary_pdf(
     sa_content: Dict[str, Any],
     band_for: Callable,
     cp_doc: Optional[Dict[str, Any]],
-    needs_content: Dict[str, Any],
-    needs_state: Dict[str, Any],
 ) -> bytes:
-    completed = needs_state.get("completed_at") or {}
-    answers = needs_state.get("answers") or {}
-    done = int(bool(sa_history)) + int(bool(cp_doc)) + sum(1 for k in NEEDS_ORDER if completed.get(k))
+    # Self Journey assessments only; Medical, Educational and Mental Health are on the court-ordered path.
+    done = int(bool(sa_history)) + int(bool(cp_doc))
     pdf = _SummaryPDF(format="Letter")
     pdf.set_margins(16, 16, 16)
     pdf.set_auto_page_break(True, margin=20)
@@ -169,10 +155,4 @@ def build_journey_summary_pdf(
     _notice(pdf, SAFETY)
     _self(pdf, sa_history, sa_content, band_for)
     _coparent(pdf, cp_doc)
-    cats = {c["key"]: c for c in needs_content["categories"]}
-    _room(pdf, 60)
-    pdf.ln(3)
-    render_notices(pdf, needs_content["notices"])
-    for i, key in enumerate(NEEDS_ORDER, start=3):
-        _needs(pdf, i, cats[key], answers.get(key) or {}, completed.get(key))
     return bytes(pdf.output())

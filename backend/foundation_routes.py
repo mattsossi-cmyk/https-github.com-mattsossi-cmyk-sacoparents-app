@@ -233,6 +233,10 @@ def create_foundation_router(db, get_current_user, to_parent: Callable[[Any], Pa
             if snap:
                 approved[parent.role] = snap
                 sets["approved"] = approved
+            # When an amendment first waits for signatures (for the one-week reminder).
+            pending = logic.pending_amendment(state)
+            if pending != (doc.get("amend_ready") or {}).get("number"):
+                sets["amend_ready"] = {"number": pending, "at": _now()} if pending else None
             res = await db.coparenting_agreements.update_one(
                 {"family_id": parent.family_id, "rev": doc["rev"]},
                 {"$set": sets},

@@ -1,4 +1,5 @@
-export const ASSESS_ORDER = ["self", "coparent", "educational", "medical", "psychological"];
+// Self Journey assessments only; Educational, Medical and Mental Health are on the court-ordered path.
+export const ASSESS_ORDER = ["self", "coparent"];
 export const ASSESS_NAMES = {
   self: "Self-Assessment",
   coparent: "Co-Parenting Assessment",
