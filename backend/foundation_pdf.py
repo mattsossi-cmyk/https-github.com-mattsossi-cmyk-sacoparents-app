@@ -38,7 +38,19 @@ S = {
     "label": ParagraphStyle("label", fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=NAVY, spaceBefore=4),
     "body": ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=13.5, alignment=TA_LEFT),
     "muted": ParagraphStyle("muted", fontName="Helvetica-Oblique", fontSize=9, leading=12, textColor=MUTED),
+    "notice": ParagraphStyle("notice", fontName="Helvetica", fontSize=9, leading=12, textColor=NAVY, leftIndent=8),
+    "safety": ParagraphStyle("safety", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=colors.HexColor("#991b1b"),
+                             backColor=colors.HexColor("#fef2f2"), borderPadding=5, spaceBefore=6, spaceAfter=10),
 }
+
+# Shown under the legal notice on every Co-Parenting Agreement (and on the agreement page).
+AGREEMENT_NOTICES = [
+    "Both parents review and approve any proposed agreement. Differences are not treated as agreements.",
+    "Only the proposals for both homes are compared. The rest of each Foundation Statement stays private.",
+    "SA CoParents gives general information, not legal advice.",
+]
+SAFETY_LINE = ("If you or your children are in danger, call 911. National Domestic Violence Hotline: 1-800-799-7233, "
+               "or text START to 88788. If you are struggling, call or text 988.")
 
 
 def _p(text: Any, style: str) -> Paragraph:
@@ -143,6 +155,8 @@ def agreement_pdf(state: Dict[str, Any]) -> bytes:
         _p("This agreement records what both parents have agreed. It is not a court order, and it is not a legally binding "
            "agreement on its own. If it conflicts with your court order, the court order applies. It may need court approval "
            "to be enforceable, so we suggest a review by a family law attorney or mediator before you file it.", "note"),
+        *[_p("\u2022 " + n, "notice") for n in AGREEMENT_NOTICES],
+        _p(SAFETY_LINE, "safety"),
     ]
     story += _clauses(o["lines"]) + _signatures(o)
     for a in state.get("amendments") or []:

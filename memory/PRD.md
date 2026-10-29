@@ -266,6 +266,13 @@ See `test_credentials.md`.
 - Hub cards show "✓ Video watched" once the page's video plays to the end (or within 2 s); key sacp_self_journey_videos
   (device only), cleared by Clear progress and Quick Exit.
 
+## Agreement notices (2026-10-29, preview only)
+- Every Co-Parenting Agreement PDF (foundation_pdf.AGREEMENT_NOTICES + SAFETY_LINE) and the agreement page
+  (coparenting-agreement.html NOTICES_HTML, testids agreement-notices / agreement-safety-line) show, under the unchanged
+  legal notice: both approve / differences aren't agreements; statements stay private; not legal advice; safety line
+  (911, 1-800-799-7233, text START to 88788, 988). Sample PDF rebuilt (6 pages).
+
+
   with slow zoom + Shimmer narration. Built by scripts/build_self_journey_videos.py (imageio-ffmpeg; sources in
   scripts/self_journey_video_sources). Old ipv-assessment-intro / comm-style-reflection videos no longer used there.
 

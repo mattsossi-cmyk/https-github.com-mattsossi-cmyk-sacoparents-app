@@ -108,6 +108,10 @@
     .section-subtitle { font-size: 13px; color: var(--muted); font-style: italic; margin-top: -6px; }
     .lead { font-size: 14px; color: #334155; }
     .about-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px; font-size: 13px; color: #1e3a5f; }
+    .agreement-notices { margin: 8px 0 0; padding: 8px 12px 8px 28px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; color: #1e3a5f; }
+    .agreement-notices li { margin: 2px 0; }
+    .agreement-safety { margin: 8px 0 12px; padding: 8px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; font-size: 13px; font-weight: 600; color: #991b1b; }
+    .agreement-safety a { color: #991b1b; }
     .banner { border-radius: 6px; padding: 12px 14px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .banner.in-effect { background: #f0fdf4; border: 1px solid #86efac; color: #14532d; }
     .banner.draft { background: var(--gold-soft); border: 1px solid #ecd9a6; color: #5b4510; }
@@ -844,6 +848,15 @@
           : '';
       }
 
+      // Same notices as the agreement PDF (backend foundation_pdf.AGREEMENT_NOTICES and SAFETY_LINE).
+      const NOTICES_HTML = '<ul class="agreement-notices" data-testid="agreement-notices">' +
+        '<li>Both parents review and approve any proposed agreement. Differences are not treated as agreements.</li>' +
+        '<li>Only the proposals for both homes are compared. The rest of each Foundation Statement stays private.</li>' +
+        '<li>SA CoParents gives general information, not legal advice.</li></ul>' +
+        '<div class="agreement-safety" role="note" data-testid="agreement-safety-line">If you or your children are in danger, call <a href="tel:911">911</a>. ' +
+        'National Domestic Violence Hotline: <a href="tel:18007997233">1-800-799-7233</a>, or text START to <a href="sms:88788?&amp;body=START">88788</a>. ' +
+        'If you are struggling, call or text <a href="tel:988">988</a>.</div>';
+
       function introHTML() {
         const c = counts();
         let banner;
@@ -872,6 +885,7 @@
         return '<div class="about-note">This agreement records what both parents have agreed. It is not a court order, and it isn\'t legally binding on its own. If it conflicts with your court order, the court order applies. ' +
           'Until you both approve the same version, every page is marked &ldquo;DRAFT &ndash; not legally binding.&rdquo; ' +
           'Each parent\'s Foundation Statement stays private; only the items they chose to share appear here.</div>' +
+          NOTICES_HTML +
           banner +
           (ui.flash ? '<div class="flash" role="alert">' + esc(ui.flash) + '</div>' : '') +
           '<p class="lead">' + shared + '</p>';
