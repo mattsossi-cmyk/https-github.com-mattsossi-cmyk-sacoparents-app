@@ -13,6 +13,7 @@ import { ListedProsTeaser } from "@/components/ListedProsTeaser";
 import { SAMPLE_REPORTS } from "@/lib/samples";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { DemoVideoButton } from "@/components/DemoVideoButton";
+import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 
 const POSTER_IMG = "/align-hero-ai.jpg";
 
@@ -119,6 +120,18 @@ export default function Landing() {
             Invite → Assess → Align → Review → Respond
           </p>
         </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 pb-16" data-testid="landing-video-section">
+        <p className="text-sm uppercase tracking-widest text-primary font-bold mb-2" data-testid="landing-video-eyebrow">See it in under two minutes</p>
+        <h2 className="text-base md:text-lg text-muted-foreground max-w-3xl mb-6" data-testid="landing-video-heading">Two private assessments, one child-focused Joint Report — and the professional in control from start to finish.</h2>
+        <OverviewVideoCard
+          className="shadow-sm"
+          testIdPrefix="landing-overview"
+          title="How SA CoParents Align works"
+          blurb="Invite each parent privately, map where they already agree, review and certify every section, and release options only to authorized recipients. Narrated, with captions and a full transcript."
+          cta={<Link to="/auth?mode=register" data-testid="landing-video-cta-link"><Button size="sm" data-testid="landing-video-cta-btn">Create a free professional account <ArrowRight className="h-4 w-4 ml-1" /></Button></Link>}
+        />
       </section>
 
       <MomentsStrip />
