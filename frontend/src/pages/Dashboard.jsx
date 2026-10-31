@@ -42,6 +42,7 @@ import { ProHero } from "@/components/dashboard/ProHero";
 import { PipelineStepper } from "@/components/dashboard/PipelineStepper";
 import { AlignAssistant } from "@/components/AlignAssistant";
 import { SampleTour, useSampleTour, TourButton, PRO_TOUR } from "@/components/SampleTour";
+import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 
 export default function Dashboard() {
   const [cases, setCases] = useState(null);
@@ -425,6 +426,7 @@ export default function Dashboard() {
         )}
 
         {isPro && user?.role === "professional" && <ProZipPrompt />}
+        {isPro && <OverviewVideoCard />}
         {isPro && <TrainingRefresherBanner />}
         {isPro && <ProContactCard />}
         {isPro && <InviteReminderPanel />}
