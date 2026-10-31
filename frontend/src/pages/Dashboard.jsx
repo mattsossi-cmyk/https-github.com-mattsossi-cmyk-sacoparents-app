@@ -43,6 +43,7 @@ import { PipelineStepper } from "@/components/dashboard/PipelineStepper";
 import { AlignAssistant } from "@/components/AlignAssistant";
 import { SampleTour, useSampleTour, TourButton, PRO_TOUR } from "@/components/SampleTour";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
+import { VideoStatsCard } from "@/components/VideoStatsCard";
 
 export default function Dashboard() {
   const [cases, setCases] = useState(null);
@@ -535,6 +536,8 @@ export default function Dashboard() {
               <AdminWebhookCheck />
               <h3 className="mb-3 mt-10 text-base font-bold md:text-lg" data-testid="pro-notice-log-heading">Professional Notice, Confidentiality &amp; Safety Warning — professionals</h3>
               <AdminAcceptanceLog endpoint="/admin/professional-notice/acceptances" filename="professional-notice-acceptances.csv" label="professional notice" testId="admin-pro-notice-log" />
+              <h3 className="mb-3 mt-10 text-base font-bold md:text-lg" data-testid="video-stats-heading">Overview video — watch counts</h3>
+              <VideoStatsCard />
             </TabsContent>
           </Tabs>
         )}

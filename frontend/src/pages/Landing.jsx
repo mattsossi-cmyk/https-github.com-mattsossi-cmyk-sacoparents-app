@@ -128,6 +128,7 @@ export default function Landing() {
         <OverviewVideoCard
           className="shadow-sm"
           testIdPrefix="landing-overview"
+          page="landing"
           title="How SA CoParents Align works"
           blurb="Invite each parent privately, map where they already agree, review and certify every section, and release options only to authorized recipients. Narrated, with captions and a full transcript."
           cta={<Link to="/auth?mode=register" data-testid="landing-video-cta-link"><Button size="sm" data-testid="landing-video-cta-btn">Create a free professional account <ArrowRight className="h-4 w-4 ml-1" /></Button></Link>}

@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, PlayCircle } from "lucide-react";
+
+const BACKEND = process.env.REACT_APP_BACKEND_URL;
 
 export const OVERVIEW_TRANSCRIPT = [
   "SA CoParents Align turns two individual perspectives into child-focused alignment, built for San Antonio family professionals.",
@@ -17,6 +19,16 @@ export const OVERVIEW_TRANSCRIPT = [
 ];
 
 const fmt = (s) => (s ? `${Math.floor(s / 60)} minute${Math.floor(s / 60) === 1 ? "" : "s"} ${Math.round(s % 60)} seconds` : "Under two minutes");
+const MARKS = [["q25", 0.25], ["q50", 0.5], ["q75", 0.75]];
+
+// Anonymous counters only: which page, which milestone. No user id, IP, cookie or device details are sent or stored.
+const track = (page, event) => {
+  const body = JSON.stringify({ video: "align-overview", page, event });
+  try {
+    if (navigator.sendBeacon) navigator.sendBeacon(`${BACKEND}/api/video-stats/event`, new Blob([body], { type: "application/json" }));
+    else fetch(`${BACKEND}/api/video-stats/event`, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true });
+  } catch { /* stats are best-effort */ }
+};
 
 export const OverviewVideoCard = ({
   title = "SA CoParents Align, in under two minutes",
@@ -24,13 +36,21 @@ export const OverviewVideoCard = ({
   cta = null,
   className = "mb-6",
   testIdPrefix = "overview",
+  page = "dashboard",
 }) => {
   const [open, setOpen] = useState(false);
   const [len, setLen] = useState(0);
+  const sent = useRef(new Set());
+  const once = (event) => { if (!sent.current.has(event)) { sent.current.add(event); track(page, event); } };
+  const onTime = (e) => {
+    const { currentTime, duration } = e.currentTarget;
+    if (!duration) return;
+    MARKS.forEach(([ev, frac]) => { if (currentTime / duration >= frac) once(ev); });
+  };
   return (
     <section className={`rounded-lg border border-border bg-white overflow-hidden ${className}`} data-testid={`${testIdPrefix}-video-card`}>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
-        <video className="w-full aspect-video bg-[#0b0b10]" controls preload="metadata" poster="/align-overview-poster.jpg" onLoadedMetadata={(e) => setLen(e.currentTarget.duration)} data-testid={`${testIdPrefix}-video`}>
+        <video className="w-full aspect-video bg-[#0b0b10]" controls preload="metadata" poster="/align-overview-poster.jpg" onLoadedMetadata={(e) => setLen(e.currentTarget.duration)} onPlay={() => once("play")} onTimeUpdate={onTime} onEnded={() => once("complete")} data-testid={`${testIdPrefix}-video`}>
           <source src="/align-overview.mp4" type="video/mp4" />
           <track kind="captions" srcLang="en" label="English" src="/align-overview.vtt" default />
           Your browser does not support embedded video. <a href="/align-overview.mp4">Download the overview (MP4)</a>.
