@@ -276,3 +276,14 @@ See `test_credentials.md`.
   with slow zoom + Shimmer narration. Built by scripts/build_self_journey_videos.py (imageio-ffmpeg; sources in
   scripts/self_journey_video_sources). Old ipv-assessment-intro / comm-style-reflection videos no longer used there.
 
+
+## How It Works video on the parent dashboard (2026-06)
+- Founder's silent slideshow (scripts/video_sources/how-it-works-source.mp4) now has the founder's script read word
+  for word in Shimmer (tts-1-hd, 0.95). Each paragraph plays over its matching slide; slides are held on their still
+  frame where the voice needs longer (privacy slide ~76s); the unnarrated "Start at the website" slide shortened to 4s.
+  Output 3:46: frontend/public/videos/how-it-works.mp4 + .vtt (captions, off until the parent taps CC) + -poster.jpg.
+  Rebuild: python scripts/build_how_it_works_video.py (TTS clips cached in /tmp/how_it_works_clips).
+- "How it works" card (pages/portal/home/HowItWorksCard.jsx, testid pd-how-it-works) sits at the very top of the
+  parent home (JourneyShell door view), signed-in non-guest users only. Never autoplays.
+- Self-tested: Whisper transcript matched the script; captions/scene sync checked; 390px + desktop screenshots.
+
