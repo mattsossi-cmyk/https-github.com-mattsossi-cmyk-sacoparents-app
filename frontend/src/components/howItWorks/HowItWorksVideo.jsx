@@ -1,14 +1,30 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import CHAPTERS from "./chapters.json";
 
 export const HOW_IT_WORKS_PATH = "/how-it-works";
 // Static page with the link preview (soccer picture) that forwards to HOW_IT_WORKS_PATH; this is the link people share.
 export const HOW_IT_WORKS_SHARE_PATH = "/how-it-works.html";
+const CAPTIONS = "/videos/how-it-works.vtt";
+
+// The live host labels .vtt files as a download, which some browsers refuse for captions; re-label them as text/vtt.
+function useCaptionsUrl() {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let made;
+    fetch(CAPTIONS)
+      .then((r) => r.text())
+      .then((text) => setUrl((made = URL.createObjectURL(new Blob([text], { type: "text/vtt" })))))
+      .catch(() => setUrl(CAPTIONS));
+    return () => made && URL.revokeObjectURL(made);
+  }, []);
+  return url;
+}
 
 // The founder's tour, read aloud in Shimmer, with chapter buttons. Captions stay off until the viewer taps CC.
 export function HowItWorksVideo({ testid, onEnded }) {
   const ref = useRef(null);
+  const captions = useCaptionsUrl();
   const jump = (start) => {
     const v = ref.current;
     v.currentTime = start;
@@ -28,7 +44,7 @@ export function HowItWorksVideo({ testid, onEnded }) {
         data-testid={testid}
         className="aspect-video w-full rounded-xl bg-[#2A1260] object-contain"
       >
-        <track kind="captions" src="/videos/how-it-works.vtt" srcLang="en" label="English" />
+        {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
       </video>
       <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to a chapter" data-testid={`${testid}-chapters`}>
         <span className="text-[0.6875rem] font-semibold text-[#4B4567]">Jump to:</span>

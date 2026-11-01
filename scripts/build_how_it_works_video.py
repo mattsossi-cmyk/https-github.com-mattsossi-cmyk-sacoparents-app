@@ -81,7 +81,9 @@ SPOKEN = [(r"sacoparentsapp\.online", "S A co-parents app dot online"), (r"SA Co
           (r"\b88788\b", "8 8 7 8 8"), (r" — ", ". ")]
 LAST = len(SCENES) - 1
 # Chapter buttons under the player: scene -> (id, label). Written for the frontend on every build.
-CHAPTERS = {4: ("privacy", "Privacy"), "foundation": ("foundation", "Foundation Statement"), 7: ("safety", "Safety")}
+CHAPTERS = {2: ("path", "Pick your path"), 3: ("assessments", "Assessments"), 4: ("privacy", "Privacy"),
+            5: ("messages", "Calmer messages"), "foundation": ("foundation", "Foundation Statement"),
+            7: ("safety", "Safety")}
 CHAPTERS_JSON = Path("/app/frontend/src/components/howItWorks/chapters.json")
 
 
@@ -176,11 +178,13 @@ async def main():
     graph = ";".join(f"{c}[v{k}]" for k, c in enumerate(chains))
     graph += ";" + "".join(f"[v{k}]" for k in range(len(chains))) + f"concat=n={len(chains)}:v=1:a=0[v]"
     audio_in = len(inputs) // 8 + 1
-    mp4 = OUT / "how-it-works.mp4"
+    mp4, partial = OUT / "how-it-works.mp4", OUT / ".how-it-works.partial.mp4"  # swapped in only when complete
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(SRC), *inputs, "-i", str(wav),
                     "-filter_complex", graph, "-map", "[v]", "-map", f"{audio_in}:a", "-t", f"{total:.2f}",
                     "-c:v", "libx264", "-preset", "medium", "-tune", "stillimage", "-crf", "23", "-r", "30",
-                    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", str(mp4)], check=True)
+                    "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-movflags", "+faststart", "-f", "mp4", str(partial)],
+                   check=True)
+    os.replace(partial, mp4)
 
     vtt = ["WEBVTT", ""]
     for t, clip, text in plan:

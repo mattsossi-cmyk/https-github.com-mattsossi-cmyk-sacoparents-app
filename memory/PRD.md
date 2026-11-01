@@ -317,3 +317,12 @@ See `test_credentials.md`.
   signed-in parent's finish too.
 - Workbook link now https://www.amazon.com/gp/product/B0HMZZ687N?storeType=ebooks (still the book's ASIN).
 - Tested: /app/test_reports/iteration_199.json (backend 13/13, frontend 100%). Not yet published.
+
+
+## How It Works v4: six chapters + live video fix (2026-06)
+- Chapters now: Pick your path, Assessments, Privacy, Calmer messages, Foundation Statement, Safety (chapters.json).
+- Live bug: a deploy captured /videos/how-it-works.mp4 mid-encode (5.5 MB, no moov atom -> won't play). The build
+  script now encodes to videos/.how-it-works.partial.mp4 and os.replace()s it in when complete. Never deploy while
+  the build script runs. Redeploy queued with the complete 12,593,743-byte file.
+- Live host serves .vtt as application/octet-stream; HowItWorksVideo now fetches the VTT and uses a text/vtt blob URL
+  for the captions track (verified 48 cues load).

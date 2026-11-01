@@ -1,8 +1,23 @@
 [
   {
+    "id": "path",
+    "label": "Pick your path",
+    "start": 18.8
+  },
+  {
+    "id": "assessments",
+    "label": "Assessments",
+    "start": 31.5
+  },
+  {
     "id": "privacy",
     "label": "Privacy",
     "start": 49.4
+  },
+  {
+    "id": "messages",
+    "label": "Calmer messages",
+    "start": 124.2
   },
   {
     "id": "foundation",
