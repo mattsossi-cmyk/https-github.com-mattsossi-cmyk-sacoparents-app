@@ -25,7 +25,7 @@ function useCaptionsUrl() {
 
 // The founder's tour, read aloud in Shimmer, with chapter buttons. Captions stay off until the viewer taps CC.
 // resumeAt (seconds, from the account) offers Resume / Start over; onSpot reports where the parent stopped.
-export function HowItWorksVideo({ testid, onEnded, resumeAt, onSpot }) {
+export function HowItWorksVideo({ testid, onEnded, resumeAt, onSpot, onStart }) {
   const ref = useRef(null);
   const captions = useCaptionsUrl();
   const saved = useRef(0);
@@ -64,7 +64,10 @@ export function HowItWorksVideo({ testid, onEnded, resumeAt, onSpot }) {
           onEnded={onEnded}
           onPause={(e) => !e.currentTarget.ended && spot(e.currentTarget.currentTime)}
           onTimeUpdate={(e) => Math.abs(e.currentTarget.currentTime - saved.current) >= 15 && spot(e.currentTarget.currentTime)}
-          onPlay={() => setAsk(false)}
+          onPlay={() => {
+            setAsk(false);
+            onStart?.();
+          }}
           onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
           data-testid={testid}
           className="aspect-video w-full rounded-xl bg-[#2A1260] object-contain"

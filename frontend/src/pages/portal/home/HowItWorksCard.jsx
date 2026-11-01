@@ -4,11 +4,13 @@ import { HowItWorksVideo } from "../../../components/howItWorks/HowItWorksVideo"
 import { HowItWorksShare } from "../../../components/howItWorks/HowItWorksShare";
 import { HowItWorksNotes } from "../../../components/howItWorks/HowItWorksNotes";
 import { useHowItWorksStatus } from "../../../components/howItWorks/useHowItWorksStatus";
+import { DemoTourNudge, useDemoTourNudge } from "../../../components/howItWorks/DemoTourNudge";
 
 // Top of the parent home for everyone: the founder's "How it works" tour with a "Watched" tick and stopping point saved
 // on the account, and one-tap sending to the co-parent (hidden during a Safety Hold, in demo mode and when signed out).
-export function HowItWorksCard({ guest }) {
+export function HowItWorksCard({ guest, demo }) {
   const { s, setS, finished, saveSpot } = useHowItWorksStatus();
+  const nudge = useDemoTourNudge(demo);
   return (
     <section aria-labelledby="pd-how-it-works-title" data-testid="pd-how-it-works" className="rounded-2xl border border-[#E2DAF0] bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-start justify-between gap-3">
@@ -27,7 +29,8 @@ export function HowItWorksCard({ guest }) {
           </span>
         )}
       </div>
-      <HowItWorksVideo testid="pd-how-it-works-video" onEnded={finished} resumeAt={s?.position} onSpot={saveSpot} />
+      {nudge.show && <DemoTourNudge />}
+      <HowItWorksVideo testid="pd-how-it-works-video" onEnded={finished} resumeAt={s?.position} onSpot={saveSpot} onStart={nudge.started} />
       <p data-testid="pd-how-it-works-captions-hint" className="mt-2 text-[0.6875rem] text-[#4B4567]">
         Captions are available: tap CC on the player to turn them on.
       </p>

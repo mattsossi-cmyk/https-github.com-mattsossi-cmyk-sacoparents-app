@@ -4,7 +4,7 @@
    - network-first for HTML and API calls
    - falls back to last-good cache when offline */
 
-const VERSION = "sac-v3";
+const VERSION = "sac-v4"; // bump when a same-named picture/video/caption file is replaced (v4: Bexar courthouse art)
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 // Get help is never stored for offline use.
