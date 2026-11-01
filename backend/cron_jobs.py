@@ -92,6 +92,8 @@ async def cron_weekly_summary(request: Request):
     asyncio.create_task(run_judge_digests(db, send_email, app_url, EMAIL_FROM_NAME, logger))
     from research import run_provider_freshness
     asyncio.create_task(run_provider_freshness(db, send_email, app_url, EMAIL_FROM_NAME, logger))
+    from video_stats import run_video_digest
+    asyncio.create_task(run_video_digest(db, send_email, EMAIL_FROM_NAME, logger))
     return ack
 
 

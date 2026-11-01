@@ -1,4 +1,4 @@
-"""Anonymous watch counters for the narrated overview video + an OG-tagged share page for /overview.
+"""Anonymous watch counters for the narrated overview video + an OG-tagged share page for /overview + weekly admin digest.
 No user id, IP, cookie or user agent is stored: each event is {video, page, event, day}."""
 from datetime import datetime, timedelta, timezone
 from html import escape
@@ -12,6 +12,7 @@ from core import app_url
 VIDEOS = {"align-overview"}
 PAGES = {"landing", "dashboard", "overview"}
 EVENTS = ("play", "q25", "q50", "q75", "complete")
+PAGE_LABEL = {"landing": "Landing page", "dashboard": "Dashboard", "overview": "/overview page", "total": "All pages"}
 SHARE = {"align-overview": {"title": "SA CoParents Align — how it works, in under two minutes",
                             "description": "Two private parent assessments become one child-focused Joint Report, with the professional in control from start to finish. Built for San Antonio family professionals.",
                             "image": "/overview-og.jpg", "path": "/overview"}}
@@ -23,8 +24,72 @@ class VideoEventIn(BaseModel):
     event: str
 
 
-def build_router(db, get_current_user) -> APIRouter:
+async def _table(db, match: dict) -> dict:
+    rows = await db.video_events.aggregate([{"$match": match}, {"$group": {"_id": {"page": "$page", "event": "$event"}, "n": {"$sum": 1}}}]).to_list(200)
+    table = {p: {e: 0 for e in EVENTS} for p in sorted(PAGES)}
+    for row in rows:
+        table[row["_id"]["page"]][row["_id"]["event"]] = row["n"]
+    table["total"] = {e: sum(table[p][e] for p in PAGES) for e in EVENTS}
+    return table
+
+
+def _since(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def digest_html(name: str, week: dict, all_time: dict, from_name: str) -> str:
+    def row(p):
+        w, a = week[p], all_time[p]
+        rate = f"{round(w['complete'] / w['play'] * 100)}%" if w["play"] else "—"
+        bold = "font-weight:bold;" if p == "total" else ""
+        return (f'<tr><td style="padding:6px 8px;border-top:1px solid #eee;{bold}">{PAGE_LABEL[p]}</td>'
+                f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;{bold}">{w["play"]}</td>'
+                f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;{bold}">{w["complete"]}</td>'
+                f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;{bold}">{rate}</td>'
+                f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;color:#666;{bold}">{a["play"]} / {a["complete"]}</td></tr>')
+    rows = "".join(row(p) for p in ("landing", "dashboard", "overview", "total"))
+    return (
+        '<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+        f"<p>Hi {escape(name or 'there')},</p>"
+        f"<p>Your weekly count for the <strong>SA CoParents Align overview video</strong>: "
+        f"<strong>{week['total']['play']}</strong> play{'s' if week['total']['play'] != 1 else ''} and "
+        f"<strong>{week['total']['complete']}</strong> watched to the end in the last 7 days.</p>"
+        '<table style="border-collapse:collapse;width:100%;font-size:14px"><tr style="text-align:left;font-size:12px;color:#666;text-transform:uppercase">'
+        '<th style="padding:6px 8px">Page</th><th style="padding:6px 8px;text-align:right">Plays (7d)</th><th style="padding:6px 8px;text-align:right">Completed (7d)</th>'
+        '<th style="padding:6px 8px;text-align:right">Completion</th><th style="padding:6px 8px;text-align:right">All time plays / completed</th></tr>'
+        f"{rows}</table>"
+        f'<p><a href="{app_url()}/dashboard" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px;margin-top:12px">Open the admin dashboard</a></p>'
+        f'<p style="font-size:12px;color:#888">Sent every Monday morning by {escape(from_name)} to administrators. These are anonymous aggregate counts only: '
+        "no names, accounts, IP addresses, cookies or device details are collected or included.</p>"
+        "</td></tr></table>"
+    )
+
+
+async def run_video_digest(db, send_email, from_name: str, logger) -> None:
+    """Monday admin digest (called from the weekly-summary cron). Idempotent per ISO week."""
+    now = datetime.now(timezone.utc)
+    week = now.strftime("%G-W%V")
+    if await db.cron_runs.find_one({"job": "video-digest-sent", "week": week}):
+        return
+    week_t, all_t = await _table(db, {"day": {"$gte": _since(7)}}), await _table(db, {})
+    admins = await db.users.find({"role": "admin"}, {"_id": 0, "email": 1, "name": 1}).to_list(20)
+    sent = 0
+    for a in admins:
+        try:
+            await send_email(to=a["email"], subject=f"Overview video this week: {week_t['total']['play']} plays, {week_t['total']['complete']} completed - {from_name}",
+                             html=digest_html(a.get("name", ""), week_t, all_t, from_name), kind="video_digest", to_role="Admin")
+            sent += 1
+        except Exception as exc:
+            logger.warning("video digest to admin failed: %s", exc)
+    await db.cron_runs.insert_one({"job": "video-digest-sent", "week": week, "admins": sent, "at": now.isoformat()})
+
+
+def build_router(db, get_current_user, send_email=None, from_name: str = "SA CoParents Align") -> APIRouter:
     r = APIRouter()
+
+    def _admin(user):
+        if user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="Administrators only")
 
     @r.post("/video-stats/event")
     async def record(body: VideoEventIn):
@@ -35,18 +100,19 @@ def build_router(db, get_current_user) -> APIRouter:
 
     @r.get("/video-stats")
     async def stats(user=Depends(get_current_user)):
-        if user.get("role") != "admin":
-            raise HTTPException(status_code=403, detail="Administrators only")
-        since = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%d")
-        out = {}
-        for window, match in (("all_time", {}), ("last_30_days", {"day": {"$gte": since}})):
-            rows = await db.video_events.aggregate([{"$match": match}, {"$group": {"_id": {"page": "$page", "event": "$event"}, "n": {"$sum": 1}}}]).to_list(200)
-            table = {p: {e: 0 for e in EVENTS} for p in sorted(PAGES)}
-            for row in rows:
-                table[row["_id"]["page"]][row["_id"]["event"]] = row["n"]
-            table["total"] = {e: sum(table[p][e] for p in PAGES) for e in EVENTS}
-            out[window] = table
-        return {"video": "align-overview", "events": list(EVENTS), **out}
+        _admin(user)
+        out = {"all_time": await _table(db, {}), "last_30_days": await _table(db, {"day": {"$gte": _since(30)}}), "last_7_days": await _table(db, {"day": {"$gte": _since(7)}})}
+        last = await db.cron_runs.find_one({"job": "video-digest-sent"}, {"_id": 0, "at": 1}, sort=[("at", -1)])
+        return {"video": "align-overview", "events": list(EVENTS), "digest_last_sent": (last or {}).get("at"), **out}
+
+    @r.post("/video-stats/digest/send-test")
+    async def send_test(user=Depends(get_current_user)):
+        """Email the current admin this week's digest right now (does not affect the Monday schedule)."""
+        _admin(user)
+        week_t, all_t = await _table(db, {"day": {"$gte": _since(7)}}), await _table(db, {})
+        await send_email(to=user["email"], subject=f"[Test] Overview video this week: {week_t['total']['play']} plays, {week_t['total']['complete']} completed - {from_name}",
+                         html=digest_html(user.get("name", ""), week_t, all_t, from_name), kind="video_digest", to_role="Admin")
+        return {"ok": True}
 
     @r.get("/share/{video}", response_class=HTMLResponse)
     async def share(video: str):

@@ -7,6 +7,11 @@ import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const SHARE_URL = `${process.env.REACT_APP_BACKEND_URL}/api/share/align-overview`;
+const DOWNLOADS = [
+  { id: "mp4", href: "/align-overview.mp4", file: "SA-CoParents-Align-Overview.mp4", label: "Landscape 16:9", meta: "LinkedIn, YouTube, website · 4 MB" },
+  { id: "square", href: "/align-overview-square.mp4", file: "SA-CoParents-Align-Overview-Square.mp4", label: "Square 1:1", meta: "Instagram & LinkedIn feed · 1080×1080" },
+  { id: "vertical", href: "/align-overview-vertical.mp4", file: "SA-CoParents-Align-Overview-Vertical.mp4", label: "Vertical 9:16", meta: "Reels, Stories, TikTok · 1080×1920" },
+];
 
 export default function Overview() {
   usePageTitle("SA CoParents Align — Overview");
@@ -38,8 +43,15 @@ export default function Overview() {
           <span className="text-muted-foreground">Share this overview:</span>
           <input readOnly value={SHARE_URL} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 basis-64 rounded-md border border-border bg-white px-3 py-1.5 text-xs text-muted-foreground" aria-label="Share link" data-testid="overview-share-url" />
           <Button size="sm" variant="outline" onClick={copy} className="gap-1.5" data-testid="overview-copy-link-btn">{copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied ? "Link copied" : "Copy link"}</Button>
-          <a href="/align-overview.mp4" download="SA-CoParents-Align-Overview.mp4" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid="overview-download-mp4-link"><Download className="h-4 w-4" /> Download MP4 (1080p, 4 MB)</a>
           <Link to="/samples" className="text-brand-purple underline" data-testid="overview-samples-link">See sample reports</Link>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm" data-testid="overview-download-row">
+          <span className="text-muted-foreground">Download for social media:</span>
+          {DOWNLOADS.map((d) => (
+            <a key={d.id} href={d.href} download={d.file} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid={`overview-download-${d.id}-link`}>
+              <Download className="h-4 w-4" /> <span className="whitespace-nowrap">{d.label}</span> <span className="hidden sm:inline text-muted-foreground">· {d.meta}</span>
+            </a>
+          ))}
         </div>
         <p className="mt-3 text-xs text-muted-foreground max-w-2xl" data-testid="overview-privacy-line">Self-reported perspectives, not verdicts. Align gives no legal advice, therapy or custody evaluations. Watching this video records only anonymous play counts — no personal information.</p>
       </main>
