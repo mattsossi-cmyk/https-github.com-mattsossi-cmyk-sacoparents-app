@@ -349,3 +349,15 @@ See `test_credentials.md`.
 - JourneyShell door view renders <HowItWorksCard guest={!user || user.is_guest}/> for all visitors: signed-in parents,
   demo-mode guests and signed-out visitors. guest=true hides sending (Send to co-parent / Share link) and the
   co-parent notes; signed-out visitors save nothing (GET /me 401). Verified in preview (signed-out + demo). Publish queued.
+
+
+## 30-minute Self Journey (2026-11-01, publish queued)
+- /self-journey = founder's 8-step journey (pages/selfJourney30/). Old /self-journey/:step, /self-journey/guided[/:step],
+  /journey-library all redirect there. Signed-in (or auto guest) only; consent screen applies.
+- Safety step embeds today's 36-question Safety First (answers never saved); concern = any "yes" in part 1. Co-parenting
+  step opens today's 9-question assessment. Shows ~40 min until the founder sends the shorter checks (then set STEPS min).
+- Child needs: short forms (pages/selfJourney30/childNeedsShort.js); full Medical/Educational/Mental Health stay in Court path.
+- Backend backend/self_journey.py: GET/PUT/DELETE /api/self-journey/{user_id}, owner only, collection self_journeys.
+  First concern stamps concern_at (a retake never removes it) and latches Safety Hold on the parent's cases;
+  locked=true -> safety pathway (own flag or case hold), neutral wording. Export strips safety, concern_at, "Safety" tag.
+- Pending from founder: shorter safety check + shorter co-parenting assessment.

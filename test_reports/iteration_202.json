@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the new 30-minute Self Journey (/self-journey, sj30-*) end to end at 390x844, plus its backend (/api/self-journey/{user_id}). Backend: 10 of 10 pytest tests passed (owner 401/403, 422 for an unknown safety value, persistence, coop removed on concern, concern latch kept after a clear retake, locked accounts, old /me /pdf /certificate not shadowed, export privacy, Safety Hold latch on SA-AGR-TEST01 plus admin clear). Frontend: all legacy routes land on sj30-root. Step 0 works: 28+8 questions, missing alert, clear and concern results. Only {safety:'clear'} goes to the backend, never the answers. The full clear run (steps 1-7) works, with prefilled m1, the 3-value cap, draft/approve, the Co-Parenting Assessment opening and closing, short child-needs forms, print, and share to /share/professional. Save toast, autosave and resume after reload work. The concern path works (overlay, hotline box, safety-pathway CTA, coop hidden, safety med-note, locked after reload and after a 'clear' retake). Locked accounts sj30.concern and parent1 work. No TEST ONLY simulate buttons appeared. One failure: a signed-out visitor is not sent to login.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/coparenting-agreement/readiness", "issue": "After the admin cleared the hold, parent3 still has concern_at and GET /api/self-journey returns locked:true for them. Readiness for parent3 and parent4 is still 'ready', so a parent on the safety pathway can start an agreement. This follows the 'only an admin can clear' design; the user should confirm it is intended."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ProtectedRoute on /self-journey", "issue": "A signed-out visitor is NOT sent to login. ProtectedRoute (requireRealUser=false) starts a guest/demo session automatically, so the visitor sees the 'Before you continue' consent screen and then the journey as a guest. Reproduced with cookies and storage cleared: the URL stays /self-journey and consent-screen is shown.", "selector": "[data-testid=consent-screen]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Self Journey (mobile)", "issues": [
+        "The global app footer sits below the 100dvh column, so the window itself scrolls. The sj30 header (Save / Quick exit) and progress bar can scroll off screen (seen after finishing the safety check).",
+        "On Step 0 the intro says 'about 40 minutes' but the progress line says 'About 39 min left overall'. It is minor, but the numbers don't match.",
+        "Summary rows always say 'Completed' for steps 1-4 and 6, even when nothing was answered."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter202_self_journey30.py", "/app/test_reports/pytest/pytest_iter202.xml"],
+  "action_items": [
+    "Make /self-journey require a real sign-in: <ProtectedRoute requireRealUser> or equivalent, so signed-out visitors are redirected to /login instead of getting a guest session plus the consent screen.",
+    "Optional: hide the global footer on /self-journey, or make the page itself not scroll, so the journey header and Quick exit stay on screen.",
+    "Optional: make the 40 vs 39 minute numbers match on Step 0; give empty steps a summary status other than 'Completed'."
+  ],
+  "critical_code_review_comments": [
+    "Autosave runs only when the step or the safety result changes. Text typed on a step (q3, f1, f4, m2, m5, child-need goals) is lost if the tab closes before Next or Save. Consider a debounced autosave.",
+    "Once the result is concern, the PUT response sets locked=true, which hides the check immediately, so sj30-safety-retake can't be reached by a concern user. That is fine for the latch, but the retake was tested through the API: PUT safety:'clear' still returns locked:true and the UI still shows sj30-safety-locked.",
+    "SelfJourney30.jsx is 589 lines, close to the 700-line limit; content constants could go in their own file."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter202_self_journey30.py"],
+  "success_rate": {"backend": "100% (10/10)", "frontend": "~95% (all flows pass except signed-out redirect to login)"},
+  "seed_data_creation": "Registered test_sj30_<hex>@test.com (API test, now concern) and test_sj30ui_<hex>@test.com (UI concern path, now concern/locked). sj30.clear@test.com now has a complete journey (step 7, safety clear). parent3 now has self_journeys.concern_at (expected). The SA-AGR-TEST01 hold was latched and then cleared by admin (reason 'test cleanup after sj30 test'). Final readiness: parent3 'ready', parent4 'ready'; parent4 locked:false, parent3 locked:true (own flag).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Log in with page.request.post('/api/auth/login') (cookie). The sj30.clear user is no longer fresh; register a new user to test the clear path from Step 0. The Co-Parenting Assessment closes via data-testid=cp-back. Safety question buttons are {qid}-yes/-no/-unsure/-prefer-not; the high-concern overlay continues via hc-overlay-continue-button. Rerunning TestHoldLatch latches SA-AGR-TEST01 again and then clears it with the admin account (parent3 already has a concern, so new_concern is false on a second run, but safety_hold still latches through _flagged_since only if concern_at is newer than cleared_at, which it won't be. The hold assertion may fail on rerun; use fresh accounts or a fresh case if needed)."
+}

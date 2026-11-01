@@ -13,6 +13,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useOwnFooterLink } from "../../lib/footerLink";
+
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/self-journey`;
 
 // ---------- Content (edit copy and timings here) ----------
@@ -156,6 +158,7 @@ function Placeholder({ children }) {
 export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment, CoParentingAssessment, ChildNeedsAssessment }) {
   // authHeaders stays empty here: the app signs parents in with a cookie, sent by credentials: "include".
   const navigate = useNavigate();
+  useOwnFooterLink(); // the journey shows its own privacy links, so the page itself never scrolls
   const [s, setS] = useState(EMPTY);
   const [loaded, setLoaded] = useState(!userId);
   const [locked, setLocked] = useState(false); // on the safety pathway (own flag or a Safety Hold), never who or why
@@ -209,6 +212,14 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.safety]);
 
+  // Typed and tapped answers are saved shortly after the parent stops, so closing the tab loses nothing.
+  useEffect(() => {
+    if (!loaded) return undefined;
+    const t = setTimeout(() => save(true), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.text, s.tags, s.ratings, s.needResults, s.draft, s.approved, s.approach, s.stage, s.openNeed]);
+
   // ----- Derived values -----
   const step = s.step;
   const pg = STEPS[step];
@@ -237,7 +248,7 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
   const approaches = concern || level === "high" ? APPROACHES.filter((a) => a.id !== "coop") : APPROACHES;
   const needSel = NEEDS.filter((n) => tags("cn").includes(n.name));
 
-  const minsLeft = STEPS.slice(s.max, LAST).reduce((a, p) => a + p.min, 0);
+  const minsLeft = s.max >= LAST ? 0 : STEPS.slice(s.max).reduce((a, p) => a + p.min, 0);
   const pct = Math.round((Math.min(s.max, LAST) / LAST) * 100);
   const filled = (k) => !!(text(k).trim() || tags(k).length);
 
@@ -274,6 +285,15 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
     patch({ draft: parts.join(" ").replace(/\.\./g, "."), approved: false });
   };
 
+  // Summary: which sections have any answer yet (index 4, Foundation, uses its draft / approval).
+  const started = [
+    !!(s.stage || tags("q2").length || tags("q4").length || filled("q3")),
+    Object.keys(s.ratings).length > 0,
+    !!(s.approach || s.cpResult || tags("cpA").length || tags("cpD").length),
+    tags("cn").length > 0,
+    false,
+    !!(m1Sel.length || ["m4", "m2", "m5"].some(filled)),
+  ];
   const sections = ["Parenting Situation Overview", "Self Assessment Reflections", "Co-Parenting Relationship", "Child's Identified Needs", "Foundation Statement", "Mediation Preparation & Options", "Next Steps & Available Resources"];
 
   if (!loaded) return <div data-testid="sj30-loading" className="p-6 text-[#5E5672]">Loading your journey…</div>;
@@ -544,7 +564,8 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
           <>
             <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#E3DCF3]">
               {sections.map((name, i) => {
-                let status = i === 4 ? (s.approved ? "Approved by you" : "Draft — needs your approval") : i === 6 ? "Personalized to your answers" : "Completed";
+                let status = i === 4 ? (s.approved ? "Approved by you" : s.draft ? "Draft — needs your approval" : "Not started yet")
+                  : i === 6 ? "Personalized to your answers" : started[i] ? "Completed" : "Not started yet";
                 if (i === 5 && concern) status = "Safety pathway options";
                 return (
                   <div key={name} className="flex items-center justify-between gap-2.5 border-b border-[#ECE7F6] px-3.5 py-2.5">
@@ -571,6 +592,11 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
             </div>
           </>
         )}
+        <div className="mt-8 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[#5E5672] print:hidden" data-testid="sj30-privacy-links">
+          <a href="/privacy-notice" className="font-semibold text-[#5B3FA0] underline">Privacy Notice</a>
+          <a href="/who-can-see-my-information" className="font-semibold text-[#5B3FA0] underline">Who can see my information</a>
+          <a href="/help" className="font-semibold text-[#5B3FA0] underline">Get help</a>
+        </div>
       </main>
 
       {/* Footer */}

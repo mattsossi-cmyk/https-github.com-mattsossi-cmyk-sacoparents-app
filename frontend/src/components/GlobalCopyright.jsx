@@ -11,8 +11,8 @@ import { Link, useLocation } from "react-router-dom";
  */
 export default function GlobalCopyright() {
   const year = new Date().getFullYear();
-  // The Quick exit calendar shows no app name or footer.
-  if (useLocation().pathname === "/calendar") return null;
+  // The Quick exit calendar shows no app name or footer; the Self Journey has its own privacy links.
+  if (["/calendar", "/self-journey"].includes(useLocation().pathname)) return null;
   return (
     <div
       className="w-full border-t border-[#E5E0EE] bg-white/70 py-3 text-center"

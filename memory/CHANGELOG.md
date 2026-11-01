@@ -9894,3 +9894,13 @@ dashboard for sharing SELECTED completed reports with any professional.
   (global rate cap, pruning, mid-read fallback, note copy).
 - Earlier publishes this day: Self Journey 4 pages; From Alignment to Agreement; health & school points + proposal reminder.
 
+
+
+## 2026-11-01 — 30-minute Self Journey replaces old Self Journey (publish queued)
+- New: frontend/src/pages/selfJourney30/{SelfJourney30,index,JourneySafetyCheck,JourneyCoParentingCheck,JourneyChildNeeds}.jsx,
+  childNeedsShort.js; backend/self_journey.py rewritten (locked, concern_at, hold latch, soft clear).
+- Changed: App.js routes, ConsentGate (/self-journey needs consent), GlobalCopyright hidden on /self-journey,
+  foundation_hookup._flagged_since + self_assessment_reminders.is_safety_flagged read self_journeys.concern_at,
+  account_export/phi_access_routes use without_safety.
+- Report iteration_202.json: backend 10/10, frontend ~95%. Fixed afterwards: page scroll hiding Quick exit, 40 vs 39 min,
+  summary "Not started yet" statuses, debounced autosave. Guest auto-start on /self-journey kept (ProtectedRoute design).
