@@ -1,0 +1,19 @@
+{
+  "summary": "Tested this round's How It Works features end to end (backend pytest plus Playwright UI). Everything requested works: the static share page /how-it-works.html (OG and Twitter tags, a 1200x630 JPEG, forwards to /how-it-works), the home OG tags are unchanged, the Share link copies ${origin}/how-it-works.html and shows the toast 'Link copied', the chapter buttons appear in the order Privacy, Foundation Statement, Safety and jump to about 49.4/136.2/178.4s and start playing on both the dashboard card and the public page, /me returns coparent_watched/coparent_sent, the first finish of /watched sends one notice even with 5 calls at the same time, the co-parent notes show on the card and the watch page, nothing shows during a Safety Hold or when signed out, the workbook links on all placements are correct, and there is no horizontal overflow at 390 or 1920px.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_how_it_works.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Minor: coparent_watched = my sent_at && their watched_at, and it does not check that watched_at came after sent_at. If the co-parent watched before this parent ever sent the video, the sender still sees 'Your co-parent has watched the video.' The line is still true, so this is optional.",
+    "Minor: coparent_sent never expires (any past send counts). This is fine for the current wording.",
+    "The Court Ordered resources 'Alignment into Agreement Workbook' link was checked in code only (CourtOrderedView maps over BOOKS from AlignmentBooks.jsx, which uses REACT_APP_AIA_WORKBOOK_URL). It was not clicked in the UI."
+  ],
+  "updated_files": ["/app/backend/tests/test_how_it_works.py"],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "100%"},
+  "seed_data_creation": "Ran $unset how_it_works.watched_at for parent3 (user_f6130bc2835f) twice and finished the video again: once in pytest (5 POSTs at the same time) and once in the UI (ended event on /how-it-works). parent3 now has a fresh watched_at. parent4 now has 3 'watched' notices in total, each finish added exactly one.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest with export REACT_APP_BACKEND_URL=<frontend/.env value>. test_watched_first_finish_notifies_once_concurrent resets parent3's watched_at through Mongo itself. Skip the legal acknowledgement modal with localStorage sac_legal_ack_v1={version:'v1'}. Logging in with page.request.post('/api/auth/login') sets the cookies for the UI.",
+  "test_credentials": "parent3@test.com, parent4@test.com, parent1@test.com / TestPass123!"
+}

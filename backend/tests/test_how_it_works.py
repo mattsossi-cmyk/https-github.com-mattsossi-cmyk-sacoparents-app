@@ -32,7 +32,7 @@ def test_me_shape_cleared(email):
     r = login(email).get(f"{BASE_URL}/api/how-it-works/me")
     assert r.status_code == 200
     d = r.json()
-    assert set(d) == {"watched_at", "sent_at", "coparent_linked", "can_send"}
+    assert set(d) == {"watched_at", "sent_at", "coparent_linked", "can_send", "coparent_watched", "coparent_sent"}
     assert d["can_send"] is True and d["coparent_linked"] is True
     assert "no-store" in r.headers.get("cache-control", "")
 
@@ -95,3 +95,64 @@ def test_static_assets():
     assert "00:00:00.900" in v.text.split("\n\n")[1] and "Welcome to SA CoParents." in v.text.split("\n\n")[1]
     p = requests.get(f"{BASE_URL}/videos/how-it-works-poster.jpg")
     assert p.status_code == 200 and "image/jpeg" in p.headers.get("content-type", "")
+
+
+# --- iteration 199: co-parent watched note, share page, workbook
+WATCHED_NOTICE = "Your co-parent watched the \u201cHow it works\u201d video you sent."
+
+
+def test_me_coparent_flags():
+    d4 = login("parent4@test.com").get(f"{BASE_URL}/api/how-it-works/me").json()
+    d3 = login("parent3@test.com").get(f"{BASE_URL}/api/how-it-works/me").json()
+    assert d4["coparent_watched"] is True
+    assert d3["coparent_sent"] is True and d4["coparent_sent"] is True
+
+
+def test_hold_flags_off():
+    d = login("parent1@test.com").get(f"{BASE_URL}/api/how-it-works/me").json()
+    assert d["coparent_watched"] is False and d["coparent_sent"] is False
+
+
+def test_watched_first_finish_notifies_once_concurrent():
+    from concurrent.futures import ThreadPoolExecutor
+    from pymongo import MongoClient
+    from dotenv import load_dotenv
+    load_dotenv("/app/backend/.env")
+    db = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+    p3_id = "user_f6130bc2835f"
+    db.how_it_works.update_one({"user_id": p3_id}, {"$unset": {"watched_at": ""}})
+    p4 = login("parent4@test.com")
+    def cnt():
+        items = p4.get(f"{BASE_URL}/api/notifications/me").json()["items"]
+        return sum(1 for i in items if i["message"] == WATCHED_NOTICE and i["link"] == "/dashboard")
+    before = cnt()
+    assert p4.get(f"{BASE_URL}/api/how-it-works/me").json()["coparent_watched"] is False
+    p3 = login("parent3@test.com")
+    with ThreadPoolExecutor(5) as ex:
+        res = list(ex.map(lambda _: p3.post(f"{BASE_URL}/api/how-it-works/watched"), range(5)))
+    assert all(r.status_code == 200 for r in res), [r.text for r in res]
+    vals = {r.json()["watched_at"] for r in res}
+    assert len(vals) == 1, vals
+    assert cnt() == before + 1
+    # repeat finish does not notify again
+    p3.post(f"{BASE_URL}/api/how-it-works/watched")
+    assert cnt() == before + 1
+    assert p4.get(f"{BASE_URL}/api/how-it-works/me").json()["coparent_watched"] is True
+
+
+def test_share_page_and_og_image():
+    r = requests.get(f"{BASE_URL}/how-it-works.html")
+    assert r.status_code == 200 and "text/html" in r.headers.get("content-type", "")
+    t = r.text
+    assert 'og:title" content="How SA CoParents works"' in t
+    assert 'og:image" content="https://sacoparentsapp.online/images/how-it-works-og.jpg"' in t
+    assert 'og:image:width" content="1200"' in t and 'og:image:height" content="630"' in t
+    assert 'twitter:card" content="summary_large_image"' in t and "og:description" in t
+    assert 'url=/how-it-works"' in t
+    i = requests.get(f"{BASE_URL}/images/how-it-works-og.jpg")
+    assert i.status_code == 200 and "image/jpeg" in i.headers.get("content-type", "")
+    from PIL import Image
+    import io
+    assert Image.open(io.BytesIO(i.content)).size == (1200, 630)
+    home = requests.get(f"{BASE_URL}/").text
+    assert "joint-composite-og.png" in home and "how-it-works-og" not in home

@@ -303,3 +303,17 @@ See `test_credentials.md`.
   dashboard (pd-books, below How it works), signed-out home (home-books), agreement start (agreement-books), Court
   Ordered resources (aia-book / aia-workbook), watch page. Workbook URL given by user shares the book's ASIN B0HMZZ687N.
 - Tested: /app/test_reports/iteration_198.json (backend 100%, frontend 100%); fixed atomic send + single-column books.
+
+
+## How It Works v3: link preview, chapters, co-parent watched note (2026-06)
+- Shared link is now /how-it-works.html (frontend/public/how-it-works.html): OG/Twitter tags with the soccer picture
+  (/images/how-it-works-og.jpg, 1200x630) and a short description, then forwards to /how-it-works. Site index.html
+  OG tags unchanged. In-app notice still links /how-it-works.
+- Chapters (Privacy, Foundation Statement, Safety) under the player on the card and watch page; times come from
+  frontend/src/components/howItWorks/chapters.json, rewritten by scripts/build_how_it_works_video.py on each build.
+- GET /api/how-it-works/me adds coparent_watched (I sent it and they finished) and coparent_sent (they sent it to me);
+  both off during a Safety Hold. First finish (atomic) notifies the sender in-app: "Your co-parent watched the “How it
+  works” video you sent." Card + watch page show the neutral notes (HowItWorksNotes.jsx); the watch page saves a
+  signed-in parent's finish too.
+- Workbook link now https://www.amazon.com/gp/product/B0HMZZ687N?storeType=ebooks (still the book's ASIN).
+- Tested: /app/test_reports/iteration_199.json (backend 13/13, frontend 100%). Not yet published.
