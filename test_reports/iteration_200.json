@@ -1,0 +1,27 @@
+{
+  "summary": "Tested the How It Works Resume feature (backend pytest, 21/21 passing, plus Playwright on /dashboard and /how-it-works at 1920px and 390px). The video really played in headless Chromium. Working: POST /position (validation 0..600 with 422 outside, 401 when signed out, rounds to 0.1), /me.position, the overlay text 'Welcome back. You stopped at 2:10.', Resume (jumps to ~130s and plays), Start over (~0s and plays), no overlay at 0/3/4.9, saving on pause, saving every ~15s, saving on unmount, ended saves 0 plus /watched with the Watched tick shown, no save on unmount after the video ended, the same prompt in a fresh browser context, a chapter click hides the overlay and jumps (~50s), the watch page signed in (resume and start over), signed out (no overlay, only GET /me 401, no POSTs, no console errors), the share link copies ${origin}/how-it-works-video.html, the OG page tags, /how-it-works.html and /how-it-works-video.html both land on /how-it-works without looping, send 429 for parent3/parent4, captions track present, 6 chapters, and no overflow at 390px. ONE BUG: the overlay still shows when the saved spot is within 5s of the end (226 and 228 showed it; the duration is 230.18).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "HowItWorksVideo.jsx resume effect", "issue": "The Resume overlay shows for a position within 5s of the end (226 and 228 with duration 230.18). The effect runs when resumeAt arrives, which is before the video metadata loads (preload=metadata), so v.duration is NaN and the `v.duration && resumeAt > v.duration - 5` check is skipped. The effect never runs again on loadedmetadata.", "selector": "[data-testid=pd-how-it-works-video-resume], [data-testid=how-it-works-video-resume]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_how_it_works.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "HowItWorksVideo.jsx: run the near-end check again once the duration is known. Either add an onLoadedMetadata handler that calls setAsk(false) when resumeAt > duration - 5, or keep a known duration (~230s) as a fallback. Another option is to have the backend/saveSpot treat spots within 5s of the end as 0."
+  ],
+  "critical_code_review_comments": [
+    "On ended, a timeupdate save (e.g. 228.68) is sent just before saveSpot(0). The two POSTs race, so if the server applies them out of order the position stays near the end. Combined with the duration bug above, that would show a wrong Resume prompt. Consider skipping timeupdate saves when the time is within 5s of the end, or ignoring ended in timeupdate.",
+    "Resume triggers an extra POST of the resume point straight away (timeupdate |130-0| >= 15 because saved.current starts at 0). This is harmless, but you could initialise saved.current to resumeAt.",
+    "test_how_it_works.py test_me_shape_cleared expected the old /me keys. I updated it to include 'position'."
+  ],
+  "updated_files": ["/app/backend/tests/test_how_it_works.py"],
+  "success_rate": {"backend": "100% (21/21)", "frontend": "~95% (1 near-end threshold bug)"},
+  "seed_data_creation": "parent3's how_it_works.position was changed many times. It was reset to 0 at the end. parent3's watched_at is unchanged (already set).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with export REACT_APP_BACKEND_URL=<frontend/.env value>. Skip the legal modal with localStorage sac_legal_ack_v1={version:'v1'}, and log in via page.request.post('/api/auth/login'). The video plays in headless Chromium here (readyState 4). To retest the bug: set the position to 228, load /dashboard, and the overlay should NOT show.",
+  "test_credentials": "parent3@test.com, parent4@test.com / TestPass123!"
+}

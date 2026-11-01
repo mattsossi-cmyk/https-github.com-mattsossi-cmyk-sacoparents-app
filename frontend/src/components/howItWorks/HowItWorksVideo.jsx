@@ -30,10 +30,12 @@ export function HowItWorksVideo({ testid, onEnded, resumeAt, onSpot }) {
   const captions = useCaptionsUrl();
   const saved = useRef(0);
   const [ask, setAsk] = useState(false);
+  const [dur, setDur] = useState(0);
   useEffect(() => {
     const v = ref.current;
-    if (resumeAt > 5 && v.paused && v.currentTime < 1 && !(v.duration && resumeAt > v.duration - 5)) setAsk(true);
+    if (resumeAt > 5 && v.paused && v.currentTime < 1) setAsk(true);
   }, [resumeAt]);
+  const offer = ask && !(dur && resumeAt > dur - 5); // a spot in the last 5 seconds counts as finished
   useEffect(() => {
     const v = ref.current;
     return () => !v.ended && v.currentTime > 1 && onSpot?.(v.currentTime);
@@ -63,12 +65,13 @@ export function HowItWorksVideo({ testid, onEnded, resumeAt, onSpot }) {
           onPause={(e) => !e.currentTarget.ended && spot(e.currentTarget.currentTime)}
           onTimeUpdate={(e) => Math.abs(e.currentTarget.currentTime - saved.current) >= 15 && spot(e.currentTarget.currentTime)}
           onPlay={() => setAsk(false)}
+          onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
           data-testid={testid}
           className="aspect-video w-full rounded-xl bg-[#2A1260] object-contain"
         >
           {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
         </video>
-        {ask && <ResumePrompt at={resumeAt} testid={testid} onResume={() => jump(resumeAt)} onRestart={() => jump(0)} />}
+        {offer && <ResumePrompt at={resumeAt} testid={testid} onResume={() => jump(resumeAt)} onRestart={() => jump(0)} />}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to a chapter" data-testid={`${testid}-chapters`}>
         <span className="text-[0.6875rem] font-semibold text-[#4B4567]">Jump to:</span>

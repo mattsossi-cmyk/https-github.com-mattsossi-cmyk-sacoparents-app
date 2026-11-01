@@ -326,3 +326,16 @@ See `test_credentials.md`.
   the build script runs. Redeploy queued with the complete 12,593,743-byte file.
 - Live host serves .vtt as application/octet-stream; HowItWorksVideo now fetches the VTT and uses a text/vtt blob URL
   for the captions track (verified 48 cues load).
+
+
+## How It Works v5: resume + live loop fix (2026-06)
+- Resume: POST /api/how-it-works/position {seconds 0..600} saves where the parent stopped (on pause, every 15s,
+  on leaving the page; 0 when finished); GET /me returns position. HowItWorksVideo shows ResumePrompt ("Welcome back.
+  You stopped at m:ss" + Resume / Start over) when position > 5s and not in the last 5s. Shared hook
+  components/howItWorks/useHowItWorksStatus.js (card + watch page). Signed-out visitors: nothing saved.
+- Live loop fix: the live host serves /x from public/x.html, so /how-it-works.html shadowed the /how-it-works route
+  and reloaded forever. Share page renamed to public/how-it-works-video.html (shared link); /how-it-works.html now
+  redirects in React. See memory/learnings.md. Pre-existing: public/foundation-statement.html shadows the
+  /foundation-statement route on full page loads live (not changed; user to decide).
+- Live video check: live mp4 byte-identical to preview (12,593,743 bytes, 3:50, decodes cleanly), VTT identical,
+  OG image + poster 200. Tested: /app/test_reports/iteration_200.json (backend 21/21) + near-end fix self-tested.

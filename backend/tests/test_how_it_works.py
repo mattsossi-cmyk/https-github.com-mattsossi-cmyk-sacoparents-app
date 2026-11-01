@@ -32,7 +32,7 @@ def test_me_shape_cleared(email):
     r = login(email).get(f"{BASE_URL}/api/how-it-works/me")
     assert r.status_code == 200
     d = r.json()
-    assert set(d) == {"watched_at", "sent_at", "coparent_linked", "can_send", "coparent_watched", "coparent_sent"}
+    assert set(d) == {"watched_at", "sent_at", "coparent_linked", "can_send", "coparent_watched", "coparent_sent", "position"}
     assert d["can_send"] is True and d["coparent_linked"] is True
     assert "no-store" in r.headers.get("cache-control", "")
 
@@ -156,3 +156,39 @@ def test_share_page_and_og_image():
     assert Image.open(io.BytesIO(i.content)).size == (1200, 630)
     home = requests.get(f"{BASE_URL}/").text
     assert "joint-composite-og.png" in home and "how-it-works-og" not in home
+
+
+# --- resume position (saved on the account)
+def test_position_requires_auth():
+    assert requests.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": 10}).status_code == 401
+
+
+@pytest.mark.parametrize("bad", [-1, 600.1, 1000, "abc", None])
+def test_position_validation(bad):
+    s = login("parent3@test.com")
+    assert s.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": bad}).status_code == 422
+    assert s.post(f"{BASE_URL}/api/how-it-works/position", json={}).status_code == 422
+
+
+def test_position_roundtrip_and_rounding():
+    s = login("parent3@test.com")
+    r = s.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": 130.04})
+    assert r.status_code == 200 and r.json()["position"] == 130.0
+    r = s.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": 42.36})
+    assert r.json()["position"] == 42.4
+    me = s.get(f"{BASE_URL}/api/how-it-works/me").json()
+    assert me["position"] == 42.4 and me["watched_at"]  # watched tick untouched
+    # other device (fresh session) sees same
+    assert login("parent3@test.com").get(f"{BASE_URL}/api/how-it-works/me").json()["position"] == 42.4
+    # boundaries
+    assert s.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": 600}).status_code == 200
+    assert s.post(f"{BASE_URL}/api/how-it-works/position", json={"seconds": 0}).json()["position"] == 0
+    assert s.get(f"{BASE_URL}/api/how-it-works/me").json()["position"] == 0
+    # does not leak to co-parent
+    assert "position" in login("parent4@test.com").get(f"{BASE_URL}/api/how-it-works/me").json()
+
+
+def test_share_page_og_url_and_old_html():
+    t = requests.get(f"{BASE_URL}/how-it-works-video.html").text
+    assert 'og:url" content="https://sacoparentsapp.online/how-it-works-video.html"' in t
+    assert 'window.location.replace("/how-it-works")' in t
