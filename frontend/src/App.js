@@ -30,6 +30,7 @@ import Privacy from "@/pages/Privacy";
 import SampleReport from "@/pages/SampleReport";
 import Samples from "@/pages/Samples";
 import Overview from "@/pages/Overview";
+import Go from "@/pages/Go";
 import SampleLegalLensReport from "@/pages/SampleLegalLensReport";
 import SampleAgreement from "@/pages/SampleAgreement";
 import SampleFoundationStatement from "@/pages/SampleFoundationStatement";
@@ -143,6 +144,7 @@ function AppRoutes() {
             <Route path="/sample-mediation" element={<SampleReport fixedKey="mediation" />} />
             <Route path="/samples" element={<Samples />} />
             <Route path="/overview" element={<Overview />} />
+            <Route path="/go" element={<Go />} />
             <Route path="/samples/professional-report" element={<Navigate to="/samples/legal-lens-report" replace />} />
             <Route path="/samples/legal-lens-report" element={<SampleLegalLensReport />} />
             <Route path="/samples/coparenting-agreement" element={<SampleAgreement />} />

@@ -19,7 +19,7 @@ ${LI_TAGS}`,
 
 SA CoParents Align helps family professionals start where parents already agree — each parent answers privately, the professional stays in control, and nothing is automatic.
 
-Watch the two-minute overview → link in bio
+Watch the two-minute overview → link in bio (sacoparentsalign.com/go)
 
 ${IG_TAGS}`,
   },
@@ -35,7 +35,7 @@ ${LI_TAGS}`,
 
 A one-minute look at SA CoParents Align — private assessments for each parent, one child-focused report, and the professional in control. Nothing is automatic.
 
-Full overview → link in bio
+Full overview → link in bio (sacoparentsalign.com/go)
 
 ${IG_TAGS}`,
   },

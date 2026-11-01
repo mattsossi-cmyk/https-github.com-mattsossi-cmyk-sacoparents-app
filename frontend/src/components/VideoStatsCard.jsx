@@ -53,6 +53,7 @@ export const VideoStatsCard = () => {
         <p className="text-xs text-muted-foreground" data-testid="video-share-counts">
           Share link visitors ({WINDOWS.find(([k]) => k === window)[1].toLowerCase()}): <strong className="text-[#1F2A44]">{table.share?.visitor ?? 0}</strong>
           <span className="ml-2">· link-preview fetches by social networks: {table.share?.preview_bot ?? 0}</span>
+          <span className="ml-2">· bio link (/go) arrivals: <strong className="text-[#1F2A44]">{table.share?.bio_link ?? 0}</strong></span>
         </p>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-testid="video-digest-row">

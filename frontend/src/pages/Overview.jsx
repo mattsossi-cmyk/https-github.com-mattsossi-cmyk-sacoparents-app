@@ -8,13 +8,25 @@ import { SocialCutPicker } from "@/components/SocialCutPicker";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 const SHARE_URL = `${process.env.REACT_APP_BACKEND_URL}/api/share/align-overview`;
+const BIO_URL = `${window.location.origin}/go`;
+
+const CopyField = ({ label, value, hint, testId }) => {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm" data-testid={`${testId}-row`}>
+      <span className="text-muted-foreground w-36 shrink-0">{label}</span>
+      <input readOnly value={value} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 basis-64 rounded-md border border-border bg-white px-3 py-1.5 text-xs text-muted-foreground" aria-label={label} data-testid={`${testId}-url`} />
+      <Button size="sm" variant="outline" onClick={copy} className="gap-1.5" data-testid={`${testId}-copy-btn`}>{copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied ? "Copied" : "Copy"}</Button>
+      {hint && <span className="basis-full text-xs text-muted-foreground -mt-1 pl-0 sm:pl-[9.75rem]">{hint}</span>}
+    </div>
+  );
+};
 
 export default function Overview() {
   usePageTitle("SA CoParents Align — Overview");
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(SHARE_URL); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
-  };
   return (
     <div className="min-h-screen bg-background" data-testid="overview-page">
       <header className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between">
@@ -35,12 +47,14 @@ export default function Overview() {
             cta={<Link to="/auth?mode=register" data-testid="overview-video-cta-link"><Button size="sm" data-testid="overview-video-cta-btn">Create a free professional account <ArrowRight className="h-4 w-4 ml-1" /></Button></Link>}
           />
         </div>
-        <div className="mt-8 flex flex-wrap items-center gap-3 text-sm" data-testid="overview-share-row">
-          <span className="text-muted-foreground">Share this overview:</span>
-          <input readOnly value={SHARE_URL} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 basis-64 rounded-md border border-border bg-white px-3 py-1.5 text-xs text-muted-foreground" aria-label="Share link" data-testid="overview-share-url" />
-          <Button size="sm" variant="outline" onClick={copy} className="gap-1.5" data-testid="overview-copy-link-btn">{copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />} {copied ? "Link copied" : "Copy link"}</Button>
-          <a href="/align-overview.mp4" download="SA-CoParents-Align-Overview.mp4" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid="overview-download-mp4-link"><Download className="h-4 w-4" /> Download landscape MP4 <span className="hidden sm:inline text-muted-foreground">· 16:9, 4 MB</span></a>
-          <Link to="/samples" className="text-brand-purple underline" data-testid="overview-samples-link">See sample reports</Link>
+        <div className="mt-8 space-y-3" data-testid="overview-links-block">
+          <CopyField label="Share this overview:" value={SHARE_URL} hint="For LinkedIn, email and messages — shows the cover image as the link preview." testId="overview-share" />
+          <CopyField label="Instagram bio link:" value={BIO_URL} hint="Short link for your Instagram or TikTok bio. Arrivals are counted anonymously." testId="overview-bio" />
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="text-muted-foreground w-36 shrink-0">Downloads:</span>
+            <a href="/align-overview.mp4" download="SA-CoParents-Align-Overview.mp4" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid="overview-download-mp4-link"><Download className="h-4 w-4" /> Download landscape MP4 <span className="hidden sm:inline text-muted-foreground">· 16:9, 4 MB</span></a>
+            <Link to="/samples" className="text-brand-purple underline" data-testid="overview-samples-link">See sample reports</Link>
+          </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground max-w-2xl" data-testid="overview-privacy-line">Self-reported perspectives, not verdicts. Align gives no legal advice, therapy or custody evaluations. Watching this video records only anonymous play counts — no personal information.</p>
         <SocialCutPicker />

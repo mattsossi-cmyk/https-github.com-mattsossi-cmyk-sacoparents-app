@@ -16,7 +16,8 @@ EVENTS = ("play", "q25", "q50", "q75", "complete")
 PAGE_LABEL = {"landing": "Landing page", "dashboard": "Dashboard", "overview": "/overview page", "total": "All pages"}
 # link-preview fetchers (LinkedIn, Facebook, Slack, X, iMessage...) are counted apart from people; the UA string itself is never stored
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|embed|facebookexternalhit|linkedin|twitter|slack|whatsapp|telegram|discord|skype|pinterest|curl|wget|python-requests|httpx|headless", re.I)
-SHARE_KINDS = ("visitor", "preview_bot")
+SHARE_KINDS = ("visitor", "preview_bot", "bio_link")
+ARRIVAL_SOURCES = {"go": "bio_link"}  # /go (Instagram bio short link) -> counted as bio_link arrivals
 SHARE = {"align-overview": {"title": "SA CoParents Align — how it works, in under two minutes",
                             "description": "Two private parent assessments become one child-focused Joint Report, with the professional in control from start to finish. Built for San Antonio family professionals.",
                             "image": "/overview-og.jpg", "path": "/overview"}}
@@ -26,6 +27,10 @@ class VideoEventIn(BaseModel):
     video: str
     page: str
     event: str
+
+
+class ArrivalIn(BaseModel):
+    source: str
 
 
 async def _table(db, match: dict) -> dict:
@@ -72,7 +77,8 @@ def digest_html(name: str, week: dict, all_time: dict, from_name: str) -> str:
     rows = "".join(row(p) for p in ("landing", "dashboard", "overview", "total"))
     ws, als = week.get("share", {}), all_time.get("share", {})
     share_line = (f"<p style=\"font-size:14px\">Share link (<code>/api/share/align-overview</code>): <strong>{ws.get('visitor', 0)}</strong> visitor{'s' if ws.get('visitor', 0) != 1 else ''} in the last 7 days "
-                  f"({ws.get('preview_bot', 0)} link-preview fetch{'es' if ws.get('preview_bot', 0) != 1 else ''} by social networks), {als.get('visitor', 0)} visitors all time.</p>")
+                  f"({ws.get('preview_bot', 0)} link-preview fetch{'es' if ws.get('preview_bot', 0) != 1 else ''} by social networks), {als.get('visitor', 0)} visitors all time. "
+                  f"Bio link (<code>/go</code>): <strong>{ws.get('bio_link', 0)}</strong> arrival{'s' if ws.get('bio_link', 0) != 1 else ''} in the last 7 days, {als.get('bio_link', 0)} all time.</p>")
     return (
         '<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
         f"<p>Hi {escape(name or 'there')},</p>"
@@ -122,6 +128,15 @@ def build_router(db, get_current_user, send_email=None, from_name: str = "SA CoP
         if body.video not in VIDEOS or body.page not in PAGES or body.event not in EVENTS:
             raise HTTPException(status_code=400, detail="Unknown video, page or event")
         await db.video_events.insert_one({"video": body.video, "page": body.page, "event": body.event, "day": datetime.now(timezone.utc).strftime("%Y-%m-%d")})
+        return {"ok": True}
+
+    @r.post("/video-stats/arrival")
+    async def arrival(body: ArrivalIn):
+        """Anonymous arrival counter for short links such as /go (Instagram bio). Stores only {video, kind, day}."""
+        kind = ARRIVAL_SOURCES.get(body.source)
+        if not kind:
+            raise HTTPException(status_code=400, detail="Unknown source")
+        await db.share_visits.insert_one({"video": "align-overview", "kind": kind, "day": datetime.now(timezone.utc).strftime("%Y-%m-%d")})
         return {"ok": True}
 
     @r.get("/video-stats")

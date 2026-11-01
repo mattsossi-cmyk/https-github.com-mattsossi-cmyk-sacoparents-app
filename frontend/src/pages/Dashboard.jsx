@@ -43,6 +43,7 @@ import { PipelineStepper } from "@/components/dashboard/PipelineStepper";
 import { AlignAssistant } from "@/components/AlignAssistant";
 import { SampleTour, useSampleTour, TourButton, PRO_TOUR } from "@/components/SampleTour";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
+import { EmailSignatureCard } from "@/components/EmailSignatureCard";
 import { VideoStatsCard } from "@/components/VideoStatsCard";
 
 export default function Dashboard() {
@@ -428,6 +429,7 @@ export default function Dashboard() {
 
         {isPro && user?.role === "professional" && <ProZipPrompt />}
         {isPro && <OverviewVideoCard />}
+        {isPro && <EmailSignatureCard user={user} />}
         {isPro && <TrainingRefresherBanner />}
         {isPro && <ProContactCard />}
         {isPro && <InviteReminderPanel />}

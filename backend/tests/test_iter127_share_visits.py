@@ -32,7 +32,7 @@ def test_stats_and_digest_include_share_counts():
     admin = new_user(API, "professional", "Share Admin")
     MONGO.users.update_one({"email": admin.email}, {"$set": {"role": "admin"}})
     d = admin.get(f"{API}/video-stats").json()
-    assert d["share_kinds"] == ["visitor", "preview_bot"]
+    assert d["share_kinds"] == ["visitor", "preview_bot", "bio_link"]
     for w in ("last_7_days", "last_30_days", "all_time"):
         assert d[w]["share"]["visitor"] >= 1 and d[w]["share"]["preview_bot"] >= 1
     assert d["last_7_days"]["share"]["visitor"] <= d["all_time"]["share"]["visitor"]
@@ -42,3 +42,18 @@ def test_stats_and_digest_include_share_counts():
     html = digest_html("Admin", t, t, "SA CoParents Align")
     assert "4</strong> visitors in the last 7 days" in html and "2 link-preview fetches" in html
     assert admin.post(f"{API}/video-stats/digest/send-test").status_code == 200
+
+
+def test_go_arrivals_are_counted_as_bio_link():
+    assert requests.post(f"{API}/video-stats/arrival", json={"source": "newsletter"}, timeout=10).status_code == 400
+    assert requests.post(f"{API}/video-stats/arrival", json={"source": "go"}, timeout=10).status_code == 200
+    doc = MONGO.share_visits.find_one({"kind": "bio_link"}, sort=[("_id", -1)])
+    assert doc and set(doc) == {"_id", "video", "kind", "day"}
+    admin = new_user(API, "professional", "Go Admin")
+    MONGO.users.update_one({"email": admin.email}, {"$set": {"role": "admin"}})
+    d = admin.get(f"{API}/video-stats").json()
+    assert "bio_link" in d["share_kinds"] and d["last_7_days"]["share"]["bio_link"] >= 1
+    from video_stats import digest_html, EVENTS  # noqa: E402
+    t = {p: {e: 0 for e in EVENTS} for p in ("landing", "dashboard", "overview", "total")}
+    t["share"] = {"visitor": 0, "preview_bot": 0, "bio_link": 3}
+    assert "3</strong> arrivals in the last 7 days" in digest_html("Admin", t, t, "SA CoParents Align")
