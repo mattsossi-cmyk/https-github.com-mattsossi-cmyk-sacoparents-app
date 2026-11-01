@@ -29,7 +29,7 @@ SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_h
                "code_hash", "otp", "secret", "access_token", "refresh_token"}
 # Safety answers, flags and plans are left out of the file (it may be opened on a shared device).
 SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety", "agreement_holds",
-                      "agreement_hold_log", "nd_assessments", "nd_coordinator_alerts", "safety_flag_lifts"}
+                      "agreement_hold_log", "nd_assessments", "nd_coordinator_alerts", "safety_flag_lifts", "safety_reviews"}
 SAFETY_KEYS = {"safety_ack", "safety_plan"}
 # A record is safety material when one of these says "safety" (screen results, safety steps, safety pathway sends).
 SAFETY_MARKS = ("source", "assessment", "category", "label", "group", "step_id")

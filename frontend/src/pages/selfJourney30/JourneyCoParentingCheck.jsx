@@ -18,7 +18,7 @@ export function JourneyCoParentingCheck({ onComplete, concern, done }) {
   return (
     <div className="flex flex-col gap-2 rounded-[14px] border border-[#E3DCF3] p-4">
       <div className="text-[15px] font-extrabold">Co-Parenting Assessment</div>
-      <div className="text-[13px] text-[#5E5672]">9 questions · about 10 minutes. Only you see your answers.</div>
+      <div className="text-[13px] text-[#5E5672]">67 questions · about 11 minutes. Only you see your answers.</div>
       {finished && (
         <div data-testid="sj30-cp-done" className="rounded-[10px] bg-[#EEF7F1] px-3 py-2 text-sm font-bold text-[#1D6B40]">
           Finished ✓ Your results are saved on your account.

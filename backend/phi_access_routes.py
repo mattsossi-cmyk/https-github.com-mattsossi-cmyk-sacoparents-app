@@ -126,6 +126,8 @@ async def export_my_data(
         "collections": {},
     }
     for coll in _PHI_COLLECTIONS:
+        if coll == "safety_assessments":  # safety answers and results never leave in an export
+            continue
         rows = await db[coll].find(
             {"user_id": user.user_id}, {"_id": 0},
         ).to_list(length=None)
@@ -162,6 +164,7 @@ async def delete_my_account(
         res = await db[coll].delete_many({"user_id": user.user_id})
         counts[coll] = res.deleted_count
     counts["self_journeys"] = (await db.self_journeys.delete_many({"user_id": user.user_id})).deleted_count
+    counts["safety_reviews"] = (await db.safety_reviews.delete_many({"user_id": user.user_id})).deleted_count
     # De-identify audit log — do not delete.
     await db.phi_access_log.update_many(
         {"user_id": user.user_id},

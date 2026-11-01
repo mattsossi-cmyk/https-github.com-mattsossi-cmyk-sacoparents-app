@@ -37,8 +37,9 @@ const STEPS = [
     intro: "Here is everything you have worked through. Review, edit any section, or download it to share." },
 ];
 const LAST = STEPS.length - 1;
-// Safety and Co-parenting use today's full checks (about 10 min each) until the shorter ones arrive.
-STEPS[0].intro = STEPS[0].intro.replace("{total}", STEPS.reduce((a, p) => a + p.min, 0));
+// Safety and Co-parenting are about 10 min each with today's full checks, 3 and 4 with the shorter ones (admin switches).
+const stepMin = (i, config) => (i === 0 && config.branching_safety ? 3 : i === 3 && config.short_coparenting ? 4 : STEPS[i].min);
+const sumMin = (from, config) => STEPS.slice(from).reduce((a, _p, k) => a + stepMin(from + k, config), 0);
 
 const STAGES = [
   { id: "separated", label: "Just separated or divorcing", reco: [1, 2, 4] },
@@ -75,11 +76,13 @@ const ISSUE_MAP = {
   Money: ["Child expenses"],
 };
 
+// Every parent sees the same path label whatever their safety result, so a glance at the screen reveals nothing.
+const PATH_NAME = "Your path: structured co-parenting";
 const LEVELS = {
-  cooperative: { name: "Your path: cooperative co-parenting", cp: "Shared decisions and joint planning can work well for your family. Use this page to plan together.", med: "Mediation can help you turn shared decisions into a written parenting plan.", boundary: "Agree on how and when you'll communicate, and keep it about your child." },
-  difficult: { name: "Your path: difficult communication", cp: "Short, structured written messages and clear agreements can keep things calmer. Focus on one topic at a time.", med: "A mediator can keep discussions structured. Write your key points down beforehand so you stay focused.", boundary: "Written messages, one topic at a time, with an agreed reply window." },
-  high: { name: "Your path: high conflict", cp: "Keep communication brief, factual and in writing. Parallel parenting lets each home run on its own routines with less contact.", med: "Ask about separate-room (shuttle) mediation or a mediator experienced with high-conflict cases.", boundary: "Brief, factual, written-only contact through a co-parenting app." },
-  safety: { name: "Your path: safety first", cp: "Based on your safety check, this page won't suggest direct communication. Parallel parenting and structured, written tools may be a better fit.", med: "Because your safety check flagged concerns, joint mediation may not be appropriate. Options to ask a professional about include separate-room mediation, attorney-assisted negotiation, or protective measures.", boundary: "No direct contact. Use protected or third-party channels only." },
+  cooperative: { name: PATH_NAME, cp: "Shared decisions and joint planning can work well for your family. Use this page to plan together.", med: "Mediation can help you turn shared decisions into a written parenting plan.", boundary: "Agree on how and when you'll communicate, and keep it about your child." },
+  difficult: { name: PATH_NAME, cp: "Short, structured written messages and clear agreements can keep things calmer. Focus on one topic at a time.", med: "A mediator can keep discussions structured. Write your key points down beforehand so you stay focused.", boundary: "Written messages, one topic at a time, with an agreed reply window." },
+  high: { name: PATH_NAME, cp: "Keep communication brief, factual and in writing. Parallel parenting lets each home run on its own routines with less contact.", med: "Ask about separate-room (shuttle) mediation or a mediator experienced with high-conflict cases.", boundary: "Brief, factual, written-only contact through a co-parenting app." },
+  safety: { name: PATH_NAME, cp: "This page focuses on parallel parenting and structured, written tools that need little direct contact.", med: "Formats to ask a professional about include separate-room mediation and attorney-assisted negotiation.", boundary: "Contact through protected or third-party channels only." },
 };
 
 const DONE_MSGS = ["", "You took a first step by naming what matters most to you and your child.", "You took a positive step toward understanding yourself as a parent.", "You've mapped out how co-parenting works today. That's not easy.", "You put your child's needs at the center of your planning.", "You named the principles that will guide your decisions.", "You're better prepared for the conversations ahead."];
@@ -163,6 +166,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
   const [s, setS] = useState(EMPTY);
   const [loaded, setLoaded] = useState(!userId);
   const [locked, setLocked] = useState(false); // on the safety pathway (own flag or a Safety Hold), never who or why
+  const [config, setConfig] = useState({});
   const [toast, setToast] = useState("");
   const [celebrate, setCelebrate] = useState(0);
   const toastTimer = useRef(null);
@@ -180,7 +184,10 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
     if (!userId) return;
     fetch(`${API}/${encodeURIComponent(userId)}`, { credentials: "include", headers: authHeaders })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (data && data.state) setS({ ...EMPTY, ...data.state }); if (data) setLocked(!!data.locked); })
+      .then((data) => {
+        if (data && data.state) setS({ ...EMPTY, ...data.state });
+        if (data) { setLocked(!!data.locked); setConfig(data.config || {}); }
+      })
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -194,7 +201,11 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ state: s }),
       });
-      if (r.ok) setLocked(!!(await r.json()).locked);
+      if (r.ok) {
+        const d = await r.json();
+        setLocked(!!d.locked);
+        if (d.state && d.state.safety !== s.safety) patch({ safety: d.state.safety });
+      }
       if (!silent) flash(r.ok ? "Progress saved. You can pick up right here anytime." : "Couldn't save just now. Please try again.");
     } catch { if (!silent) flash("Couldn't save just now. Please try again."); }
   };
@@ -225,7 +236,8 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
   // ----- Derived values -----
   const step = s.step;
   const pg = STEPS[step];
-  const concern = s.safety === "concern" || locked;
+  // "review" = an amber result waiting for a reviewer: the safety pathway until they decide.
+  const concern = s.safety === "concern" || s.safety === "review" || locked;
   const stage = STAGES.find((x) => x.id === s.stage) || null;
   const level = concern ? "safety" : s.stage === "highConflict" ? "high" : s.stage === "communication" ? "difficult" : "cooperative";
   const L = LEVELS[level];
@@ -250,7 +262,8 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
   const approaches = concern || level === "high" ? APPROACHES.filter((a) => a.id !== "coop") : APPROACHES;
   const needSel = NEEDS.filter((n) => tags("cn").includes(n.name));
 
-  const minsLeft = s.max >= LAST ? 0 : STEPS.slice(s.max).reduce((a, p) => a + p.min, 0);
+  const minsLeft = s.max >= LAST ? 0 : sumMin(s.max, config);
+  const pgMin = stepMin(step, config);
   const pct = Math.round((Math.min(s.max, LAST) / LAST) * 100);
   const filled = (k) => !!(text(k).trim() || tags(k).length);
 
@@ -262,7 +275,6 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
   const canNext = step !== 0 || preview || locked || s.safety !== "none";
   let cta = pg.cta;
   if (preview && step === LAST) cta = "Sign in to start my journey →";
-  if (step === 0 && concern) cta = "Continue on My Safety Pathway →";
 
   const goTo = (i) => { if (i <= s.max) { setCelebrate(0); patch({ step: i }); } };
   const next = () => {
@@ -336,7 +348,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
           ))}
         </div>
         <div className="flex justify-between gap-2 text-xs text-[#5E5672]">
-          <span data-testid="sj30-page-minutes">{step === LAST ? "Review your journey" : `This page: about ${pg.min} min`}</span>
+          <span data-testid="sj30-page-minutes">{step === LAST ? "Review your journey" : `This page: about ${pgMin} min`}</span>
           <span data-testid="sj30-mins-left">{minsLeft ? `About ${minsLeft} min left overall` : "All steps done"}</span>
         </div>
       </div>
@@ -349,7 +361,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
             <div className="flex-1">
               <div className="text-[15px] font-extrabold">Step {celebrate} complete</div>
               <div className="mt-0.5 text-sm leading-snug">{DONE_MSGS[celebrate]}</div>
-              <div className="mt-1 text-[13px] text-[#2F5D43]">{step === LAST ? "Now: review your journey" : `Now: ${pg.title} · about ${pg.min} min`}</div>
+              <div className="mt-1 text-[13px] text-[#2F5D43]">{step === LAST ? "Now: review your journey" : `Now: ${pg.title} · about ${pgMin} min`}</div>
             </div>
             <button type="button" aria-label="Dismiss" onClick={() => setCelebrate(0)} data-testid="sj30-celebrate-dismiss" className="-mt-2 h-11 w-11 flex-none">✕</button>
           </div>
@@ -372,7 +384,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
         </div>
         <h1 data-testid="sj30-title" className="mb-2.5 mt-1.5 font-['Lora',Georgia,serif] text-[26px] font-semibold leading-tight">{pg.title}</h1>
         <p className="mb-4 text-[15px] leading-relaxed text-[#4A4358]">
-          {preview && step === LAST ? "Once you're signed in, everything you work through comes together here, ready to download or share with a professional." : pg.intro}
+          {preview && step === LAST ? "Once you're signed in, everything you work through comes together here, ready to download or share with a professional." : pg.intro.replace("{total}", sumMin(0, config))}
         </p>
         {countLabel && <div className="-mt-2.5 mb-4 text-[13px] font-bold text-[#3E2A78]">{countLabel}</div>}
 
@@ -385,14 +397,15 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
                 <a href="/login?redirect=%2Fself-journey" data-testid="sj30-safety-signin-link" className="mt-2 block font-extrabold text-[#5B3FA0] underline">Sign in to take it</a>
               </Note>
             ) : locked ? (
-              <Note warn title="Your journey follows the safety pathway" testid="sj30-safety-locked">
-                It keeps to steps that don't need direct contact or joint sessions with the other parent. Only an SA CoParents professional can change this.
+              <Note title={PATH_NAME} testid="sj30-safety-locked">
+                This step is already set up for your account. You can go straight to Step 1.
               </Note>
             ) : (
             <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#E3DCF3] p-4">
               <div className="text-[15px] font-extrabold">Family Violence &amp; Communication Safety Assessment</div>
               {SafetyAssessment
-                ? <SafetyAssessment status={s.safety} onResult={(r) => patch({ safety: r, approach: r === "concern" && s.approach === "coop" ? null : s.approach })} />
+                ? <SafetyAssessment status={s.safety} config={config} later={!!s.safetyLater} onLater={() => patch({ safetyLater: true })}
+                    onResult={(r) => patch({ safety: r, safetyLater: false, approach: r !== "clear" && s.approach === "coop" ? null : s.approach })} />
                 : <>
                     <Placeholder>[Existing safety assessment embeds here]</Placeholder>
                     <div className="mt-2 text-xs font-bold text-[#5E5672]">TEST ONLY — SIMULATE A RESULT</div>
@@ -406,17 +419,15 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
                   </>}
             </div>
             )}
-            {s.safety === "clear" && !locked && (
-              <div data-testid="sj30-safety-clear" className="mt-3.5 rounded-xl bg-[#EEF7F1] p-3.5 text-sm leading-relaxed text-[#1F4D33]">You're ready to begin. If anything changes, you can return to this check at any time.</div>
-            )}
-            {concern && (
-              <div data-testid="sj30-safety-concern" className="mt-3.5 flex flex-col gap-2 rounded-xl border border-[#F3D7A8] bg-[#FFF4E5] p-3.5 text-sm leading-relaxed text-[#5C3A00]">
-                <div className="font-extrabold">Help is available right now</div>
+            {!preview && (locked || s.safety !== "none") && (
+              <div data-testid="sj30-safety-resources" className="mt-3.5 flex flex-col gap-2 rounded-xl border border-[#E3DCF3] bg-[#F7F4FD] p-3.5 text-sm leading-relaxed text-[#4A4358]">
+                <div className="font-extrabold text-[#221C30]">{PATH_NAME}</div>
+                <div>You&rsquo;re ready to begin. If anything changes, you can come back to this step at any time.</div>
+                <div className="border-t border-[#E3DCF3] pt-2 font-bold text-[#221C30]">Help is always here</div>
                 <div>If you are in immediate danger, call 911.</div>
-                <div>National Domestic Violence Hotline: <a href="tel:18007997233" className="font-bold text-[#5C3A00]">1-800-799-7233</a> or text START to 88788.</div>
-                <div>Family Violence Prevention Services (San Antonio, 24/7): <a href="tel:2107338810" className="font-bold text-[#5C3A00]">210-733-8810</a></div>
-                <div>Bexar County Family Justice Center: <a href="tel:2106310100" className="font-bold text-[#5C3A00]">210-631-0100</a></div>
-                <div className="border-t border-[#F3D7A8] pt-2">You can still continue. Your journey will skip anything that requires direct contact or joint sessions with the other parent.</div>
+                <div>National Domestic Violence Hotline: <a href="tel:18007997233" className="font-bold text-[#3E2A78]">1-800-799-7233</a> or text START to 88788.</div>
+                <div>Family Violence Prevention Services (San Antonio, 24/7): <a href="tel:2107338810" className="font-bold text-[#3E2A78]">210-733-8810</a></div>
+                <div>Bexar County Family Justice Center: <a href="tel:2106310100" className="font-bold text-[#3E2A78]">210-631-0100</a></div>
               </div>
             )}
           </>
@@ -473,10 +484,10 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
         {/* 3 · CO-PARENTING */}
         {step === 3 && (
           <>
-            <Note warn={level === "safety"} title={L.name} testid="sj30-cp-note">{L.cp}</Note>
+            <Note title={L.name} testid="sj30-cp-note">{L.cp}</Note>
             <div className="mb-4">
               {CoParentingAssessment
-                ? <CoParentingAssessment concern={concern} done={!!s.cpResult} onComplete={(r) => patch({ cpResult: r })} />
+                ? <CoParentingAssessment concern={concern} config={config} done={!!s.cpResult} onComplete={(r) => patch({ cpResult: r })} />
                 : <Placeholder>[Existing Co-Parenting Assessment embeds here]</Placeholder>}
             </div>
             <div className="mb-2 text-sm font-bold">Which approach feels closest to right for now?</div>
@@ -568,7 +579,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
         {/* 6 · MEDIATION */}
         {step === 6 && (
           <>
-            <Note warn={level === "safety"} title={L.name} testid="sj30-med-note">{L.med}</Note>
+            <Note title={L.name} testid="sj30-med-note">{L.med}</Note>
             <div className="flex flex-col gap-3.5">
               <Group legend="Issues to address" hint={!s.tags.m1 && m1Default.length ? "Prefilled from your Step 1 concerns. Tap to change." : "Tap any that apply"}>
                 <Chips options={ISSUES} selected={m1Sel} onToggle={toggleTag("m1", m1Default)} testid="sj30-m1" />
@@ -588,9 +599,8 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
           <>
             <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#E3DCF3]">
               {sections.map((name, i) => {
-                let status = i === 4 ? (s.approved ? "Approved by you" : s.draft ? "Draft — needs your approval" : "Not started yet")
+                const status = i === 4 ? (s.approved ? "Approved by you" : s.draft ? "Draft — needs your approval" : "Not started yet")
                   : i === 6 ? "Personalized to your answers" : started[i] ? "Completed" : "Not started yet";
-                if (i === 5 && concern) status = "Safety pathway options";
                 return (
                   <div key={name} className="flex items-center justify-between gap-2.5 border-b border-[#ECE7F6] px-3.5 py-2.5">
                     <div>

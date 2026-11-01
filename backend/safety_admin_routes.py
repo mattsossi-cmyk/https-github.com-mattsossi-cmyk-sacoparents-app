@@ -1,8 +1,10 @@
-"""Admin-only data for /admin/safety: active Safety Holds, parents on the safety pathway, and the action log.
+"""Admin-only data for /admin/safety: amber/red safety-check reviews, active Safety Holds, parents on the safety
+pathway, Self Journey switches and the action log.
 
 Clearing a hold uses POST /api/coparenting-agreement/holds/{case_id}/clear (reason required, logged).
 Lifting a flag needs a reason, is logged in safety_flag_lifts, and resets that parent's Self Journey safety result
-so a new concern counts again. Parents are never told; nothing here reaches exports, notifications or integrations.
+so a new concern counts again. An amber review is moved to the safety pathway or kept on the standard path; a red one
+is marked reviewed. Parents are never told; nothing here reaches exports, notifications or integrations.
 """
 from typing import Any, Dict, Iterable
 
@@ -13,13 +15,21 @@ from fastapi.responses import JSONResponse
 from analytics_routes import require_admin
 from auth import UserPublic, get_db
 from case_safety import CASES, case_ids_for
-from foundation_hookup import HOLD_LOG, HOLDS, _now
+from foundation_hookup import HOLD_LOG, HOLDS, _now, latch_holds_for
+from journey_settings import DEFAULTS, LOG as SETTINGS_LOG, journey_settings, set_journey_setting
+from safety_branching import display
 from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS, flag_sources, lifted_by_admin, lifted_by_professional
 from self_assessment_reminders import is_safety_flagged
+from self_journey import REVIEWS
 
 router = APIRouter(prefix="/admin/safety", tags=["admin-safety"])
 NO_STORE = {"Cache-Control": "no-store"}
 CAP = 500
+# decision -> (status it applies to, log label)
+DECISIONS = {"moved": ("pending", "Amber review: moved to safety pathway"),
+             "kept": ("pending", "Amber review: kept on standard path"),
+             "reviewed": ("open", "Red result reviewed")}
+SETTING_NAMES = {"branching_safety": "Branching safety check", "short_coparenting": "Short co-parenting check"}
 
 
 async def _people(db, ids: Iterable[str]) -> Dict[str, Dict[str, Any]]:
@@ -69,15 +79,68 @@ async def _log(db):
              "reason": r.get("reason")} for r in holds]
     rows += [{"at": r.get("lifted_at"), "action": "Flag lifted", "target": (who.get(r.get("user_id")) or {}).get("name") or r.get("user_id"),
               "by": email(r.get("by")), "reason": r.get("reason")} for r in lifts]
+    decided = await db[REVIEWS].find({"decided_at": {"$ne": None}}, {"_id": 0, "user_id": 1, "status": 1, "decided_at": 1,
+                                                                    "decided_by": 1, "decision_note": 1}).sort("decided_at", -1).to_list(30)
+    settings = await db[SETTINGS_LOG].find({}, {"_id": 0}).sort("at", -1).to_list(30)
+    who = await _people(db, [r.get("decided_by") for r in decided] + [r.get("user_id") for r in decided] + [r.get("by") for r in settings])
+    rows += [{"at": r.get("decided_at"), "action": DECISIONS[r["status"]][1], "target": (who.get(r.get("user_id")) or {}).get("name") or r.get("user_id"),
+              "by": (who.get(r.get("decided_by")) or {}).get("email") or r.get("decided_by"), "reason": r.get("decision_note")}
+             for r in decided if r.get("status") in DECISIONS]
+    rows += [{"at": r.get("at"), "action": f"{SETTING_NAMES.get(r.get('name'), r.get('name'))} turned {'on' if r.get('value') else 'off'}",
+              "target": "Self Journey", "by": (who.get(r.get("by")) or {}).get("email") or r.get("by"), "reason": None} for r in settings]
     return sorted(rows, key=lambda r: str(r["at"] or ""), reverse=True)[:30]
+
+
+async def _reviews(db):
+    open_rows = await db[REVIEWS].find({"status": {"$in": ["pending", "open"]}}, {"_id": 0}).sort("created_at", -1).to_list(CAP)
+    who = await _people(db, [r["user_id"] for r in open_rows])
+    out = []
+    for r in open_rows:
+        p = who.get(r["user_id"]) or {}
+        out.append({"review_id": r["review_id"], "user_id": r["user_id"], "name": p.get("name"), "email": p.get("email"),
+                    "tier": r["tier"], "status": r["status"], "created_at": r.get("created_at"), "items": display(r.get("answers") or {}),
+                    "combo_red": (r.get("flags") or {}).get("combo_red"), "note": r.get("note"), "contact": r.get("contact") or {}})
+    return out
 
 
 @router.get("/overview")
 async def overview(_admin: UserPublic = Depends(require_admin), db=Depends(get_db)):
     holds = await _holds(db)
     flagged, truncated = await _flagged(db, {h["case_id"] for h in holds})
-    body = {"holds": holds, "flagged": flagged, "flagged_truncated": truncated, "log": await _log(db)}
+    body = {"holds": holds, "flagged": flagged, "flagged_truncated": truncated, "reviews": await _reviews(db),
+            "settings": await journey_settings(db), "log": await _log(db)}
     return JSONResponse(jsonable_encoder(body), headers=NO_STORE)
+
+
+@router.put("/settings")
+async def update_setting(body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin), db=Depends(get_db)):
+    name = body.get("name")
+    if name not in DEFAULTS or not isinstance(body.get("value"), bool):
+        raise HTTPException(400, "Unknown setting.")
+    return JSONResponse(await set_journey_setting(db, name, body["value"], admin.user_id), headers=NO_STORE)
+
+
+@router.post("/reviews/{review_id}/decide")
+async def decide_review(review_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin),
+                        db=Depends(get_db)):
+    decision, note = body.get("decision"), str(body.get("note") or "").strip()[:500]
+    if len(note) < 5:
+        raise HTTPException(400, "Please add a short note about your review.")
+    review = await db[REVIEWS].find_one({"review_id": review_id}, {"_id": 0, "user_id": 1, "status": 1})
+    if not review:
+        raise HTTPException(404, "Review not found.")
+    if decision not in DECISIONS or review["status"] != DECISIONS[decision][0]:
+        raise HTTPException(409, "This review has already been decided, or that choice doesn't apply to it.")
+    uid, now = review["user_id"], _now()
+    await db[REVIEWS].update_one({"review_id": review_id}, {"$set": {"status": decision, "decided_at": now,
+                                                                    "decided_by": admin.user_id, "decision_note": note}})
+    if decision == "moved":
+        # Same as a red result: the parent's journey goes to the safety pathway and their cases are held.
+        await db.self_journeys.update_one({"user_id": uid}, {"$set": {"state.safety": "concern", "concern_at": now}}, upsert=True)
+        await latch_holds_for(db, uid)
+    elif decision == "kept" and not await db[REVIEWS].find_one({"user_id": uid, "status": "pending"}, {"_id": 1}):
+        await db.self_journeys.update_one({"user_id": uid, "state.safety": "review"}, {"$set": {"state.safety": "clear"}})
+    return JSONResponse({"status": decision}, headers=NO_STORE)
 
 
 @router.post("/flags/{user_id}/lift")
