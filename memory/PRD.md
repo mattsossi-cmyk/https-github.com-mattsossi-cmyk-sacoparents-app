@@ -370,3 +370,15 @@ See `test_credentials.md`.
   Admin lift counts only for flags raised before it (safety_gate.lifted_by_admin; hold latch honours it too).
 - Old guided Self Journey progress NOT carried over (user chose "Everyone starts fresh"); count on /admin/accounts.
 - Branching safety check: founder's draft PDF under review by safety advisor; NOT built. Safety step still 36 questions.
+
+## Branching safety check, reviews, short co-parenting, neutral wording (2026-11-01, publish queued)
+- Branching check (backend/safety_branching.py = single source of questions, branching and tiers; UI in
+  pages/selfJourney30/branching/). Admin switch branching_safety, default ON (founder: approved as written).
+  Green -> clear (answers not stored); amber -> state "review" (safety pathway in UI, no hold) + safety_reviews pending;
+  red -> concern + concern_at + Safety Hold + review "open". Retake never clears a pending review or a concern.
+- /admin/safety: reviews card (answers, note, safe contact; Move / Keep / Mark reviewed, note required, logged),
+  settings card (branching_safety, short_coparenting), action log includes reviews + setting changes.
+- Short co-parenting check: 10 verbatim questions from the 67-question assessment (one per section), saved into
+  cp_assessments + report; min 5 answers. Admin switch short_coparenting default OFF until the founder approves.
+- Neutral wording: every parent sees "Your path: structured co-parenting"; same close screen + help numbers for all.
+- /me/export now skips safety_assessments; account deletion removes safety_reviews.

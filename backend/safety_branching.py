@@ -92,8 +92,10 @@ def visible(answers: Dict[str, Any]) -> List[str]:
         if sec == "context":
             shown = any(flag_of(BY_ID[i], answers.get(i)) in ("red", "amber", "skipped_red") for i in out)
         elif sec != "core":
-            opener = answers.get(OPENERS[sec])
-            shown = opener is not None and opener != "no"
+            opener_id = OPENERS[sec]
+            opener = answers.get(opener_id)
+            allowed = {k for k, _ in KINDS[BY_ID[opener_id]["kind"]]} | {SKIP}
+            shown = opener in allowed and opener != "no"
         else:
             shown = True
         if shown:

@@ -9912,3 +9912,10 @@ dashboard for sharing SELECTED completed reports with any professional.
   SelfJourney30 preview mode, App.js routes, AdminDashboard link, AdminAccountCounts stat, account_export excludes
   safety_flag_lifts. Report iteration_203.json 100%/100%; minor items fixed afterwards (guests out of flag list, hold
   names from users, lift honoured by hold latch, preview copy, login form first).
+
+## 2026-11-01 — Branching safety check + amber reviews + short co-parenting check + neutral wording
+- New: backend/safety_branching.py, backend/journey_settings.py; frontend selfJourney30/branching/*,
+  ShortCoParentingCheck.jsx, adminSafety/ReviewCards.jsx. Changed: self_journey.py (safety-check POST, review state,
+  config), safety_admin_routes.py (reviews, settings), phi_access_routes.py, account_export.py, SelfJourney30.jsx.
+- iteration_204: backend 22/22 + 24/24 regression; 2 UI bugs fixed after (safetyLater autosave, red close screen
+  kept identical; locked note only for parents who never took the check). visible() tightened to valid openers.

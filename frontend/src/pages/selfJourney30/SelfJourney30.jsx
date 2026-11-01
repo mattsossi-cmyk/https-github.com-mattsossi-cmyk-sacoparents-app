@@ -167,6 +167,8 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
   const [loaded, setLoaded] = useState(!userId);
   const [locked, setLocked] = useState(false); // on the safety pathway (own flag or a Safety Hold), never who or why
   const [config, setConfig] = useState({});
+  // The "already set up" note only for parents locked when the page opened, so a fresh result's close screen never changes.
+  const [lockedAtLoad, setLockedAtLoad] = useState(false);
   const [toast, setToast] = useState("");
   const [celebrate, setCelebrate] = useState(0);
   const toastTimer = useRef(null);
@@ -186,7 +188,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && data.state) setS({ ...EMPTY, ...data.state });
-        if (data) { setLocked(!!data.locked); setConfig(data.config || {}); }
+        if (data) { setLocked(!!data.locked); setLockedAtLoad(!!data.locked); setConfig(data.config || {}); }
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -231,7 +233,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
     const t = setTimeout(() => save(true), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.text, s.tags, s.ratings, s.needResults, s.draft, s.approved, s.approach, s.stage, s.openNeed]);
+  }, [s.text, s.tags, s.ratings, s.needResults, s.draft, s.approved, s.approach, s.stage, s.openNeed, s.safetyLater]);
 
   // ----- Derived values -----
   const step = s.step;
@@ -396,7 +398,7 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
                 The safety check is private to your account, so it needs you to be signed in. In this preview you can still look at the other steps.
                 <a href="/login?redirect=%2Fself-journey" data-testid="sj30-safety-signin-link" className="mt-2 block font-extrabold text-[#5B3FA0] underline">Sign in to take it</a>
               </Note>
-            ) : locked ? (
+            ) : lockedAtLoad && s.safety === "none" ? (
               <Note title={PATH_NAME} testid="sj30-safety-locked">
                 This step is already set up for your account. You can go straight to Step 1.
               </Note>

@@ -7,6 +7,7 @@ import { useCoparentingDone } from "../portal/selfJourney/useCoparentingDone";
 // Draft short check: one question per section of today's 67-question assessment, word for word, saved the same way
 // so the co-parenting report and next steps keep working. Shown only when an admin turns it on.
 export const SHORT_IDS = ["s1q3", "s2q1", "s3q1", "s4q7", "s5q5", "s6q5", "s7q6", "s8q1", "s9q3", "s10q6"];
+const MIN_ANSWERS = 5; // enough for a meaningful report; the rest can be skipped
 
 export function ShortCoParentingCheck({ onComplete, done }) {
   const { user } = useAuth();
@@ -61,9 +62,9 @@ export function ShortCoParentingCheck({ onComplete, done }) {
         </div>
       ))}
       {err && <p role="alert" className="text-sm font-semibold text-[#B42318]" data-testid="sj30-cp-error">{err}</p>}
-      <button type="button" disabled={busy || !Object.keys(answers).length} onClick={save} data-testid="sj30-cp-save"
+      <button type="button" disabled={busy || Object.keys(answers).length < MIN_ANSWERS} onClick={save} data-testid="sj30-cp-save"
         className="min-h-[48px] rounded-xl bg-[#5B3FA0] text-[15px] font-extrabold text-white disabled:opacity-40">
-        {busy ? "Saving…" : "Save my answers"}
+        {busy ? "Saving…" : Object.keys(answers).length < MIN_ANSWERS ? `Answer at least ${MIN_ANSWERS} to save` : "Save my answers"}
       </button>
     </div>
   );
