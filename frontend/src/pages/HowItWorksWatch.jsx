@@ -1,23 +1,16 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { AlignmentBooksCard } from "@/components/books/AlignmentBooks";
 import { HowItWorksNotes } from "@/components/howItWorks/HowItWorksNotes";
 import { HowItWorksVideo } from "@/components/howItWorks/HowItWorksVideo";
-import { api } from "@/lib/api";
+import { useHowItWorksStatus } from "@/components/howItWorks/useHowItWorksStatus";
 import { quickExitAction } from "./portal/JourneyShell";
 import { SafetyCrisisStrip } from "./portal/SafetyCrisisStrip";
 
 // Public watch page for the shared "How it works" link: the video, the books and a way in. No sign-in needed; a
-// signed-in parent's finish is saved like on the dashboard card.
+// signed-in parent's finish and stopping point are saved like on the dashboard card.
 export default function HowItWorksWatch() {
-  const [s, setS] = useState(null);
-  useEffect(() => {
-    api.get("/how-it-works/me").then((r) => setS(r.data)).catch(() => setS(null));
-  }, []);
-  const finished = () => {
-    if (s && !s.watched_at) api.post("/how-it-works/watched").then((r) => setS((p) => ({ ...p, watched_at: r.data.watched_at }))).catch(() => {});
-  };
+  const { s, finished, saveSpot } = useHowItWorksStatus();
   return (
     <div className="min-h-screen bg-[#F7F4FC] pb-36" data-testid="how-it-works-page">
       <header className="bg-[#3D1A78] px-4 py-3 text-white">
@@ -35,7 +28,7 @@ export default function HowItWorksWatch() {
           <p className="mt-1 text-sm text-[#4B4567]">Two parents. Different perspectives. One shared goal: meeting the needs of their child.</p>
         </div>
         <section className="rounded-2xl border border-[#E2DAF0] bg-white p-3 shadow-sm">
-          <HowItWorksVideo testid="how-it-works-video" onEnded={finished} />
+          <HowItWorksVideo testid="how-it-works-video" onEnded={finished} resumeAt={s?.position} onSpot={saveSpot} />
           <p className="mt-2 text-[0.6875rem] text-[#4B4567]">About 4 minutes. Captions: tap CC on the player.</p>
           <HowItWorksNotes s={s} testid="how-it-works" />
         </section>

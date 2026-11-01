@@ -325,6 +325,7 @@ function AppRoutes() {
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
         <Route path="/watch" element={<Watch />} />
         <Route path="/how-it-works" element={<HowItWorksWatch />} />
+        <Route path="/how-it-works.html" element={<Navigate to="/how-it-works" replace />} />
 
         {/* Old safety screen links open the Safety First check-in. */}
         <Route path="/safety-assessment" element={<Navigate to="/safety-first" replace />} />

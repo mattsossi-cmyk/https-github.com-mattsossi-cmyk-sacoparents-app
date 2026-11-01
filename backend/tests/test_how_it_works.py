@@ -141,7 +141,7 @@ def test_watched_first_finish_notifies_once_concurrent():
 
 
 def test_share_page_and_og_image():
-    r = requests.get(f"{BASE_URL}/how-it-works.html")
+    r = requests.get(f"{BASE_URL}/how-it-works-video.html")
     assert r.status_code == 200 and "text/html" in r.headers.get("content-type", "")
     t = r.text
     assert 'og:title" content="How SA CoParents works"' in t
