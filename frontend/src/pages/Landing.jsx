@@ -15,7 +15,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { DemoVideoButton } from "@/components/DemoVideoButton";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 
-const POSTER_IMG = "/align-hero-ai.jpg";
+const POSTER_IMG = "/align-hero-riverwalk.jpg";
 
 const STEPS = [
   { n: 1, key: "invite", icon: Mail, title: "Invite", body: "The professional opens the case and invites each parent privately — parents never exchange codes." },
@@ -79,7 +79,7 @@ export default function Landing() {
           <div className="absolute -top-4 -right-4 w-full h-full bg-secondary rounded-xl -z-10" />
           <img
             src={POSTER_IMG}
-            alt="Two paths, purple and teal, converging into one around a child at the centre — SA CoParents Align"
+            alt="SA CoParents Align — two parents on the San Antonio River Walk, a child at the centre, a professional on the bridge between them. Building on different perspectives, creating a shared future."
             className="rounded-xl shadow-xl w-full"
             data-testid="hero-image"
           />
