@@ -53,6 +53,8 @@ export default function AdminAccountCounts() {
           <Stat label="Professionals" value={data?.professionals} testid="admin-counts-professionals" />
           <Stat label="New · last 30 days" value={data?.created_last_30_days} testid="admin-counts-new30"
             sub={data ? `${data.created_last_30_days_parents} parents · ${data.created_last_30_days_professionals} professionals` : null} />
+          <Stat label="Old Self Journey progress" value={data?.old_self_journey_progress} testid="admin-counts-old-journey"
+            sub="Accounts with answers saved in the old guided Self Journey. Not carried over; still saved." />
         </div>
         <p className="text-xs text-[#6E6787] mt-5 leading-relaxed max-w-2xl" data-testid="admin-counts-note">
           Accounts have no role field, so &ldquo;professional&rdquo; means an account that has created a court code or joint case;

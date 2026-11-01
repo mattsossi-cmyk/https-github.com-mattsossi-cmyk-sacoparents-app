@@ -32,6 +32,9 @@ class JourneyOut(BaseModel):
 
 
 async def current_user_id(user: UserPublic = Depends(get_current_user)) -> str:
+    # Demo (guest) sessions get a read-only preview in the app; nothing of theirs is read or saved here.
+    if user.is_guest:
+        raise HTTPException(status_code=403, detail="Sign in to start your Self Journey.")
     return user.user_id
 
 

@@ -11,6 +11,7 @@ import PolicyRefreshBanner from "@/components/PolicyRefreshBanner";
 import BackToDashboardPill from "@/components/BackToDashboardPill";
 import GlobalCrisisStrip from "@/components/GlobalCrisisStrip";
 import SelfJourney30Page from "@/pages/selfJourney30";
+import AdminSafety from "@/pages/adminSafety/AdminSafety";
 import PrivacyGuard from "@/components/PrivacyGuard";
 import DomainGuard from "@/components/DomainGuard";
 
@@ -322,6 +323,7 @@ function AppRoutes() {
         <Route path="/plan-options" element={<Navigate to="/" replace />} />
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
+        <Route path="/admin/safety" element={<ProtectedRoute requireRealUser><AdminSafety /></ProtectedRoute>} />
         <Route path="/watch" element={<Watch />} />
         <Route path="/how-it-works" element={<HowItWorksWatch />} />
         <Route path="/how-it-works.html" element={<Navigate to="/how-it-works" replace />} />
@@ -375,8 +377,8 @@ function AppRoutes() {
           element={<SacoparentsPortal />}
         />
         <Route path="/journey" element={<SacoparentsPortal />} />
-        {/* 30-minute Self Journey (signed in, saved privately to the parent's account); every old link opens it. */}
-        <Route path="/self-journey" element={<ProtectedRoute><SelfJourney30Page /></ProtectedRoute>} />
+        {/* 30-minute Self Journey: sign-in required (a demo session sees a read-only preview); every old link opens it. */}
+        <Route path="/self-journey" element={<ProtectedRoute requireRealUser><SelfJourney30Page /></ProtectedRoute>} />
         <Route path="/self-journey/:stepId" element={<Navigate to="/self-journey" replace />} />
         <Route path="/self-journey/guided" element={<Navigate to="/self-journey" replace />} />
         <Route path="/self-journey/guided/:step" element={<Navigate to="/self-journey" replace />} />

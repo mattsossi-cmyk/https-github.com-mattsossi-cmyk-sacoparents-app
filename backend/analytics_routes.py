@@ -385,6 +385,9 @@ async def admin_account_counts(request: Request, _admin: UserPublic = Depends(re
         "created_last_30_days_parents": new_30d - new_pros_30d,
         "created_last_30_days_professionals": new_pros_30d,
         "guest_sessions": await db.users.count_documents({"is_guest": True}),
+        # Parents with saved answers in the old guided Self Journey (not carried over; still saved).
+        "old_self_journey_progress": await db.users.count_documents({**real, "user_id": {"$in": await db.self_journey_progress.distinct(
+            "user_id", {"progress": {"$nin": [None, {}]}})}}),
         "generated_at": _iso(_now()),
     }
 

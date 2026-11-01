@@ -8,12 +8,14 @@ Invitations to professionals are never gated here.
 """
 from __future__ import annotations
 
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
 
 from fastapi import HTTPException
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 BLOCKED_LEVEL_CEILING = 2
+LIFTS = "safety_flag_lifts"  # admin lifts of a parent's safety flag (reason + who + when)
 
 NOT_AVAILABLE_CODE = "not_available"
 NOT_AVAILABLE = "This isn't available right now. Safety First on SACOparentsAlign is the next step."
@@ -48,11 +50,50 @@ async def lifted_by_professional(db: AsyncIOMotorDatabase, user_id: str) -> bool
     return False
 
 
+def _when(v: Any) -> Optional[datetime]:
+    if isinstance(v, datetime):
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+async def flag_sources(db: AsyncIOMotorDatabase, user_id: str) -> Dict[str, Any]:
+    """When each of this parent's safety flags was raised, by source. Internal and admin use only."""
+    out: Dict[str, Any] = {}
+    ps = await db.portal_state.find_one({"user_id": user_id}, {"_id": 0, "safety_ack": 1}) or {}
+    ack = ps.get("safety_ack") or {}
+    if ack.get("flagged"):
+        out["Earlier safety quick check"] = ack.get("date")
+    doc = await db.safety_assessments.find_one({"user_id": user_id}, {"_id": 0, "result.level": 1, "created_at": 1},
+                                               sort=[("created_at", -1)]) or {}
+    level = (doc.get("result") or {}).get("level")
+    if isinstance(level, (int, float)) and level <= BLOCKED_LEVEL_CEILING:
+        out["Saved safety assessment"] = doc.get("created_at")
+    sj = await db.self_journeys.find_one({"user_id": user_id, "concern_at": {"$ne": None}}, {"_id": 0, "concern_at": 1})
+    if sj:
+        out["Self Journey safety check"] = sj["concern_at"]
+    return out
+
+
+async def lifted_by_admin(db: AsyncIOMotorDatabase, user_id: str, sources: Dict[str, Any]) -> bool:
+    """An admin lifted this parent's flag after every flag they have now; a newer flag counts again."""
+    lift = await db[LIFTS].find_one({"user_id": user_id}, {"_id": 0, "lifted_at": 1}, sort=[("lifted_at", -1)])
+    at = _when((lift or {}).get("lifted_at"))
+    if at is None:
+        return False
+    return all(_when(t) is None or _when(t) <= at for t in sources.values())
+
+
 async def is_blocked(db: AsyncIOMotorDatabase, user_id: str) -> bool:
     level = await _latest_safety_level(db, user_id)
     if level is None or level > BLOCKED_LEVEL_CEILING:
         return False
-    return not await lifted_by_professional(db, user_id)
+    if await lifted_by_professional(db, user_id):
+        return False
+    return not await lifted_by_admin(db, user_id, await flag_sources(db, user_id))
 
 
 async def require_ipv_clearance(db: AsyncIOMotorDatabase, user_id: str) -> None:

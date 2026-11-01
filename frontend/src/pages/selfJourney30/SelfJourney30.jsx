@@ -155,7 +155,8 @@ function Placeholder({ children }) {
 }
 
 // ---------- Main component ----------
-export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment, CoParentingAssessment, ChildNeedsAssessment }) {
+export default function SelfJourney({ userId, preview = false, authHeaders = {}, SafetyAssessment, CoParentingAssessment, ChildNeedsAssessment }) {
+  // preview: a demo (guest) visitor can look through every step read-only; nothing is saved.
   // authHeaders stays empty here: the app signs parents in with a cookie, sent by credentials: "include".
   const navigate = useNavigate();
   useOwnFooterLink(); // the journey shows its own privacy links, so the page itself never scrolls
@@ -185,6 +186,7 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (silent) => {
+    if (preview) { if (!silent) flash("This is a preview, so nothing is saved. Sign in to keep your answers."); return; }
     if (!userId) { if (!silent) flash("Progress saved on this device only (no user signed in)."); return; }
     try {
       const r = await fetch(`${API}/${encodeURIComponent(userId)}`, {
@@ -257,14 +259,14 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
   if (step === 2) countLabel = `${Object.keys(s.ratings).length} of 6 rated · all optional`;
   if (step === 6) countLabel = `${(m1Sel.length ? 1 : 0) + ["m4", "m2", "m5"].filter(filled).length} of 4 answered · all optional`;
 
-  const canNext = step !== 0 || locked || s.safety !== "none";
+  const canNext = step !== 0 || preview || locked || s.safety !== "none";
   let cta = pg.cta;
   if (step === 0 && concern) cta = "Continue on My Safety Pathway →";
 
   const goTo = (i) => { if (i <= s.max) { setCelebrate(0); patch({ step: i }); } };
   const next = () => {
     if (!canNext) return;
-    if (step === LAST) { save(false); flash("Your Self Journey is saved."); return; }
+    if (step === LAST) { save(false); if (!preview) flash("Your Self Journey is saved."); return; }
     const n = step + 1;
     setCelebrate(step >= 1 ? step : 0);
     patch({ step: n, max: Math.max(s.max, n) });
@@ -307,7 +309,9 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
           SA CoParents
         </a>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => save(false)} data-testid="sj30-save" className="min-h-[44px] px-1.5 text-sm font-bold text-[#5B3FA0]">Save</button>
+          {preview
+            ? <a href="/login?redirect=%2Fself-journey" data-testid="sj30-preview-signin" className="inline-flex min-h-[44px] items-center px-1.5 text-sm font-bold text-[#5B3FA0] no-underline">Sign in</a>
+            : <button type="button" onClick={() => save(false)} data-testid="sj30-save" className="min-h-[44px] px-1.5 text-sm font-bold text-[#5B3FA0]">Save</button>}
           <a href="https://weather.com" onClick={quickExit} data-testid="sj30-quick-exit" className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#221C30] px-3 text-sm font-extrabold text-white no-underline hover:bg-black">✕ Quick exit</a>
         </div>
       </header>
@@ -347,6 +351,15 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
           </div>
         )}
 
+        {preview && (
+          <div role="note" data-testid="sj30-preview-banner" className="my-2 rounded-[14px] border border-[#E3DCF3] bg-[#F7F4FD] p-3.5 text-[13px] leading-snug text-[#4A4358]">
+            <div className="text-sm font-extrabold text-[#221C30]">This is a preview</div>
+            You can look through every step, but nothing can be filled in or saved. Sign in to take the safety check and start your own journey.
+            <a href="/login?redirect=%2Fself-journey" data-testid="sj30-preview-banner-signin" className="mt-2 flex min-h-[44px] items-center justify-center rounded-xl bg-[#5B3FA0] text-sm font-extrabold text-white no-underline">Sign in or create a free account</a>
+          </div>
+        )}
+
+        <fieldset disabled={preview} data-testid="sj30-steps" className="m-0 min-w-0 border-0 p-0">
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <div className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#5B3FA0]">{pg.kicker}</div>
           {stage && stage.reco.includes(step) && (
@@ -360,7 +373,12 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
         {/* 0 · SAFETY */}
         {step === 0 && (
           <>
-            {locked ? (
+            {preview ? (
+              <Note title="Sign in to take the safety check" testid="sj30-safety-signin">
+                The safety check is private to your account, so it needs you to be signed in. In this preview you can still look at the other steps.
+                <a href="/login?redirect=%2Fself-journey" data-testid="sj30-safety-signin-link" className="mt-2 block font-extrabold text-[#5B3FA0] underline">Sign in to take it</a>
+              </Note>
+            ) : locked ? (
               <Note warn title="Your journey follows the safety pathway" testid="sj30-safety-locked">
                 It keeps to steps that don't need direct contact or joint sessions with the other parent. Only an SA CoParents professional can change this.
               </Note>
@@ -592,6 +610,7 @@ export default function SelfJourney({ userId, authHeaders = {}, SafetyAssessment
             </div>
           </>
         )}
+        </fieldset>
         <div className="mt-8 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-[#5E5672] print:hidden" data-testid="sj30-privacy-links">
           <a href="/privacy-notice" className="font-semibold text-[#5B3FA0] underline">Privacy Notice</a>
           <a href="/who-can-see-my-information" className="font-semibold text-[#5B3FA0] underline">Who can see my information</a>

@@ -17,7 +17,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from auth import JWT_ALGO, JWT_SECRET
 from held_emails import record_held
-from safety_gate import BLOCKED_LEVEL_CEILING, _latest_safety_level, lifted_by_professional
+from safety_gate import flag_sources, lifted_by_admin, lifted_by_professional
 
 logger = logging.getLogger(__name__)
 
@@ -40,12 +40,11 @@ def read_unsubscribe_token(token: str) -> Optional[str]:
 
 
 async def is_safety_flagged(db: AsyncIOMotorDatabase, user_id: str) -> bool:
-    ps = await db.portal_state.find_one({"user_id": user_id}, {"_id": 0, "safety_ack": 1})
-    level = await _latest_safety_level(db, user_id)
-    flagged = bool(((ps or {}).get("safety_ack") or {}).get("flagged")) or (level is not None and level <= BLOCKED_LEVEL_CEILING)
-    # A concern from the 30-minute Self Journey's safety check (stamped once, a retake never removes it).
-    flagged = flagged or bool(await db.self_journeys.find_one({"user_id": user_id, "concern_at": {"$ne": None}}, {"_id": 1}))
-    return flagged and not await lifted_by_professional(db, user_id)
+    # Quick check, saved assessment level 1-2, or a Self Journey concern; lifted only by a professional or an admin.
+    sources = await flag_sources(db, user_id)
+    if not sources:
+        return False
+    return not await lifted_by_professional(db, user_id) and not await lifted_by_admin(db, user_id, sources)
 
 
 def _due_kind(completed_at: datetime, sent: Dict[str, datetime], now: datetime) -> Optional[str]:

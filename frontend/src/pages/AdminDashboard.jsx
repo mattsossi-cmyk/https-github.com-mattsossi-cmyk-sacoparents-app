@@ -522,6 +522,13 @@ export default function AdminDashboard() {
             <LinkHealthDot ok={alignOk} testid="admin-align-updates-dot" />
             Updates from Align →
           </Link>
+          <Link
+            to="/admin/safety"
+            data-testid="admin-safety-link"
+            className="mt-4 ml-2 inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
+          >
+            Safety holds &amp; flags →
+          </Link>
         </div>
 
         {/* Top stats */}

@@ -4,12 +4,14 @@ import { JourneyCoParentingCheck } from "./JourneyCoParentingCheck";
 import { JourneySafetyCheck } from "./JourneySafetyCheck";
 import SelfJourney from "./SelfJourney30";
 
-// /self-journey: the 30-minute Self Journey, saved privately to the signed-in parent's account.
+// /self-journey: saved privately to the signed-in parent's account. A demo (guest) session gets a read-only preview.
 export default function SelfJourney30Page() {
   const { user } = useAuth();
+  const preview = !!user?.is_guest;
   return (
     <SelfJourney
-      userId={user?.user_id}
+      userId={preview ? undefined : user?.user_id}
+      preview={preview}
       SafetyAssessment={JourneySafetyCheck}
       CoParentingAssessment={JourneyCoParentingCheck}
       ChildNeedsAssessment={JourneyChildNeeds}
