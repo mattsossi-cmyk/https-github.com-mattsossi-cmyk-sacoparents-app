@@ -339,3 +339,8 @@ See `test_credentials.md`.
   /foundation-statement route on full page loads live (not changed; user to decide).
 - Live video check: live mp4 byte-identical to preview (12,593,743 bytes, 3:50, decodes cleanly), VTT identical,
   OG image + poster 200. Tested: /app/test_reports/iteration_200.json (backend 21/21) + near-end fix self-tested.
+
+## Court Ordered button picture (2026-06)
+- Home "Pick your path" Court Ordered button art (frontend/public/images/path-art-court.webp, 216x162) is now a crop of
+  the founder's Bexar County Courthouse courtroom photo (original kept at scripts/video_sources/bexar-county-courthouse.webp).
+  The Court-Ordered Path page artwork is unchanged (user chose the button only). Not yet published.
