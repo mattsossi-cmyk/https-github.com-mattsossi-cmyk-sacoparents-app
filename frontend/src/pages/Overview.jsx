@@ -61,8 +61,8 @@ export default function Overview() {
         <SocialCutPicker
           video="teaser"
           title="Under-a-minute teaser"
-          blurb="The seven strongest lines of the narration over the matching slides, ending on the call to action. White captions burned in. Made for Reels and the LinkedIn feed."
-          formats={["vertical", "landscape"]}
+          blurb="The seven strongest lines of the narration over the matching slides, ending on the call to action. White captions burned in. Made for Reels, Facebook and the LinkedIn feed."
+          formats={["vertical", "facebook", "landscape"]}
           styled={false}
           length="0:51"
           file={(fmt) => `/align-teaser-${fmt}.mp4`}

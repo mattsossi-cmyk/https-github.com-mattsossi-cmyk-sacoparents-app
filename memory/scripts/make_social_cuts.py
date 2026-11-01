@@ -30,6 +30,8 @@ FORMATS = {
                    sizes={"standard": (31, 39, 58), "large": (37, 46, 48)}),
     "vertical": dict(w=1080, h=1920, vid=(1080, 608, 0, 560), title=(66, 300), tag=(32, 400), band=(1230, 1600), url=(1700, 30, 44),
                      sizes={"standard": (42, 54, 42), "large": (50, 62, 35)}),
+    "facebook": dict(w=1080, h=1350, vid=(1080, 608, 0, 300), title=(56, 110), tag=(28, 190), band=(930, 1230), url=(1245, 28, 38),
+                     sizes={"standard": (36, 46, 50), "large": (42, 54, 42)}),  # 4:5 — Facebook/Instagram feed on mobile
     "landscape": dict(w=1920, h=1080, vid=(1920, 1080, 0, 0), title=None, tag=None, band=(880, 1050), url=None, full=True,
                       sizes={"standard": (46, 56, 64), "large": (54, 64, 54)}),
 }

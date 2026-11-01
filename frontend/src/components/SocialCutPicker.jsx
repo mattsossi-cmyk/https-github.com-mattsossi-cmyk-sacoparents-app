@@ -12,6 +12,7 @@ const SIZES = [{ id: "standard", label: "Standard" }, { id: "large", label: "Lar
 const FORMATS = {
   square: { id: "square", label: "Square 1:1", use: "Instagram & LinkedIn feed", dims: "1080×1080", ratio: "aspect-square", w: 300, vidTop: "21.9%", capTop: "79.8%", capH: "17.4%", font: { standard: 0.0287, large: 0.0343 }, titleTop: "5.5%", titleSize: 0.048 },
   vertical: { id: "vertical", label: "Vertical 9:16", use: "Reels, Stories, TikTok", dims: "1080×1920", ratio: "aspect-[9/16]", w: 220, vidTop: "29.2%", capTop: "64%", capH: "19.3%", font: { standard: 0.0219, large: 0.026 }, titleTop: "15.5%", titleSize: 0.061, url: true },
+  facebook: { id: "facebook", label: "Facebook 4:5", use: "Facebook & Instagram feed", dims: "1080×1350", ratio: "aspect-[4/5]", w: 260, vidTop: "22.2%", capTop: "68.9%", capH: "22.2%", font: { standard: 0.0333, large: 0.0389 }, titleTop: "8.1%", titleSize: 0.052, url: true, urlTop: "93%" },
   landscape: { id: "landscape", label: "Landscape 16:9", use: "LinkedIn, YouTube, website", dims: "1920×1080", ratio: "aspect-video", w: 320, vidTop: "0", capTop: "81.5%", capH: "15.7%", font: { standard: 0.024, large: 0.028 }, plate: true },
 };
 const SAMPLE = "Two parents. Different perspectives. One shared responsibility: meeting their child’s needs.";
@@ -28,7 +29,7 @@ const Preview = ({ f, fmt, colour, size, testId }) => {
       {f.titleTop && <div className="absolute inset-x-0 text-center text-white font-bold" style={{ top: f.titleTop, fontSize: w * f.titleSize }}>SA CoParents <span className="text-[#25A19A]">Align</span></div>}
       <img src="/align-overview-poster.jpg" alt="" className="absolute inset-x-0 w-full" style={{ top: f.vidTop }} />
       <p className={`absolute inset-x-0 mx-[4%] text-center font-bold leading-tight flex items-center justify-center ${f.plate ? "rounded bg-black/60 px-2" : ""}`} style={{ top: f.capTop, height: f.capH, color: colour, fontSize: w * f.font[size] }} data-testid={`${testId}-caption`}>{SAMPLE}</p>
-      {f.url && <div className="absolute inset-x-0 text-center font-bold text-[#25A19A]" style={{ top: "90%", fontSize: w * 0.04 }}>sacoparentsalign.com</div>}
+      {f.url && <div className="absolute inset-x-0 text-center font-bold text-[#25A19A]" style={{ top: f.urlTop || "90%", fontSize: w * 0.04 }}>sacoparentsalign.com</div>}
     </div>
   );
 };
@@ -37,7 +38,7 @@ export const SocialCutPicker = ({
   video = "overview",
   title = "Social media cuts",
   blurb = "Same narration and cover card, captions burned in so the message lands with the sound off. Pick a shape and a caption style, then download.",
-  formats = ["square", "vertical"],
+  formats = ["square", "facebook", "vertical"],
   styled = true,
   length = "1:55",
   file = (fmt, colour, size) => `/align-overview-${fmt}-${colour}-${size}.mp4`,

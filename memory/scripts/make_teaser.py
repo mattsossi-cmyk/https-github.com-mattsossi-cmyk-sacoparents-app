@@ -72,7 +72,7 @@ def main():
         vtt += [str(i), f"{ts(a)} --> {ts(b)}", text, ""]
     open(f"{WORK}/teaser.vtt", "w").write("\n".join(vtt))
     print("teaser_s:", round(duration(f"{WORK}/teaser.mp4"), 2), flush=True)
-    for fmt in ("landscape", "vertical"):
+    for fmt in (("landscape", "vertical", "facebook")):
         out = f"{PUB}/align-teaser-{fmt}.mp4"
         if os.path.exists(out):
             os.remove(out)

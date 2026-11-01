@@ -3,7 +3,12 @@ import { Check, Copy } from "lucide-react";
 import { POST_COPY } from "@/data/socialPostCopy";
 
 const SHARE_URL = `${process.env.REACT_APP_BACKEND_URL}/api/share/align-overview`;
-const NETWORKS = [["linkedin", "LinkedIn"], ["instagram", "Instagram"]];
+const NETWORKS = [["linkedin", "LinkedIn"], ["facebook", "Facebook"], ["instagram", "Instagram"]];
+const HINT = {
+  linkedin: "Includes the share link, which shows the cover image as the preview.",
+  facebook: "Upload the MP4 as a video post and paste this as the text — the share link gives people the full overview.",
+  instagram: "Instagram does not link from captions — put the bio link (…/go) in your profile first.",
+};
 
 export const PostCopyPanel = ({ video = "overview", testIdPrefix = "post-copy" }) => {
   const [net, setNet] = useState("linkedin");
@@ -24,9 +29,9 @@ export const PostCopyPanel = ({ video = "overview", testIdPrefix = "post-copy" }
           ))}
         </div>
       </div>
-      <textarea readOnly value={text} rows={net === "linkedin" ? 9 : 7} onFocus={(e) => e.target.select()} className="mt-3 w-full resize-none rounded-md border border-border bg-white p-3 text-xs leading-relaxed text-[#1F2A44]" aria-label={`${net} post text`} data-testid={`${testIdPrefix}-text`} />
+      <textarea readOnly value={text} rows={net === "instagram" ? 7 : 9} onFocus={(e) => e.target.select()} className="mt-3 w-full resize-none rounded-md border border-border bg-white p-3 text-xs leading-relaxed text-[#1F2A44]" aria-label={`${net} post text`} data-testid={`${testIdPrefix}-text`} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">{net === "linkedin" ? "Includes the share link, which shows the cover image as the preview." : "Instagram does not link from captions — put the bio link (…/go) in your profile first."}</p>
+        <p className="text-[11px] text-muted-foreground">{HINT[net]}</p>
         <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid={`${testIdPrefix}-copy-btn`}>
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy post"}
         </button>
