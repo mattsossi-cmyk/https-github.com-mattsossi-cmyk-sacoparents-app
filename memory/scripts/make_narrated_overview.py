@@ -34,6 +34,10 @@ SCRIPT = [
     "Ready to see where your next two parents already agree? Create your free professional account today at sacoparentsalign.com, and open your first case in minutes.",
 ]
 GAP = 0.7
+COVER = "/app/frontend/public/align-overview-cover.jpg"  # owner artwork (River Walk bridge) — opening title card and poster/OG image
+INTRO = 4.0        # seconds the cover card is on screen
+VOICE_START = 1.0  # narration begins this far into the cover card
+XFADE = 0.6
 
 
 def run(*args):
@@ -66,20 +70,30 @@ async def main():
     open(f"{WORK}/list.txt", "w").write("\n".join(lst))
     run("-f", "concat", "-safe", "0", "-i", f"{WORK}/list.txt", "-c:a", "aac", "-b:a", "96k", f"{WORK}/narration.m4a")
     narr, vid = duration(f"{WORK}/narration.m4a"), duration(SRC)
-    factor = min(narr / vid, MAX_SLOW)
-    pad = max(0.0, narr - vid * factor)
-    print(json.dumps({"video_s": vid, "narration_s": round(narr, 2), "slow_factor": round(factor, 3), "end_hold_s": round(pad, 2)}))
-    vf = f"setpts={factor:.5f}*PTS" + (f",tpad=stop_mode=clone:stop_duration={pad:.3f}" if pad > 0.05 else "")
-    run("-i", SRC, "-i", f"{WORK}/narration.m4a", "-filter:v", vf, "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "-t", f"{narr:.3f}", f"{OUT_DIR}/align-overview.mp4")
-    run("-ss", "3", "-i", f"{OUT_DIR}/align-overview.mp4", "-frames:v", "1", "-vf", "scale=1280:-1", "-q:v", "3", f"{OUT_DIR}/align-overview-poster.jpg")
+    total = VOICE_START + narr + 1.5
+    main_target = total - INTRO
+    factor = min(main_target / vid, MAX_SLOW)
+    pad = max(0.0, main_target - vid * factor)
+    print(json.dumps({"video_s": vid, "narration_s": round(narr, 2), "intro_s": INTRO, "slow_factor": round(factor, 3), "end_hold_s": round(pad, 2), "total_s": round(total, 2)}))
+    # 1) cover card (silent), slow zoom, fade in/out
+    run("-loop", "1", "-t", str(INTRO), "-i", COVER, "-vf", f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,zoompan=z='min(zoom+0.0006,1.06)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1920x1080:fps=30,fade=t=in:st=0:d=0.5,fade=t=out:st={INTRO - XFADE:.2f}:d={XFADE}",
+        "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-an", f"{WORK}/intro.mp4")
+    # 2) main picture, slowed, final CTA frame held, fade in
+    vf = (f"tpad=stop_mode=clone:stop_duration={pad / factor:.3f}," if pad > 0.05 else "") + f"setpts={factor:.5f}*PTS,fade=t=in:st=0:d={XFADE}"  # pad in source time, before setpts (tpad after setpts is dropped)
+    run("-i", SRC, "-filter:v", vf, "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p", "-an", f"{WORK}/main.mp4")
+    # 3) concat picture, add narration delayed to start inside the cover card
+    open(f"{WORK}/concat.txt", "w").write(f"file '{WORK}/intro.mp4'\nfile '{WORK}/main.mp4'\n")
+    run("-f", "concat", "-safe", "0", "-i", f"{WORK}/concat.txt", "-i", f"{WORK}/narration.m4a", "-filter_complex", f"[1:a]adelay={int(VOICE_START * 1000)}:all=1[a]", "-map", "0:v", "-map", "[a]",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "-t", f"{total:.3f}", f"{OUT_DIR}/align-overview.mp4")
+    run("-i", COVER, "-vf", "scale=1280:-1", "-q:v", "3", f"{OUT_DIR}/align-overview-poster.jpg")
+    run("-i", COVER, "-vf", "scale=-1:630,pad=1200:630:(ow-iw)/2:0:color=0x4b2a7b", "-q:v", "3", f"{OUT_DIR}/overview-og.jpg")
 
     def ts(x):
         m, s = divmod(x, 60)
         return f"{int(m):02d}:{s:06.3f}"
     vtt = ["WEBVTT", ""]
     for i, (a, b, text) in enumerate(cues, 1):
-        vtt += [str(i), f"{ts(a)} --> {ts(b)}", text, ""]
+        vtt += [str(i), f"{ts(a + VOICE_START)} --> {ts(b + VOICE_START)}", text, ""]
     open(f"{OUT_DIR}/align-overview.vtt", "w").write("\n".join(vtt))
     print("final video_s:", round(duration(f"{OUT_DIR}/align-overview.mp4"), 2), "| size MB:", round(os.path.getsize(f"{OUT_DIR}/align-overview.mp4") / 1e6, 2))
 
