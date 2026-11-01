@@ -3,8 +3,8 @@ notice that sends the video to the co-parent on their case. Sending is off while
 neutral answer for both parents, never who or why); a parent without a case is treated as on hold if their own safety
 check flagged.
 
-GET  /api/how-it-works/me        {watched_at, sent_at, coparent_linked, can_send}
-POST /api/how-it-works/watched   saves the first time the parent finished the video
+GET  /api/how-it-works/me        {watched_at, sent_at, coparent_linked, can_send, coparent_watched, coparent_sent}
+POST /api/how-it-works/watched   saves the first finish; tells a co-parent who sent it (in-app notice)
 POST /api/how-it-works/send      in-app notice to the co-parent (once a day); 403 on hold, 409 when not connected
 """
 from __future__ import annotations
@@ -26,6 +26,7 @@ COLL = "how_it_works"
 NO_STORE = {"Cache-Control": "no-store"}
 WATCH_LINK = "/how-it-works"
 NOTICE = "Your co-parent sent you the SA CoParents \u201cHow it works\u201d video. Tap to watch."
+WATCHED_NOTICE = "Your co-parent watched the \u201cHow it works\u201d video you sent."
 HOLD = "Sending isn't available right now."
 
 
@@ -56,15 +57,24 @@ async def _mine(db, user_id: str) -> Dict[str, Any]:
 async def me(user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
     doc = await _mine(db, user.user_id)
     other, hold = await _pair(db, user)
+    theirs = {} if hold or not other else await _mine(db, other)
     return JSONResponse({"watched_at": doc.get("watched_at"), "sent_at": None if hold else doc.get("sent_at"),
-                         "coparent_linked": bool(other) and not hold, "can_send": not hold}, headers=NO_STORE)
+                         "coparent_linked": bool(other) and not hold, "can_send": not hold,
+                         "coparent_watched": bool(not hold and doc.get("sent_at") and theirs.get("watched_at")),
+                         "coparent_sent": bool(theirs.get("sent_at"))}, headers=NO_STORE)
 
 
 @router.post("/watched")
 async def watched(user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
-    doc = await _mine(db, user.user_id)
-    when = doc.get("watched_at") or _now().isoformat()
-    await db[COLL].update_one({"user_id": user.user_id}, {"$set": {"watched_at": when}}, upsert=True)
+    when = _now().isoformat()
+    try:  # only the first finish is saved (and tells a co-parent who sent it)
+        await db[COLL].update_one({"user_id": user.user_id, "watched_at": None}, {"$set": {"watched_at": when}},
+                                  upsert=True)
+    except DuplicateKeyError:
+        return {"watched_at": (await _mine(db, user.user_id)).get("watched_at")}
+    other, hold = await _pair(db, user)
+    if other and not hold and (await _mine(db, other)).get("sent_at"):
+        await notify_user(db, other, WATCHED_NOTICE, "/dashboard")
     return {"watched_at": when}
 
 

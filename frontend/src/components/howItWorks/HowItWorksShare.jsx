@@ -3,13 +3,13 @@ import { Send, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { api } from "../../lib/api";
-import { HOW_IT_WORKS_PATH } from "./HowItWorksVideo";
+import { HOW_IT_WORKS_SHARE_PATH } from "./HowItWorksVideo";
 
 const btn =
   "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors disabled:opacity-60";
 
 async function shareLink() {
-  const url = `${window.location.origin}${HOW_IT_WORKS_PATH}`;
+  const url = `${window.location.origin}${HOW_IT_WORKS_SHARE_PATH}`;
   if (navigator.share) {
     try {
       await navigator.share({ title: "How SA CoParents works", text: "A short video about SA CoParents.", url });

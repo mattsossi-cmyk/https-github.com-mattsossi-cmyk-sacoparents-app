@@ -7,6 +7,7 @@ Run: python scripts/build_how_it_works_slides.py && python scripts/build_how_it_
 """
 import asyncio
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -79,6 +80,9 @@ SPOKEN = [(r"sacoparentsapp\.online", "S A co-parents app dot online"), (r"SA Co
           (r"\bBIFF\b", "Biff"), (r"\b911\b", "9 1 1"), (r"1-800-799-7233", "1 800, 7 9 9, 72 33"),
           (r"\b88788\b", "8 8 7 8 8"), (r" — ", ". ")]
 LAST = len(SCENES) - 1
+# Chapter buttons under the player: scene -> (id, label). Written for the frontend on every build.
+CHAPTERS = {4: ("privacy", "Privacy"), "foundation": ("foundation", "Foundation Statement"), 7: ("safety", "Safety")}
+CHAPTERS_JSON = Path("/app/frontend/src/components/howItWorks/chapters.json")
 
 
 def spoken(text):
@@ -144,8 +148,10 @@ def video_parts(scene, length, inputs):
 
 async def main():
     tts = OpenAITextToSpeech(api_key=os.environ["EMERGENT_LLM_KEY"])
-    plan, chains, inputs, at = [], [], [], 0.0
+    plan, chains, inputs, at, chapters = [], [], [], 0.0, []
     for n, (scene, paras) in enumerate(SCENES):
+        if scene in CHAPTERS:
+            chapters.append({"id": CHAPTERS[scene][0], "label": CHAPTERS[scene][1], "start": round(at + 0.3, 1)})
         clips = [[await pcm(tts, s) for s in para] for para in paras]
         placed, need = layout(paras, clips)
         need += END_TAIL if n == LAST else TAIL
@@ -181,6 +187,7 @@ async def main():
         for a, b, line in cues(text, t, t + len(clip) / RATE):
             vtt += [f"{stamp(a)} --> {stamp(b)}", line, ""]
     (OUT / "how-it-works.vtt").write_text("\n".join(vtt))
+    CHAPTERS_JSON.write_text(json.dumps(chapters, indent=2) + "\n")
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(OPENING), "-frames:v", "1",
                     "-vf", "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720", "-q:v", "3",
                     str(OUT / "how-it-works-poster.jpg")], check=True)

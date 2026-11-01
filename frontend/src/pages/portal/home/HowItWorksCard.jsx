@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { api } from "../../../lib/api";
 import { HowItWorksVideo } from "../../../components/howItWorks/HowItWorksVideo";
 import { HowItWorksShare } from "../../../components/howItWorks/HowItWorksShare";
+import { HowItWorksNotes } from "../../../components/howItWorks/HowItWorksNotes";
 
 // Top of the parent home: the founder's "How it works" tour with a "Watched" tick saved on the account and
 // one-tap sending to the co-parent (hidden during a Safety Hold).
@@ -41,6 +42,7 @@ export function HowItWorksCard() {
       {s?.can_send && (
         <HowItWorksShare linked={s.coparent_linked} sentAt={s.sent_at} onSent={(at) => setS((p) => ({ ...p, sent_at: at }))} />
       )}
+      <HowItWorksNotes s={s} testid="pd-how-it-works" />
     </section>
   );
 }
