@@ -124,6 +124,7 @@ from guide_question_counts_routes import admin_router as guide_question_counts_a
 from voice_routes import router as voice_router  # noqa: E402
 from read_aloud_routes import router as read_aloud_router  # noqa: E402
 from how_it_works_routes import ensure_indexes as ensure_how_it_works_indexes, router as how_it_works_router  # noqa: E402
+from self_journey import build_self_journey_router, ensure_self_journey_indexes  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -307,6 +308,8 @@ api_router.include_router(cron_router)
 api_router.include_router(release_check_router)
 api_router.include_router(self_journey_weekly_router)
 api_router.include_router(self_journey_weekly_admin_router)
+# 30-minute Self Journey state: after the other /self-journey routers so /me, /pdf, /certificate keep matching first.
+api_router.include_router(build_self_journey_router(app.state.db))
 api_router.include_router(guide_question_counts_router)
 api_router.include_router(guide_question_counts_admin_router)
 api_router.include_router(voice_router)
@@ -363,6 +366,7 @@ async def startup_log():
     await ensure_hold_indexes(app.state.db)
     await ensure_notification_indexes(app.state.db)
     await ensure_how_it_works_indexes(app.state.db)
+    await ensure_self_journey_indexes(app.state.db)
     await seed_help_services(app.state.db)
     # Contract sanity: every duration advertised by the joint-artefact
     # share-link dialogs MUST be in `auth.SHARE_TOKEN_WINDOWS`. If not,

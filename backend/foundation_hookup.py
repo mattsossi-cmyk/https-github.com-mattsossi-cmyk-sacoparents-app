@@ -93,6 +93,11 @@ async def _flagged_since(db, user_id: Optional[str], after: Optional[str]) -> bo
         # A missing or unreadable date counts (fail closed).
         if since is None or when is None or when > since:
             return True
+    sj = await db.self_journeys.find_one({"user_id": user_id}, {"_id": 0, "concern_at": 1}) or {}
+    if sj.get("concern_at"):
+        when = _utc(sj["concern_at"])
+        if since is None or when is None or when > since:
+            return True
     q: Dict[str, Any] = {"user_id": user_id, "result.level": {"$lte": BLOCKED_LEVEL_CEILING}}
     latest = await db.safety_assessments.find_one(q, {"_id": 0, "created_at": 1}, sort=[("created_at", -1)])
     if not latest:

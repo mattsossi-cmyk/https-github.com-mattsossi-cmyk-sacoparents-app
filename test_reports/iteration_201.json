@@ -1,0 +1,21 @@
+{
+  "summary": "Frontend-only test of the demo tour nudge, the Foundation page fix, and the Court header and door art. All 7 requested items pass on the preview URL. Demo: the nudge shows above the video with the exact text. Clicking the Privacy chapter (which calls play()) hides it and sets localStorage sacp_demo_tour_played='1'. It stays hidden after a reload. No share row for demo. parent3: no nudge, share row present, chapter click does not set the key. Signed out at '/': card shows, no nudge, no share. /foundation-statement-template.html serves the old static form (200, contains 'Foundation Statement'). /foundation-statement.html now returns the SPA index, not the static form. The React Foundation page (foundation-statement-route, Mother's Foundation Statement for parent3) renders on both full load and refresh. The court images are 200 at the right sizes (1024x1536, 640x960). The Court-Ordered Path page shows the Bexar courthouse bench, flags and seal behind the gavel, with the 'Same Focus. Same Goal.' note in front. All 9 hotspots are present; step-1 opens its dialog. door-court-art uses path-art-court.webp (216x162, Bexar bench). Regression: 6 chapter buttons seek correctly on /dashboard and /how-it-works, and the caption track loads as a blob URL.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "DemoTourNudge: sacp_demo_tour_played is per device, not per demo session. A second demo visitor on a shared or kiosk device will never see the nudge. This is intended ('remembered on this device'), but note it.",
+    "/foundation-statement.html now falls through to the SPA. On the live host there is no React route for '/foundation-statement.html', so any old bookmarks to that exact URL will probably land on the app's not-found or catch-all page. Consider a redirect to /foundation-statement-template.html or /foundation-statement if old links exist."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100%"},
+  "seed_data_creation": "None. Side effect: parent3's How it works saved position was moved by chapter clicks, so a Resume prompt may show.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login with email: click login-show-email-toggle first, then login-email-input / login-password-input / login-submit-button. Public pages show legal-acknowledgment-modal: click legal-ack-checkbox, then legal-ack-continue-button. Consent screen: consent-screen-consent-ack, consent-screen-consent-sensitive, consent-screen-continue. Court page opens in-place on /dashboard via door-court (no URL change)."
+}

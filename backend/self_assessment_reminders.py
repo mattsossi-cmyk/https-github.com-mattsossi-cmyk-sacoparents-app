@@ -43,6 +43,8 @@ async def is_safety_flagged(db: AsyncIOMotorDatabase, user_id: str) -> bool:
     ps = await db.portal_state.find_one({"user_id": user_id}, {"_id": 0, "safety_ack": 1})
     level = await _latest_safety_level(db, user_id)
     flagged = bool(((ps or {}).get("safety_ack") or {}).get("flagged")) or (level is not None and level <= BLOCKED_LEVEL_CEILING)
+    # A concern from the 30-minute Self Journey's safety check (stamped once, a retake never removes it).
+    flagged = flagged or bool(await db.self_journeys.find_one({"user_id": user_id, "concern_at": {"$ne": None}}, {"_id": 1}))
     return flagged and not await lifted_by_professional(db, user_id)
 
 

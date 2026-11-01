@@ -10,8 +10,7 @@ import { PreShareConsentHost } from "@/components/PreShareConsentDialog";
 import PolicyRefreshBanner from "@/components/PolicyRefreshBanner";
 import BackToDashboardPill from "@/components/BackToDashboardPill";
 import GlobalCrisisStrip from "@/components/GlobalCrisisStrip";
-import SelfJourneyPage from "@/pages/selfJourney/SelfJourneyPage";
-import SelfJourneyReading from "@/pages/SelfJourney";
+import SelfJourney30Page from "@/pages/selfJourney30";
 import PrivacyGuard from "@/components/PrivacyGuard";
 import DomainGuard from "@/components/DomainGuard";
 
@@ -376,12 +375,11 @@ function AppRoutes() {
           element={<SacoparentsPortal />}
         />
         <Route path="/journey" element={<SacoparentsPortal />} />
-        {/* Reading Self Journey (anyone, "page finished" ticks on the device only). */}
-        <Route path="/self-journey" element={<SelfJourneyReading />} />
-        <Route path="/self-journey/:stepId" element={<SelfJourneyReading />} />
-        {/* Guided Self Journey (signed in, saved privately to the parent's account). */}
-        <Route path="/self-journey/guided" element={<Navigate to="/self-journey/guided/safety" replace />} />
-        <Route path="/self-journey/guided/:step" element={<ProtectedRoute><SelfJourneyPage /></ProtectedRoute>} />
+        {/* 30-minute Self Journey (signed in, saved privately to the parent's account); every old link opens it. */}
+        <Route path="/self-journey" element={<ProtectedRoute><SelfJourney30Page /></ProtectedRoute>} />
+        <Route path="/self-journey/:stepId" element={<Navigate to="/self-journey" replace />} />
+        <Route path="/self-journey/guided" element={<Navigate to="/self-journey" replace />} />
+        <Route path="/self-journey/guided/:step" element={<Navigate to="/self-journey" replace />} />
         <Route
           path="/my-plan"
           element={

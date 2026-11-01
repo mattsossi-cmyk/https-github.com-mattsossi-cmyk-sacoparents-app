@@ -16,6 +16,7 @@ from account_purge import SKIP, _owner_filter
 from auth import get_current_user, get_db
 from models import UserPublic
 from phi_access_routes import record_phi_access
+from self_journey import without_safety
 
 router = APIRouter(prefix="/me", tags=["me"])
 # Technical records with no information about the parent beyond sign-in or delivery plumbing.
@@ -89,6 +90,8 @@ async def my_information(request: Request, user: UserPublic = Depends(get_curren
         if coll == "self_journey_progress":
             for r in rows:
                 (r.get("progress") or {}).pop("safety", None)
+        if coll == "self_journeys":
+            rows = [without_safety(r) for r in rows]
         for r in rows:
             if isinstance(r.get("messages"), list):
                 r["messages"] = drop_safety_turns(r["messages"])

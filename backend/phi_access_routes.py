@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from auth import UserPublic, get_current_user, get_db
+from self_journey import without_safety
 
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -129,6 +130,8 @@ async def export_my_data(
             {"user_id": user.user_id}, {"_id": 0},
         ).to_list(length=None)
         out["collections"][coll] = rows
+    out["collections"]["self_journeys"] = [without_safety(r) for r in await db.self_journeys.find(
+        {"user_id": user.user_id}, {"_id": 0}).to_list(length=None)]
     # Include the caller's own access log entries.
     out["collections"]["phi_access_log"] = await db.phi_access_log.find(
         {"user_id": user.user_id}, {"_id": 0},
@@ -158,6 +161,7 @@ async def delete_my_account(
     for coll in _PHI_COLLECTIONS:
         res = await db[coll].delete_many({"user_id": user.user_id})
         counts[coll] = res.deleted_count
+    counts["self_journeys"] = (await db.self_journeys.delete_many({"user_id": user.user_id})).deleted_count
     # De-identify audit log — do not delete.
     await db.phi_access_log.update_many(
         {"user_id": user.user_id},
