@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the Self Journey sign-in gate and guest preview (mobile 390x844), the signed-in regression, the /admin/safety screen (lift flag, clear hold, log), auth on the admin safety endpoints, the old_self_journey_progress count and export privacy. Backend: 14/14 pytest pass (tests/test_iter203_safety_admin.py). Frontend: every requested flow passed. 1) Signed-out /self-journey goes to /login?redirect=%2Fself-journey, no /api/auth/guest call is made and /api/auth/me returns 401. Signing in as sj30.clear lands back on /self-journey with sj30-save. 2) The guest preview works: banner, sj30-preview-signin, no sj30-save, sj30-safety-signin at Step 0, Next enabled, and Next goes through all 8 steps (0-7). The fieldset is disabled on every step (all inputs disabled: 20/30/16/4/11/16/9). Zero /api/self-journey requests were sent. The last CTA shows the preview toast. Guest GET/PUT both return 403. 3) A freshly registered user answered 28+8 'No': got sj30-safety-done and sj30-safety-clear, exactly one PUT {safety:'clear'}, the save toast showed, and a reload resumed at Step 1 with stage kept. 4) /admin/safety: the admin-safety-link on /admin works. Holds, flags and log cards render. The lift confirm stays disabled at 0 and 4 chars and enables at 5+. Lift gives the toast 'Flag lifted and logged.', the row disappears and log0 reads 'Flag lifted · Journey Tester · ... · by mattsossi@bsossi.com' with the reason. sj30.concern then got locked:false and safety 'none'. Restored with PUT concern -> locked:true, flagged again. 5) parent3 was already flagged but SA-AGR-TEST01 had no hold, so I lifted parent3 (API) and re-saved concern, which latched the SA-AGR-TEST01 hold. The 'case on hold' badge showed. Cleared it in the UI: toast 'Hold cleared and logged.', the row disappeared and the log showed 'Hold cleared'. Then lifted parent3 in the UI. 6) parent1 at /admin/safety sees 'Admin only'. 7) /admin/accounts shows admin-counts-old-journey = 99.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/safety/overview", "issue": "The flagged list has about 110 demo/guest accounts (guest_*@demo.local, 'Saved safety assessment'). They bury the real parents and each shows a 'Lift flag' button. Consider leaving out is_guest users or grouping them."},
+      {"endpoint": "GET /api/admin/safety/overview (holds)", "issue": "Parent names come from joint_alignment_cases.parents.name. For SA-AGR-TEST01 the card shows 'Parent & Parent' instead of Jordan Parent & the parent4 name. Look names up from users by parents.user_id."},
+      {"endpoint": "foundation_hookup._flagged_since / safety_hold", "issue": "Hold latching ignores admin lifts (lifted_by_admin). A parent whose flag an admin lifted still has concern_at / safety_ack. If they join a case that has no hold doc yet (after=None), safety_hold sees them as flagged and holds the new case. This contradicts 'Lifting it asks them to take the safety check again'. Code review only, not reproduced in UI."},
+      {"endpoint": "GET /api/admin/safety/overview", "issue": "N+1 queries: for each id (up to 500), is_safety_flagged + flag_sources + case_ids_for each run several queries. This will be slow as data grows."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/self-journey preview (guest)", "issues": ["The celebration cards ('Step 3 complete - You've mapped out how co-parenting works today') still show in preview even though nothing was done.", "The Summary still says 'Here is everything you have worked through' and the CTA reads 'Save My Journey' in preview. Consider preview wording.", "On mobile the preview banner plus the celebration card take about 300px above every step."]},
+      {"screen": "/login?redirect=%2Fself-journey", "issues": ["A parent sent here by the sign-in gate sees 'Enter demo mode' as the main action, and the email form is hidden behind 'Sign in with email'. Consider showing the email form first when there is a redirect."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter203_safety_admin.py", "/app/test_reports/pytest/iter203.xml"],
+  "action_items": [
+    "Optional: leave guest/demo accounts out of (or group them in) the /admin/safety flagged list",
+    "Optional: resolve hold parent names from users by user_id (SA-AGR-TEST01 shows 'Parent & Parent')",
+    "Consider honouring admin lifts in foundation_hookup._flagged_since so a lifted parent doesn't hold new cases",
+    "Optional: preview-specific copy for celebrations, the summary and the last CTA"
+  ],
+  "critical_code_review_comments": [
+    "foundation_hookup._flagged_since doesn't check lifted_by_admin / lifted_by_professional, while is_safety_flagged does. The two ideas of 'flagged' are inconsistent.",
+    "safety_admin_routes._flagged runs per-user queries in a loop (N+1).",
+    "The ProtectedRoute docstring still describes auto-guest as the default. That is fine, but /self-journey depends on requireRealUser."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter203_safety_admin.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Registered test_sj203_90988@test.com (clear path). Lift log entries with 'TEST iter203' reasons. A SA-AGR-TEST01 hold was placed and cleared.",
+  "test_credentials": "From /app/memory/test_credentials.md plus the review request. Note: sj30.clear@test.com is NOT fresh (it resumes at Step 7 with safety clear), so the safety-check-on-login check used a new account.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Final state checked: sj30.concern locked:true and safety concern (flagged); parent3/parent4 locked:false, parent3 lifted, SA-AGR-TEST01 not held; only SA-DEMO01 is held (parent1 flagged). The consent screen is data-testid=consent-screen (tick both checkboxes, then consent-screen-continue). The login email form needs login-show-email-toggle clicked first. Register needs ack_privacy_notice:true and consent_sensitive_info:true. To re-test the hold clear: admin-lift parent3, PUT concern as parent3 (latches SA-AGR-TEST01), clear it, then lift parent3."
+}

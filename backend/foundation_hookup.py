@@ -34,7 +34,7 @@ from foundation_routes import Parent
 from foundation_status_routes import my_case, role_label
 from journey_summary_routes import CELEBRATIONS
 from notifications import notify_user
-from safety_gate import BLOCKED_LEVEL_CEILING
+from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS
 
 router = APIRouter(prefix="/coparenting-agreement", tags=["coparenting-agreement"])
 NO_STORE = {"Cache-Control": "no-store"}
@@ -86,6 +86,11 @@ async def _flagged_since(db, user_id: Optional[str], after: Optional[str]) -> bo
     if not user_id:
         return False
     since = _utc(after) if after else None
+    # Flags an admin has already lifted don't hold a case; only a newer one does.
+    lift = await db[LIFTS].find_one({"user_id": user_id}, {"_id": 0, "lifted_at": 1}, sort=[("lifted_at", -1)])
+    lifted_at = _utc((lift or {}).get("lifted_at"))
+    if lifted_at and (since is None or lifted_at > since):
+        since = lifted_at
     ps = await db.portal_state.find_one({"user_id": user_id}, {"_id": 0, "safety_ack": 1}) or {}
     ack = ps.get("safety_ack") or {}
     if ack.get("flagged"):

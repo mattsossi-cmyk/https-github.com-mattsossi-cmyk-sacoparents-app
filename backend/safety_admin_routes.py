@@ -14,7 +14,7 @@ from analytics_routes import require_admin
 from auth import UserPublic, get_db
 from case_safety import CASES, case_ids_for
 from foundation_hookup import HOLD_LOG, HOLDS, _now
-from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS, flag_sources
+from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS, flag_sources, lifted_by_admin, lifted_by_professional
 from self_assessment_reminders import is_safety_flagged
 
 router = APIRouter(prefix="/admin/safety", tags=["admin-safety"])
@@ -31,9 +31,11 @@ async def _people(db, ids: Iterable[str]) -> Dict[str, Dict[str, Any]]:
 async def _holds(db):
     holds = await db[HOLDS].find({"active": True}, {"_id": 0, "case_id": 1, "held_at": 1}).sort("held_at", -1).to_list(CAP)
     cases = {c["case_id"]: c async for c in db[CASES].find({"case_id": {"$in": [h["case_id"] for h in holds]}},
-                                                         {"_id": 0, "case_id": 1, "parents.name": 1})}
+                                                         {"_id": 0, "case_id": 1, "parents.name": 1, "parents.user_id": 1})}
+    names = await _people(db, [p.get("user_id") for c in cases.values() for p in c.get("parents") or []])
     for h in holds:
-        h["parents"] = [p.get("name") or "Parent" for p in (cases.get(h["case_id"]) or {}).get("parents") or []]
+        h["parents"] = [(names.get(p.get("user_id")) or {}).get("name") or p.get("name") or "Parent"
+                        for p in (cases.get(h["case_id"]) or {}).get("parents") or []]
     return holds
 
 
@@ -42,17 +44,19 @@ async def _flagged(db, held_ids):
     ids |= set(await db.portal_state.distinct("user_id", {"safety_ack.flagged": True}))
     ids |= set(await db.safety_assessments.distinct("user_id", {"result.level": {"$lte": BLOCKED_LEVEL_CEILING}}))
     ids.discard(None)
-    people = await _people(db, ids)
+    # Demo (guest) sessions are left out: they can't take the check or join a case's agreement.
+    people = {u["user_id"]: u async for u in db.users.find({"user_id": {"$in": list(ids)}, "is_guest": {"$ne": True}},
+                                                           {"_id": 0, "user_id": 1, "name": 1, "email": 1})}
     out = []
-    for uid in sorted(ids)[:CAP]:
-        if not await is_safety_flagged(db, uid):
-            continue
+    for uid in sorted(people)[:CAP]:
         src = await flag_sources(db, uid)
-        p = people.get(uid) or {}
+        if not src or await lifted_by_professional(db, uid) or await lifted_by_admin(db, uid, src):
+            continue
+        p = people[uid]
         out.append({"user_id": uid, "name": p.get("name"), "email": p.get("email"), "sources": sorted(src),
                     "since": max((str(v) for v in src.values() if v), default=None),
                     "on_hold": bool(set(await case_ids_for(db, uid)) & held_ids)})
-    return sorted(out, key=lambda r: r["since"] or "", reverse=True), len(ids) > CAP
+    return sorted(out, key=lambda r: r["since"] or "", reverse=True), len(people) > CAP
 
 
 async def _log(db):

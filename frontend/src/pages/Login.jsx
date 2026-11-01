@@ -40,7 +40,9 @@ export default function Login() {
   const [demoLoading, setDemoLoading] = useState(false);
   const [magicLoading, setMagicLoading] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
-  const [showEmail, setShowEmail] = useState(false);
+  // Sent here to sign in (e.g. from the Self Journey): show the email form first, not demo mode.
+  const signInFirst = Boolean(searchParams.get("redirect"));
+  const [showEmail, setShowEmail] = useState(signInFirst);
   const [loginError, setLoginError] = useState("");
 
   const startDemo = async () => {
@@ -134,6 +136,18 @@ export default function Login() {
         </Link>
 
         <div className="card-soft p-8 sm:p-10">
+          {signInFirst ? (
+            <>
+              <div className="eyebrow text-[#3D1A78] mb-3">Welcome back</div>
+              <h1 className="font-sans font-extrabold text-4xl text-[#1A1330] mb-2 tracking-tight" data-testid="login-signin-first-title">
+                Sign in to continue
+              </h1>
+              <p className="text-[#4B4567]">
+                This page needs your own account so your answers stay private to you.{" "}
+                <Link to="/register" className="font-semibold text-[#3D1A78] underline" data-testid="login-create-account-link">Create a free account</Link>
+              </p>
+            </>
+          ) : (<>
           <div className="eyebrow text-[#3D1A78] mb-3">Welcome</div>
           <h1 className="font-sans font-extrabold text-4xl text-[#1A1330] mb-2 tracking-tight">
             Enter demo mode
@@ -159,6 +173,7 @@ export default function Login() {
           <p className="text-[0.6875rem] text-[#6E6787] mt-3 text-center">
             No account needed · Free to use · Takes 2 seconds
           </p>
+          </>)}
 
           {/* Advanced: email + password sign-in (collapsed). Kept for the
               admin account and returning users with saved credentials. */}
@@ -247,14 +262,14 @@ export default function Login() {
                     {loading ? "Signing in…" : "Sign in"}
                   </button>
                 </form>
-                <button
+                {!signInFirst && <button
                   type="button"
                   onClick={() => setShowEmail(false)}
                   className="mt-4 w-full min-h-6 py-1 text-[0.6875rem] text-[#6E6787] hover:text-[#3D1A78]"
                   data-testid="login-hide-email-toggle"
                 >
                   ← Back to demo mode
-                </button>
+                </button>}
               </div>
             )}
           </div>

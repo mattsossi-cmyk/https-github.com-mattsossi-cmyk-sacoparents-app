@@ -9904,3 +9904,11 @@ dashboard for sharing SELECTED completed reports with any professional.
   account_export/phi_access_routes use without_safety.
 - Report iteration_202.json: backend 10/10, frontend ~95%. Fixed afterwards: page scroll hiding Quick exit, 40 vs 39 min,
   summary "Not started yet" statuses, debounced autosave. Guest auto-start on /self-journey kept (ProtectedRoute design).
+
+## 2026-11-01 — Sign-in gate + read-only demo + /admin/safety (publish queued)
+- New: backend/safety_admin_routes.py, frontend/src/pages/adminSafety/*. Changed: safety_gate.py (flag_sources,
+  lifted_by_admin, LIFTS), self_assessment_reminders.is_safety_flagged, foundation_hookup._flagged_since (admin lift),
+  self_journey.py (guest 403), analytics account-counts (old_self_journey_progress), Login.jsx (signInFirst),
+  SelfJourney30 preview mode, App.js routes, AdminDashboard link, AdminAccountCounts stat, account_export excludes
+  safety_flag_lifts. Report iteration_203.json 100%/100%; minor items fixed afterwards (guests out of flag list, hold
+  names from users, lift honoured by hold latch, preview copy, login form first).

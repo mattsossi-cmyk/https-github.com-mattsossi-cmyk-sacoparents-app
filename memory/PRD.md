@@ -361,3 +361,12 @@ See `test_credentials.md`.
   First concern stamps concern_at (a retake never removes it) and latches Safety Hold on the parent's cases;
   locked=true -> safety pathway (own flag or case hold), neutral wording. Export strips safety, concern_at, "Safety" tag.
 - Pending from founder: shorter safety check + shorter co-parenting assessment.
+
+## Sign-in gate, demo preview, admin Safety screen (2026-11-01, publish queued)
+- /self-journey: ProtectedRoute requireRealUser (signed-out -> /login?redirect=, login shows "Sign in to continue").
+  Guest/demo = read-only preview (fieldset disabled, no saves, safety step says sign in); API 403 for guests.
+- /admin/safety (admin email allowlist): active holds (clear, reason required -> agreement_hold_log), flagged parents
+  (lift, reason required -> safety_flag_lifts; resets Self Journey safety to "none"), action log. Guests left out.
+  Admin lift counts only for flags raised before it (safety_gate.lifted_by_admin; hold latch honours it too).
+- Old guided Self Journey progress NOT carried over (user chose "Everyone starts fresh"); count on /admin/accounts.
+- Branching safety check: founder's draft PDF under review by safety advisor; NOT built. Safety step still 36 questions.

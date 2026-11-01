@@ -261,14 +261,18 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
 
   const canNext = step !== 0 || preview || locked || s.safety !== "none";
   let cta = pg.cta;
+  if (preview && step === LAST) cta = "Sign in to start my journey →";
   if (step === 0 && concern) cta = "Continue on My Safety Pathway →";
 
   const goTo = (i) => { if (i <= s.max) { setCelebrate(0); patch({ step: i }); } };
   const next = () => {
     if (!canNext) return;
-    if (step === LAST) { save(false); if (!preview) flash("Your Self Journey is saved."); return; }
+    if (step === LAST) {
+      if (preview) { window.location.assign("/login?redirect=%2Fself-journey"); return; }
+      save(false); flash("Your Self Journey is saved."); return;
+    }
     const n = step + 1;
-    setCelebrate(step >= 1 ? step : 0);
+    setCelebrate(step >= 1 && !preview ? step : 0);
     patch({ step: n, max: Math.max(s.max, n) });
   };
   const back = () => { if (step > 0) { setCelebrate(0); patch({ step: step - 1 }); } };
@@ -367,7 +371,9 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
           )}
         </div>
         <h1 data-testid="sj30-title" className="mb-2.5 mt-1.5 font-['Lora',Georgia,serif] text-[26px] font-semibold leading-tight">{pg.title}</h1>
-        <p className="mb-4 text-[15px] leading-relaxed text-[#4A4358]">{pg.intro}</p>
+        <p className="mb-4 text-[15px] leading-relaxed text-[#4A4358]">
+          {preview && step === LAST ? "Once you're signed in, everything you work through comes together here, ready to download or share with a professional." : pg.intro}
+        </p>
         {countLabel && <div className="-mt-2.5 mb-4 text-[13px] font-bold text-[#3E2A78]">{countLabel}</div>}
 
         {/* 0 · SAFETY */}
