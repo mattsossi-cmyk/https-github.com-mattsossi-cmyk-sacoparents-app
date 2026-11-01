@@ -44,6 +44,16 @@ export default function Overview() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground max-w-2xl" data-testid="overview-privacy-line">Self-reported perspectives, not verdicts. Align gives no legal advice, therapy or custody evaluations. Watching this video records only anonymous play counts — no personal information.</p>
         <SocialCutPicker />
+        <SocialCutPicker
+          video="teaser"
+          title="Under-a-minute teaser"
+          blurb="The seven strongest lines of the narration over the matching slides, ending on the call to action. White captions burned in. Made for Reels and the LinkedIn feed."
+          formats={["vertical", "landscape"]}
+          styled={false}
+          length="0:51"
+          file={(fmt) => `/align-teaser-${fmt}.mp4`}
+          testIdPrefix="teaser-cut"
+        />
       </main>
     </div>
   );

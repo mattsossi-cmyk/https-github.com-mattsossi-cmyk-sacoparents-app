@@ -49,7 +49,13 @@ export const VideoStatsCard = () => {
           </tbody>
         </table>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3" data-testid="video-digest-row">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3" data-testid="video-share-row">
+        <p className="text-xs text-muted-foreground" data-testid="video-share-counts">
+          Share link visitors ({WINDOWS.find(([k]) => k === window)[1].toLowerCase()}): <strong className="text-[#1F2A44]">{table.share?.visitor ?? 0}</strong>
+          <span className="ml-2">· link-preview fetches by social networks: {table.share?.preview_bot ?? 0}</span>
+        </p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2" data-testid="video-digest-row">
         <p className="text-xs text-muted-foreground" data-testid="video-digest-note">
           Administrators get these counts by email every Monday at 8 am Central.
           {data.digest_last_sent ? ` Last sent ${new Date(data.digest_last_sent).toLocaleDateString()}.` : " Not sent yet."}
