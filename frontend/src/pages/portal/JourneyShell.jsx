@@ -1108,7 +1108,7 @@ export function JourneyShell({
   if (view === "door" && NEW_HOME_ON) {
     return (
       <div data-testid="journey-shell" className={`space-y-4 pb-32${calm ? " calm-mode" : ""}`}>
-        {user && !user.is_guest && <HowItWorksCard />}
+        <HowItWorksCard guest={!user || !!user.is_guest} />
         {user && !user.is_guest && <AlignmentBooksCard testid="pd-books" />}
         {pathPicker}
         {!(user && !user.is_guest) && <AlignmentBooksCard testid="home-books" />}

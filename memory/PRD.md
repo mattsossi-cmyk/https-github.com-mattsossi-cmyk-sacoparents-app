@@ -344,3 +344,8 @@ See `test_credentials.md`.
 - Home "Pick your path" Court Ordered button art (frontend/public/images/path-art-court.webp, 216x162) is now a crop of
   the founder's Bexar County Courthouse courtroom photo (original kept at scripts/video_sources/bexar-county-courthouse.webp).
   The Court-Ordered Path page artwork is unchanged (user chose the button only). Not yet published.
+
+## How it works card for everyone (2026-06)
+- JourneyShell door view renders <HowItWorksCard guest={!user || user.is_guest}/> for all visitors: signed-in parents,
+  demo-mode guests and signed-out visitors. guest=true hides sending (Send to co-parent / Share link) and the
+  co-parent notes; signed-out visitors save nothing (GET /me 401). Verified in preview (signed-out + demo). Publish queued.

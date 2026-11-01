@@ -5,9 +5,9 @@ import { HowItWorksShare } from "../../../components/howItWorks/HowItWorksShare"
 import { HowItWorksNotes } from "../../../components/howItWorks/HowItWorksNotes";
 import { useHowItWorksStatus } from "../../../components/howItWorks/useHowItWorksStatus";
 
-// Top of the parent home: the founder's "How it works" tour with a "Watched" tick and stopping point saved on the
-// account, and one-tap sending to the co-parent (hidden during a Safety Hold).
-export function HowItWorksCard() {
+// Top of the parent home for everyone: the founder's "How it works" tour with a "Watched" tick and stopping point saved
+// on the account, and one-tap sending to the co-parent (hidden during a Safety Hold, in demo mode and when signed out).
+export function HowItWorksCard({ guest }) {
   const { s, setS, finished, saveSpot } = useHowItWorksStatus();
   return (
     <section aria-labelledby="pd-how-it-works-title" data-testid="pd-how-it-works" className="rounded-2xl border border-[#E2DAF0] bg-white p-4 shadow-sm">
@@ -31,10 +31,10 @@ export function HowItWorksCard() {
       <p data-testid="pd-how-it-works-captions-hint" className="mt-2 text-[0.6875rem] text-[#4B4567]">
         Captions are available: tap CC on the player to turn them on.
       </p>
-      {s?.can_send && (
+      {!guest && s?.can_send && (
         <HowItWorksShare linked={s.coparent_linked} sentAt={s.sent_at} onSent={(at) => setS((p) => ({ ...p, sent_at: at }))} />
       )}
-      <HowItWorksNotes s={s} testid="pd-how-it-works" />
+      {!guest && <HowItWorksNotes s={s} testid="pd-how-it-works" />}
     </section>
   );
 }
