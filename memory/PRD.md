@@ -287,3 +287,19 @@ See `test_credentials.md`.
   parent home (JourneyShell door view), signed-in non-guest users only. Never autoplays.
 - Self-tested: Whisper transcript matched the script; captions/scene sync checked; 390px + desktop screenshots.
 
+
+## How It Works v2 + Kindle books (2026-06)
+- Video now 3:50: opens on the founder's soccer/San Antonio picture (scripts/video_sources/how-it-works-opening.png,
+  gentle zoom) with the welcome line; that picture is also the poster. Title + website slides are silent 3.5s each.
+  Two new slides (Foundation Statement, SA CoParents Align) drawn by scripts/build_how_it_works_slides.py on the real
+  slide background sit before "Review & share". Rebuild: slides script, then build_how_it_works_video.py.
+- Watched tick saved on the account + one-tap sending: backend/how_it_works_routes.py (collection how_it_works,
+  unique user_id). GET /api/how-it-works/me, POST /watched, POST /send (in-app notice to the co-parent on the joint
+  case, link /how-it-works, once per 24h atomic, 403 neutral during Safety Hold via foundation_hookup.readiness;
+  parents with no case are on hold if their own safety check flagged). Share link = phone share menu / copy link.
+  Both sending options hidden during a Safety Hold.
+- Public watch page /how-it-works (pages/HowItWorksWatch.jsx): video, Get started, books, Quick Exit, crisis strip.
+- Kindle links (frontend/.env REACT_APP_AIA_BOOK_URL, REACT_APP_AIA_WORKBOOK_URL) via components/books/AlignmentBooks:
+  dashboard (pd-books, below How it works), signed-out home (home-books), agreement start (agreement-books), Court
+  Ordered resources (aia-book / aia-workbook), watch page. Workbook URL given by user shares the book's ASIN B0HMZZ687N.
+- Tested: /app/test_reports/iteration_198.json (backend 100%, frontend 100%); fixed atomic send + single-column books.

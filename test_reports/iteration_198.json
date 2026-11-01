@@ -1,0 +1,33 @@
+{
+  "summary": "Tested How It Works video feature set end to end. Backend: 9/9 pytest pass (auth gating 401, /me shape + no-store, watched saved once, parent4->parent3 send creates exact notice with link /how-it-works then 429, parent3 429, parent1 Safety Hold can_send=false/coparent_linked=false/403 neutral message, parent2 on held case also can_send=false, static mp4/vtt/poster). Frontend: dashboard card first in home, pd-books directly below, poster/duration 230.18s/one captions track disabled, Send again -> 429 toast, Share link copies URL + 'Link copied' toast, ended -> Watched tick persists after reload (parent3), parent1 sees card + Watched but no share block, signed-out / shows home-books after door-landing and no HIW card, public /how-it-works works after ack modal with all testids and Get started -> /, agreement-books on /coparenting-agreement and /alignment-to-agreement (parent4), Court resources list has aia-book/aia-workbook after BIFF book and opens Amazon in new tab. No horizontal overflow at 390px or 1920px.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/how-it-works/send", "issue": "Once-a-day check is read-then-write (not atomic); two concurrent taps could send two notices. Consider an atomic find_one_and_update with sent_at filter."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Books card (pd-books / home-books) on desktop dashboard and signed-out home", "issues": ["Card lives in a ~340px column but uses sm:grid-cols-2 (viewport breakpoint), so on desktop the two book tiles are cramped: titles wrap to 4 lines ('Coparent / Alignment / into / Agreement') and subtitles wrap to 3 lines. Use a single column in the narrow portal column (or container queries)."]},
+      {"screen": "How it works poster", "issues": ["Poster's bottom brand strip text ('SA CoParents | Start with your situation...') is covered by native video controls before play; cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_how_it_works.py", "/app/test_reports/pytest/how_it_works.xml"],
+  "action_items": [
+    "Optional: make Books card single-column inside the narrow portal column on desktop",
+    "Optional: make send rate-limit atomic"
+  ],
+  "critical_code_review_comments": [
+    "how_it_works_routes.send: non-atomic daily limit (race)",
+    "Watched is set on any 'ended' event, including seeking to the end (acceptable but not a true full watch)"
+  ],
+  "updated_files": ["/app/backend/tests/test_how_it_works.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "parent4 performed the first send today (sent_at 2026-11-01T12:28) -> parent3 got the notice; parent3 watched_at now set via UI test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "parent3 and parent4 both have sent_at today (429 for 24h) and parent3 now has watched_at set; to retest first-send/unwatched state, clear docs in how_it_works collection for those user_ids. test_how_it_works.py handles both sent/unsent states.",
+  "test_credentials": "parent1/parent2/parent3/parent4@test.com / TestPass123!"
+}

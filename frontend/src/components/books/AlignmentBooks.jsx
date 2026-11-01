@@ -18,7 +18,7 @@ export function AlignmentBooksCard({ testid = "books-card", className = "" }) {
         <BookOpen size={18} aria-hidden="true" /> Books for this journey
       </h2>
       <p className="mt-0.5 mb-3 text-xs text-[#4B4567]">By Matt Sossi, founder of SA CoParents. Opens Amazon Kindle in a new tab.</p>
-      <ul className="grid gap-2.5 sm:grid-cols-2">
+      <ul className="grid gap-2.5">
         {BOOKS.map((b) => (
           <li key={b.id}>
             <a

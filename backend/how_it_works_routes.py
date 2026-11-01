@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
+from pymongo.errors import DuplicateKeyError
 
 from auth import UserPublic, get_current_user, get_db
 from foundation_hookup import _flagged_since, foundation_user, readiness, to_parent
@@ -74,10 +75,11 @@ async def send(user: UserPublic = Depends(get_current_user), db=Depends(get_db))
         raise HTTPException(403, HOLD)
     if not other:
         raise HTTPException(409, "Connect with your co-parent in the app first.")
-    last = (await _mine(db, user.user_id)).get("sent_at")
-    if last and datetime.fromisoformat(last) > _now() - timedelta(days=1):
-        raise HTTPException(429, "Already sent today. You can send it again tomorrow.")
-    when = _now().isoformat()
+    when, cutoff = _now().isoformat(), (_now() - timedelta(days=1)).isoformat()
+    try:  # claims today's send in one step, so two quick taps can't both send
+        await db[COLL].update_one({"user_id": user.user_id, "$or": [{"sent_at": None}, {"sent_at": {"$lt": cutoff}}]},
+                                  {"$set": {"sent_at": when}}, upsert=True)
+    except DuplicateKeyError:
+        raise HTTPException(429, "Already sent today. You can send it again tomorrow.") from None
     await notify_user(db, other, NOTICE, WATCH_LINK)
-    await db[COLL].update_one({"user_id": user.user_id}, {"$set": {"sent_at": when}}, upsert=True)
     return {"sent_at": when}
