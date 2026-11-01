@@ -35,6 +35,7 @@ import ReadinessCheck from "@/pages/ReadinessCheck";
 import Summary from "@/pages/Summary";
 import Safety from "@/pages/Safety";
 import Watch from "@/pages/Watch";
+import HowItWorksWatch from "@/pages/HowItWorksWatch";
 import PrivacyNotice from "@/pages/PrivacyNotice";
 import WhoCanSee from "@/pages/WhoCanSee";
 import { FooterLinkProvider, GlobalFooterLink } from "@/lib/footerLink";
@@ -323,6 +324,7 @@ function AppRoutes() {
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
         <Route path="/watch" element={<Watch />} />
+        <Route path="/how-it-works" element={<HowItWorksWatch />} />
 
         {/* Old safety screen links open the Safety First check-in. */}
         <Route path="/safety-assessment" element={<Navigate to="/safety-first" replace />} />

@@ -1,0 +1,83 @@
+"""The "How it works" video on the parent home: a "Watched" tick saved on the parent's account, and a one-tap in-app
+notice that sends the video to the co-parent on their case. Sending is off while the case is on Safety Hold (the same
+neutral answer for both parents, never who or why); a parent without a case is treated as on hold if their own safety
+check flagged.
+
+GET  /api/how-it-works/me        {watched_at, sent_at, coparent_linked, can_send}
+POST /api/how-it-works/watched   saves the first time the parent finished the video
+POST /api/how-it-works/send      in-app notice to the co-parent (once a day); 403 on hold, 409 when not connected
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Optional, Tuple
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
+
+from auth import UserPublic, get_current_user, get_db
+from foundation_hookup import _flagged_since, foundation_user, readiness, to_parent
+from foundation_status_routes import my_case
+from notifications import notify_user
+
+router = APIRouter(prefix="/how-it-works", tags=["how-it-works"])
+COLL = "how_it_works"
+NO_STORE = {"Cache-Control": "no-store"}
+WATCH_LINK = "/how-it-works"
+NOTICE = "Your co-parent sent you the SA CoParents \u201cHow it works\u201d video. Tap to watch."
+HOLD = "Sending isn't available right now."
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def ensure_indexes(db) -> None:
+    await db[COLL].create_index("user_id", unique=True, name="how_it_works_user_unique")
+
+
+async def _pair(db, user: UserPublic) -> Tuple[Optional[str], bool]:
+    """(co-parent user_id or None, on hold)."""
+    case = await my_case(db, user.user_id)
+    if not case:
+        return None, await _flagged_since(db, user.user_id, None)
+    other = next((p.get("user_id") for p in case.get("parents") or []
+                  if p.get("user_id") and p.get("user_id") != user.user_id), None)
+    parent = to_parent(await foundation_user(user, db))
+    return other, (await readiness(db, parent))["state"] == "hold"
+
+
+async def _mine(db, user_id: str) -> Dict[str, Any]:
+    return await db[COLL].find_one({"user_id": user_id}, {"_id": 0, "watched_at": 1, "sent_at": 1}) or {}
+
+
+@router.get("/me")
+async def me(user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
+    doc = await _mine(db, user.user_id)
+    other, hold = await _pair(db, user)
+    return JSONResponse({"watched_at": doc.get("watched_at"), "sent_at": None if hold else doc.get("sent_at"),
+                         "coparent_linked": bool(other) and not hold, "can_send": not hold}, headers=NO_STORE)
+
+
+@router.post("/watched")
+async def watched(user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
+    doc = await _mine(db, user.user_id)
+    when = doc.get("watched_at") or _now().isoformat()
+    await db[COLL].update_one({"user_id": user.user_id}, {"$set": {"watched_at": when}}, upsert=True)
+    return {"watched_at": when}
+
+
+@router.post("/send")
+async def send(user: UserPublic = Depends(get_current_user), db=Depends(get_db)):
+    other, hold = await _pair(db, user)
+    if hold:
+        raise HTTPException(403, HOLD)
+    if not other:
+        raise HTTPException(409, "Connect with your co-parent in the app first.")
+    last = (await _mine(db, user.user_id)).get("sent_at")
+    if last and datetime.fromisoformat(last) > _now() - timedelta(days=1):
+        raise HTTPException(429, "Already sent today. You can send it again tomorrow.")
+    when = _now().isoformat()
+    await notify_user(db, other, NOTICE, WATCH_LINK)
+    await db[COLL].update_one({"user_id": user.user_id}, {"$set": {"sent_at": when}}, upsert=True)
+    return {"sent_at": when}

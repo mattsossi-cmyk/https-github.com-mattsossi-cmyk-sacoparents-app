@@ -23,6 +23,7 @@ import { useCourtRequested } from "./court/useCourtRequested";
 import { useCourtSummary } from "./court/useCourtSummary";
 import { useGuideChat } from "./guide/useGuideChat";
 import { Hero, PageHeader, SafetyBanner, useLockScroll } from "./selfAssessment/SaChrome";
+import { BOOKS } from "../../components/books/AlignmentBooks";
 
 const BIFF_BOOK_URL = process.env.REACT_APP_BIFF_BOOK_URL;
 const AGREED_MARK = " (agreed): ";
@@ -121,6 +122,7 @@ export function CourtOrderedView({ onBack, onQuickExit, courtKey, mediator, onVe
     { key: "checklist", icon: "fa-list-check", title: "Court Checklist PDF", sub: "What's done and what's left", onClick: () => { close(); checklist.download(); } },
     { key: "professional", icon: "fa-user-tie", title: "Your Professional's Site", sub: cc.alignHost, onClick: () => openTab(alignUrl) },
     { key: "book", icon: "fa-book-open", title: "BIFF for CoParent Communication", sub: "Book by Bill Eddy", onClick: () => openTab(BIFF_BOOK_URL) },
+    ...BOOKS.map((b) => ({ key: `aia-${b.id}`, icon: "fa-book", title: b.title, sub: `${b.sub} · Kindle`, onClick: () => openTab(b.url) })),
     { key: "hotline", icon: "fa-phone", title: "National DV Hotline: 1-800-799-7233", sub: "Free, confidential, 24/7. In danger? Call 911.", onClick: () => (window.location.href = "tel:18007997233") },
   ];
 

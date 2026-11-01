@@ -123,6 +123,7 @@ from guide_question_counts_routes import router as guide_question_counts_router 
 from guide_question_counts_routes import admin_router as guide_question_counts_admin_router  # noqa: E402
 from voice_routes import router as voice_router  # noqa: E402
 from read_aloud_routes import router as read_aloud_router  # noqa: E402
+from how_it_works_routes import ensure_indexes as ensure_how_it_works_indexes, router as how_it_works_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -310,6 +311,7 @@ api_router.include_router(guide_question_counts_router)
 api_router.include_router(guide_question_counts_admin_router)
 api_router.include_router(voice_router)
 api_router.include_router(read_aloud_router)
+api_router.include_router(how_it_works_router)
 api_router.include_router(case_settings_router)
 api_router.include_router(align_ping_router)
 api_router.include_router(case_safety_internal_router)
@@ -360,6 +362,7 @@ async def startup_log():
     await ensure_foundation_indexes(app.state.db)
     await ensure_hold_indexes(app.state.db)
     await ensure_notification_indexes(app.state.db)
+    await ensure_how_it_works_indexes(app.state.db)
     await seed_help_services(app.state.db)
     # Contract sanity: every duration advertised by the joint-artefact
     # share-link dialogs MUST be in `auth.SHARE_TOKEN_WINDOWS`. If not,

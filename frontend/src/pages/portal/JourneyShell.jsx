@@ -19,6 +19,7 @@ import { CbJourneyCard } from "./selfJourney/CbJourneyCard";
 import { WelcomeArtwork } from "./WelcomeArtwork";
 import { AssessmentsRow } from "./home/AssessmentsRow";
 import { HowItWorksCard } from "./home/HowItWorksCard";
+import { AlignmentBooksCard } from "../../components/books/AlignmentBooks";
 import { JourneyArtCard } from "./selfJourney/JourneyArtCard";
 import { ASSESS_ART, ASSESS_ORDER, PP_ART } from "./selfJourney/selfJourneyArt";
 import { AssessProgressRing, JourneySummaryButton } from "./selfJourney/AssessProgressRing";
@@ -1108,7 +1109,9 @@ export function JourneyShell({
     return (
       <div data-testid="journey-shell" className={`space-y-4 pb-32${calm ? " calm-mode" : ""}`}>
         {user && !user.is_guest && <HowItWorksCard />}
+        {user && !user.is_guest && <AlignmentBooksCard testid="pd-books" />}
         {pathPicker}
+        {!(user && !user.is_guest) && <AlignmentBooksCard testid="home-books" />}
         <OpenTopicsNote testid="home-open-topics" className="border border-[#E5E0EE] bg-white text-[#3D1A78] shadow-sm" />
         <AssessmentsRow />
         <CommShareReask />

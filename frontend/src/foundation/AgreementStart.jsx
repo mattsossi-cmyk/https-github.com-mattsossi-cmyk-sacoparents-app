@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Check, Circle } from 'lucide-react';
 
 import { AgreementStartCard } from './AgreementStartCard';
+import { AlignmentBooksCard } from '../components/books/AlignmentBooks';
 import { SharePreviewDialog } from './SharePreviewDialog';
 import { SHARED_PARTS } from './sharedParts';
 
@@ -82,6 +83,7 @@ export function AgreementStart({ readiness, onShared, onOpen }) {
       <AgreementStartCard readiness={readiness} busy={!!mode} onShare={setMode} onOpen={onOpen} />
       {readiness.step !== 'open_agreement' && <Checklist r={readiness} />}
       <NextSteps />
+      <AlignmentBooksCard testid="agreement-books" />
       {mode && <SharePreviewDialog mode={mode} onClose={() => setMode(null)} onDone={() => { setMode(null); onShared(); }} />}
     </div>
   );
