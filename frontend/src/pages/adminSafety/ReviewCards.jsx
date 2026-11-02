@@ -47,7 +47,7 @@ export function ReviewsCard({ reviews, onDecide, onNote }) {
         {reviews.map((r) => {
           const w = waited(r.created_at);
           return (
-          <div key={r.review_id} className={`py-4 ${w.over ? "border-l-4 border-l-[#D98E04] bg-[#FFF8EC] pl-3 pr-2" : ""}`}
+          <div key={r.review_id} className={`py-4 ${w.over ? "border-l-4 !border-l-[#D98E04] bg-[#FFF8EC] pl-3 pr-2" : ""}`}
             data-testid={`admin-safety-review-${r.review_id}`} data-overdue={w.over ? "true" : "false"}>
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${FLAG_STYLE[r.tier]}`}>{r.tier === "red" ? "Red · on safety pathway" : "Amber · waiting for review"}</span>

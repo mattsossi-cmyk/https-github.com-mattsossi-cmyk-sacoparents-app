@@ -1,0 +1,25 @@
+{
+  "summary": "Iter212 features verified end to end. Backend: iter212/211/210 suites 27 passed, 1 skipped, plus a new independent confirm file (4/4): /waiting shape, notes 400/404/200/403(parent)/405(PUT,DELETE), parent config has only branching_safety+short_coparenting, C6 stricter rule (C2 yes + C3 year + C6 yes + X1 yes) -> concern. Frontend (desktop 1920): the /admin pill showed 93 with '1 over 24 hours', matching the API (over_24h=1) after one synthetic 30h-old row was added. On /admin/safety the old row reads data-overdue=true 'Waiting 1 d 6 h · over 24 hours' with a cream background. The new row reads data-overdue=false 'Waiting 0 min'. Follow-up notes: Save is disabled under 5 characters. A saved note shows date + mattsossi email, and there is no edit/delete control. After 'Keep standard path', the review moved to Decided reviews with the decision, decision note, decided-by and earlier notes. A second note added after the decision saved ('2 notes'), and the action log shows 'Follow-up note added'. Settings: review_emails switch is present and OFF, short check OFF, and the preview shows 'Also offers: Not applicable' for s7q6 plus the line that it counts as answered. Reviewers page: Owner badge and the 'You don't have a backup yet.' hint work. test_backup_ui@test.com was added with a 'Backup reviewer' badge (hint went away), then removed. Parent short check: short_coparenting was turned ON with the switch; a fresh parent at step 3 sees the NA button only on s7q6. 7 answers keeps Save disabled ('Answer at least 8 to save (7 of 10 so far)'). 7 + NA enables 'Save my answers'. Save succeeded, the bulk POST had no 'na', and the Finished state showed. Short check was then turned OFF. Mobile 390: scrollWidth 390, no overflowing review/notes/decided elements.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReviewCards.jsx ReviewsCard overdue row", "issue": "The orange left border (border-l-[#D98E04]) is overridden by the parent's divide-[#EEE9F5] rule, which is more specific (`.divide-x > :not([hidden]) ~ :not([hidden])`). Computed border-left-color on the overdue row is rgb(238,233,245), not orange, on any row that isn't the first. The cream background does show, so the highlight half-works. Fix: use `!border-l-[#D98E04]`, or move the highlight onto an inner wrapper.", "selector": "[data-overdue='true']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin/safety (preview data)", "issues": ["Preview has about 91 pending amber reviews from earlier test runs (TEST SJA/SJB parents), so the queue and pill count are noisy. Not a code bug; the user already knows preview data doesn't carry over."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter213_confirm.py", "/app/backend/tests/test_iter212_alerts_notes.py", "/app/tests/iter213_setup.py", "/app/test_reports/pytest/iter207.xml"],
+  "action_items": ["Make the overdue review row's orange left border actually show (use important modifier !border-l-[#D98E04]; the divide color overrides it now)."],
+  "critical_code_review_comments": [
+    "The over-24h highlight in ReviewsCard applies to red rows too, but the /waiting over_24h count is amber-only (status pending). That's consistent with the spec ('amber reviews waiting'); just be aware the two can differ.",
+    "waiting_count compares created_at as an ISO string; this works because _now() is always UTC isoformat with +00:00. Any row written in a different format (e.g. 'Z' suffix) would compare wrongly."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter213_confirm.py", "/app/tests/iter213_setup.py"],
+  "success_rate": {"backend": "100%", "frontend": "97% (one cosmetic border issue)"},
+  "seed_data_creation": "Synthetic row rev_TEST_ui_30b285 (soft-closed, status test_closed). Parents: test_ui_30b285@test.com (amber review rev_a5aa3dcd5b80, decided kept, 2 notes), test_ui_sc_da364d@test.com (green, short check saved), and 2 parents from test_iter213_confirm.py (amber kept, red reviewed).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Preview end state checked: branching_safety ON, short_coparenting OFF, review_emails OFF, reviewers = [mattsossi@bsossi.com], SAFETY_REVIEWER_OWNER unchanged, over_24h=0. To reach Self Journey step 3 quickly: register, then POST safety-check with all 'no' (C10 'not'), then PUT /api/self-journey/{uid} with state step=3,max=3. RESEND key is invalid in preview (known)."
+}

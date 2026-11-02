@@ -9930,3 +9930,8 @@ dashboard for sharing SELECTED completed reports with any professional.
 - /admin pill "Amber reviews waiting: N"; short check min 8 of 10 + "Review the 10 questions" on /admin/safety (still OFF).
 - iteration_206: backend 100% (63 regression + test_iter211_owner_waiting.py), frontend 100%. Cosmetic: header pills
   flex-wrap, reviewer Changes log shows last 10.
+
+## 2026-11-02 — Reviewer email alerts, follow-up notes, 24h waiting highlight, backup reviewer, C6 strict again
+- C6 back to stricter reading. Alerts for amber + red ("A safety review is waiting."); preview switch OFF; Resend key invalid.
+- Notes on any review (append-only), Decided reviews card, 24h highlight + dashboard "over 24 hours", Owner/Backup badges,
+  Therapy "Not applicable" in the (still OFF) short check. iteration_207: backend 100%, frontend 97% -> border fix applied.

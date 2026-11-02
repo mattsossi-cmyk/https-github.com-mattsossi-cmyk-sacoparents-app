@@ -407,3 +407,23 @@ See `test_credentials.md`.
 - Short check: MIN_ANSWERS 8 of 10; /admin/safety settings card has "Review the 10 questions" (ShortCheckPreview,
   by section). Switch still OFF; founder to approve before turning on.
 - Tests: backend/tests/test_iter210_reviewers_export_c6.py (updated), test_iter211_owner_waiting.py; 63+ passed.
+
+## Reviewer alerts, follow-up notes, 24h waiting, backup reviewer, C6 back to strict (2026-11-02, iteration_207, preview only)
+- C6 combo is the STRICTER reading again (founder's final choice): C6 "Yes" counts as one of the three recent ambers,
+  so C6 Yes + 2 other recent ambers = red. Supersedes the "C6 doesn't count" entry above.
+- Reviewer email alerts: every new amber OR red review (not green) -> BackgroundTask notify_reviewers
+  (backend/safety_review_alerts.py) emails each named reviewer "A safety review is waiting." (send_safety_review_waiting;
+  no names/answers/tier; link PUBLIC_APP_URL/admin/safety). Counts-only log safety_review_alerts. Switch review_emails
+  (journey settings, default ON; parents never get it: parent_config returns only branching_safety + short_coparenting).
+  PREVIEW review_emails is OFF so tests don't email the owner. BLOCKER: RESEND_API_KEY (shared live slot) is rejected
+  by Resend ("API key is invalid") -> no app email is delivered anywhere until the key is replaced.
+- /admin/safety: each waiting/open review shows "Waiting X" and rows past 24h get an orange border + cream background +
+  "over 24 hours". GET /admin/safety/waiting -> {amber_waiting, over_24h}; dashboard pill shows "N over 24 hours".
+- Follow-up notes: POST /admin/safety/reviews/{id}/notes (reviewers, 5-500 chars, any status; no edit/delete) ->
+  safety_review_notes {note_id, review_id, at, by, text}; shown on waiting reviews and the new "Decided reviews" card
+  (last 30); action log "Follow-up note added". Not in Download my data (SAFETY_COLLECTIONS) or the parent's safety PDF.
+- Backup reviewer: owner adds more reviewers; list shows Owner / Backup reviewer badges + "no backup yet" hint.
+- Short check (still OFF): Therapy s7q6 offers "Not applicable" = counts as answered toward 8 of 10, not saved as a score.
+- Preview data never reaches live: preview uses its own local MongoDB; startup only seeds help services + 2 demo court
+  keys (no users). Admin-only manual "seed demo case" endpoint exists but runs only if clicked.
+- Tests: test_iter212_alerts_notes.py, test_iter213_confirm.py + iter202/203/209/210/211 -> 73 passed, 1 skipped.
