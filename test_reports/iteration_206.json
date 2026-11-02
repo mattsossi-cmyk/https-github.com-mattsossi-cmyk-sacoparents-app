@@ -1,0 +1,25 @@
+{
+  "summary": "Tested the C6 rule, owner-only safety reviewer management (owner and temporary non-owner .env modes), the amber waiting count API and the /admin pill, the short co-parenting preview on /admin/safety, and mobile layout. All requested items pass. Backend: 63/63 regression tests pass (iter210/209/203/202) plus the new test_iter211_owner_waiting.py (owner mode 2 passed, non-owner mode 1 passed). Frontend: all requested checks pass. .env was restored exactly (diff against the backup is empty) and the backend restarted. Final state: branching_safety ON, short_coparenting OFF, mattsossi is the only reviewer, can_manage is true.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin mobile 390px", "issues": ["Wrapped header pills use ml-2, so the 2nd to 4th pills sit 8px further right than 'Updates from Align' when stacked. This is cosmetic; there is no overflow (scrollWidth 390).", "The 'Preview check-in email' button is clipped at the right edge of the hero card. This was already there and is outside this round's scope."]},
+      {"screen": "/admin/safety-reviewers", "issues": ["The 'Changes' log is long: up to 30 rows, mostly test add/remove noise. Consider collapsing it or showing the last 10 by default."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter211_owner_waiting.py", "/app/backend/tests/test_iter210_reviewers_export_c6.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "safety_branching.score(): the combo correctly excludes C6 from the amber count; matches the confirmed PDF reading.",
+    "SafetyWaitingPill hides itself on any error (including network errors), so a reviewer gets no pill on a transient failure. This is acceptable for a count-only pill.",
+    "data-testid='admin-short-check-preview' is on the <details> element, so it is always present. Check for expansion with the 'open' attribute, not with visibility."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter211_owner_waiting.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Throwaway test_sjr_* parent accounts created by the iter210 tests (amber submissions raise the pending count; it is now 56+).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run the tests with: cd /app && set -a && . backend/.env && set +a && export REACT_APP_BACKEND_URL=$(grep REACT_APP_BACKEND_URL frontend/.env | cut -d= -f2) && cd backend && python -m pytest -q tests/test_iter211_owner_waiting.py. To test the non-owner path, set SAFETY_REVIEWER_OWNER to another email, restart the backend and run with OWNER_MODE=nonowner, then RESTORE. Verified UI: pill count 56 matched the API and the DB; clicking the pill goes to /admin/safety; the pill is hidden when mattsossi is not a reviewer; the short switch is unchecked (data-state); the preview has 10 items s1q3..s10q6 with section names and the line 'at least 8 of 10'; the combo-red text '(not counting the weapon question)' appears 21 times."
+}

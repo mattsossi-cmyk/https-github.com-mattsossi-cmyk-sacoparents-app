@@ -9923,3 +9923,10 @@ dashboard for sharing SELECTED completed reports with any professional.
 ## 2026-11-02 — C6 rule, "come back later", amber==green, reviewer role, support export, log immutability
 - iteration_205: backend 59/59, frontend 100%. Minor follow-ups fixed: unique tombstone id, export log email masked
   on deletion, no duplicate reviewer log rows, forbidden card margin, action-log subtitle.
+
+
+## 2026-11-02 — Owner-only reviewers, amber waiting count, C6 confirmed reading, short check ready for review
+- C6 no longer counts toward the three ambers (PDF author confirmed). Reviewer add/remove = SAFETY_REVIEWER_OWNER only.
+- /admin pill "Amber reviews waiting: N"; short check min 8 of 10 + "Review the 10 questions" on /admin/safety (still OFF).
+- iteration_206: backend 100% (63 regression + test_iter211_owner_waiting.py), frontend 100%. Cosmetic: header pills
+  flex-wrap, reviewer Changes log shows last 10.

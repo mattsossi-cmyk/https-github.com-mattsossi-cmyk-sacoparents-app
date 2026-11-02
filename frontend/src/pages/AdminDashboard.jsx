@@ -515,10 +515,11 @@ export default function AdminDashboard() {
             </div>
             <CheckinPreviewButton />
           </div>
+          <div className="relative mt-4 flex flex-wrap gap-2">
           <Link
             to="/admin/audit-log"
             data-testid="admin-align-updates-link"
-            className="mt-4 inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
+            className="inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
           >
             <LinkHealthDot ok={alignOk} testid="admin-align-updates-dot" />
             Updates from Align →
@@ -526,18 +527,19 @@ export default function AdminDashboard() {
           <Link
             to="/admin/safety"
             data-testid="admin-safety-link"
-            className="mt-4 ml-2 inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
+            className="inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
           >
             Safety holds &amp; flags →
           </Link>
           <Link
             to="/admin/safety-reviewers"
             data-testid="admin-reviewers-link"
-            className="mt-4 ml-2 inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
+            className="inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
           >
             Safety reviewers →
           </Link>
           <SafetyWaitingPill />
+          </div>
         </div>
 
         {/* Top stats */}

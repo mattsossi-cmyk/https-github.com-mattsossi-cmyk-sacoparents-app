@@ -14,7 +14,7 @@ export function SafetyWaitingPill() {
     <Link
       to="/admin/safety"
       data-testid="admin-safety-waiting"
-      className={`mt-4 ml-2 inline-flex min-h-6 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${count ? "border-[#8A4B00]/40 bg-[#FFF4E5] text-[#8A4B00] hover:bg-[#FFE9CC]" : "border-[#3D1A78]/25 bg-white text-[#3D1A78] hover:bg-[#F5EFFB]"}`}
+      className={`inline-flex min-h-6 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${count ? "border-[#8A4B00]/40 bg-[#FFF4E5] text-[#8A4B00] hover:bg-[#FFE9CC]" : "border-[#3D1A78]/25 bg-white text-[#3D1A78] hover:bg-[#F5EFFB]"}`}
     >
       Amber reviews waiting: <span data-testid="admin-safety-waiting-count">{count}</span>
     </Link>

@@ -379,12 +379,12 @@ See `test_credentials.md`.
 - /admin/safety: reviews card (answers, note, safe contact; Move / Keep / Mark reviewed, note required, logged),
   settings card (branching_safety, short_coparenting), action log includes reviews + setting changes.
 - Short co-parenting check: 10 verbatim questions from the 67-question assessment (one per section), saved into
-  cp_assessments + report; min 5 answers. Admin switch short_coparenting default OFF until the founder approves.
+  cp_assessments + report; min 8 of 10 answers (user's choice 2026-11-02). Admin switch short_coparenting default OFF until the founder approves.
 - Neutral wording: every parent sees "Your path: structured co-parenting"; same close screen + help numbers for all.
 - /me/export now skips safety_assessments; account deletion removes safety_reviews.
 
 ## Safety follow-ups (2026-11-02, publish queued)
-- C6 combo: C6 "Yes" counts as one of the three recent ambers (stricter reading; PDF author to confirm).
+- C6 combo (superseded 2026-11-02 below): C6 "Yes" counted as one of the three recent ambers.
 - Gate "Not now, I'll come back later": nothing saved, nothing sent; next screen says how to return (dashboard ->
   Self Journey under "Pick your path"). No reminders.
 - Amber == green on every parent screen after the check (coop offered, same notes); only reviewers see amber.
@@ -395,3 +395,15 @@ See `test_credentials.md`.
   Privacy note tells parents to ask support (mattsossi@bsossi.com).
 - Account deletion de-identifies safety_reviews / flag lifts / export log (decisions kept, answers removed).
 - Short co-parenting check remains OFF.
+
+## Owner-only reviewers, waiting count, C6 confirmed, short check ready (2026-11-02, iteration_206, preview only)
+- C6 combo (PDF author confirmed): Red = 3+ recent amber answers NOT counting C6, together with C6 "Yes" or C10
+  "In the last 12 months". C6 + 2 others = amber; C6 + 3 others = red (safety_branching.score).
+- Reviewer list: admins can view; only SAFETY_REVIEWER_OWNER (backend/.env, mattsossi@bsossi.com, recommended by
+  agent because user asked "what do you recommend?") can add/remove (403 otherwise; unset = nobody). GET returns can_manage.
+  /admin/safety-reviewers hides the form + Remove buttons for non-owners; Changes log shows last 10 + "Show all".
+- GET /api/admin/safety/waiting (named reviewers only) -> {amber_waiting} = pending reviews; /admin pill
+  "Amber reviews waiting: N" (SafetyWaitingPill, count only, hidden for non-reviewers). Admin header pills now flex-wrap.
+- Short check: MIN_ANSWERS 8 of 10; /admin/safety settings card has "Review the 10 questions" (ShortCheckPreview,
+  by section). Switch still OFF; founder to approve before turning on.
+- Tests: backend/tests/test_iter210_reviewers_export_c6.py (updated), test_iter211_owner_waiting.py; 63+ passed.

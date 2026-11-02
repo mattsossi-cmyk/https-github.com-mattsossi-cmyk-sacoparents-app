@@ -11,6 +11,7 @@ import { day } from "./SafetyCards";
 export default function AdminSafetyReviewers() {
   const { data, err, reload } = useAdminGet("/admin/safety-reviewers");
   const [email, setEmail] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const act = (req, done) => req.then(() => { toast.success(done); reload(); })
     .catch((e) => toast.error(e?.response?.data?.detail || "Couldn't save. Please try again."));
 
@@ -64,7 +65,13 @@ export default function AdminSafetyReviewers() {
           {data?.log?.length > 0 && (
             <section className="text-sm text-[#4B4567]" data-testid="admin-reviewers-log">
               <h2 className="mb-2 font-semibold text-[#1A1330]">Changes</h2>
-              {data.log.map((l, i) => <div key={i}>{day(l.at)} · {l.email} {l.action} by {l.by}</div>)}
+              {(showAll ? data.log : data.log.slice(0, 10)).map((l, i) => <div key={i}>{day(l.at)} · {l.email} {l.action} by {l.by}</div>)}
+              {data.log.length > 10 && (
+                <button type="button" onClick={() => setShowAll((v) => !v)} data-testid="admin-reviewers-log-toggle"
+                  className="mt-2 text-sm font-semibold text-[#3D1A78] underline">
+                  {showAll ? "Show fewer" : `Show all ${data.log.length}`}
+                </button>
+              )}
             </section>
           )}
         </div>
