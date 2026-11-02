@@ -28,7 +28,8 @@ from pymongo.errors import DuplicateKeyError
 
 import agreement_logic as logic
 from auth import UserPublic, get_current_user, get_db
-from analytics_routes import require_admin
+from analytics_routes import require_admin  # noqa: F401
+from safety_reviewers import require_reviewer
 from case_safety import CASES, as_utc, case_ids_for, resolved_for_case
 from foundation_routes import Parent
 from foundation_status_routes import my_case, role_label
@@ -197,13 +198,13 @@ async def agreement_readiness(user: Dict[str, Any] = Depends(foundation_user), d
 
 
 @router.get("/holds")
-async def list_holds(_admin: UserPublic = Depends(require_admin), db=Depends(get_db)):
+async def list_holds(_admin: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
     rows = await db[HOLDS].find({"active": True}, {"_id": 0, "case_id": 1, "held_at": 1}).to_list(501)
     return JSONResponse({"holds": rows[:500], "truncated": len(rows) > 500}, headers=NO_STORE)
 
 
 @router.post("/holds/{case_id}/clear")
-async def clear_hold(case_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin),
+async def clear_hold(case_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer),
                      db=Depends(get_db)):
     reason = str(body.get("reason") or "").strip()[:500]
     if len(reason) < 5:

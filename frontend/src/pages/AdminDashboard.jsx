@@ -529,6 +529,13 @@ export default function AdminDashboard() {
           >
             Safety holds &amp; flags →
           </Link>
+          <Link
+            to="/admin/safety-reviewers"
+            data-testid="admin-reviewers-link"
+            className="mt-4 ml-2 inline-flex min-h-6 items-center gap-2 rounded-full border border-[#3D1A78]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#3D1A78] transition-colors hover:bg-[#F5EFFB]"
+          >
+            Safety reviewers →
+          </Link>
         </div>
 
         {/* Top stats */}

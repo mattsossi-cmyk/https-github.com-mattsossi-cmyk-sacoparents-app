@@ -164,7 +164,15 @@ async def delete_my_account(
         res = await db[coll].delete_many({"user_id": user.user_id})
         counts[coll] = res.deleted_count
     counts["self_journeys"] = (await db.self_journeys.delete_many({"user_id": user.user_id})).deleted_count
-    counts["safety_reviews"] = (await db.safety_reviews.delete_many({"user_id": user.user_id})).deleted_count
+    # Safety-check answers go; review decisions, flag lifts and support exports stay in their logs, de-identified.
+    await db.safety_reviews.update_many({"user_id": user.user_id, "status": {"$in": ["pending", "open"]}},
+                                        {"$set": {"status": "account_deleted"}})
+    counts["safety_reviews"] = (await db.safety_reviews.update_many(
+        {"user_id": user.user_id},
+        {"$set": {"user_id": tombstone_id, "answers": {}, "flags": {}, "note": None, "contact": {}, "deidentified_at": datetime.now(timezone.utc)}},
+    )).modified_count
+    for log in ("safety_flag_lifts", "safety_exports_log"):
+        await db[log].update_many({"user_id": user.user_id}, {"$set": {"user_id": tombstone_id}})
     # De-identify audit log — do not delete.
     await db.phi_access_log.update_many(
         {"user_id": user.user_id},

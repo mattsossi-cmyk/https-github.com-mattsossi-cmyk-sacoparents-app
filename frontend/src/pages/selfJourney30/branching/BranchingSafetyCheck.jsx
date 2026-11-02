@@ -20,10 +20,11 @@ function Finished({ onRetake }) {
 
 // The approved branching safety check: gate, privacy note, one question per screen, closing questions.
 // Answers stay in this screen until the end; the server decides the tier and keeps answers only when they need review.
-export function BranchingSafetyCheck({ status, later, onLater, onResult }) {
+export function BranchingSafetyCheck({ status, onResult }) {
   const { user } = useAuth();
   const [set, setSet] = useState(null);
-  const [phase, setPhase] = useState(status && status !== "none" ? "done" : later ? "later" : "gate");
+  // "Not now" saves nothing: coming back later simply starts at this gate again.
+  const [phase, setPhase] = useState(status && status !== "none" ? "done" : "gate");
   const [answers, setAnswers] = useState({});
   const [i, setI] = useState(0);
   const [note, setNote] = useState("");
@@ -45,7 +46,7 @@ export function BranchingSafetyCheck({ status, later, onLater, onResult }) {
 
   if (phase === "done") return <Finished onRetake={restart} />;
   if (phase === "later") return <Later onReady={() => setPhase("gate")} />;
-  if (phase === "gate") return <Gate onYes={() => setPhase("privacy")} onLater={() => { onLater(); setPhase("later"); }} />;
+  if (phase === "gate") return <Gate onYes={() => setPhase("privacy")} onLater={() => setPhase("later")} />;
   if (err === "load" || !set) return <p className="text-sm text-[#5E5672]" data-testid="sjb-loading">{err ? "Couldn't load the check. Please refresh." : "Loading…"}</p>;
   if (phase === "privacy") return <Privacy onNext={() => setPhase("q")} />;
   if (phase === "emergency") return <Emergency onNext={() => { setI(1); setPhase("q"); }} />;

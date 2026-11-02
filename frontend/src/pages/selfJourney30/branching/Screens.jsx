@@ -12,7 +12,7 @@ export function Gate({ onYes, onLater }) {
     <div className="flex flex-col gap-2.5" data-testid="sjb-gate">
       <div className="text-[15px] font-extrabold">Is it safe for you to answer these questions right now? Can anyone see your screen?</div>
       <Btn primary onClick={onYes} testid="sjb-gate-yes">Yes, continue</Btn>
-      <Btn onClick={onLater} testid="sjb-gate-later">Not now, remind me privately later</Btn>
+      <Btn onClick={onLater} testid="sjb-gate-later">Not now, I&rsquo;ll come back later</Btn>
       <Btn onClick={quickExit} testid="sjb-gate-exit">Quick exit</Btn>
     </div>
   );
@@ -22,7 +22,8 @@ export function Later({ onReady }) {
   return (
     <div className="flex flex-col gap-2.5 text-sm text-[#4A4358]" data-testid="sjb-later">
       <div className="text-[15px] font-extrabold text-[#221C30]">That&rsquo;s okay</div>
-      <div>Nothing from this check has been saved. When it&rsquo;s safe, open your Self Journey and the check will be waiting here. We won&rsquo;t send any reminder that others could see.</div>
+      <div>Nothing from this check has been saved, and nothing will be sent to you by text, email or notification.</div>
+      <div data-testid="sjb-later-return">To come back, open your dashboard and tap <strong>Self Journey</strong> under &ldquo;Pick your path&rdquo;. The safety check is the first step.</div>
       <Btn primary onClick={onReady} testid="sjb-later-ready">I&rsquo;m ready now</Btn>
     </div>
   );
@@ -35,6 +36,7 @@ export function Privacy({ onNext }) {
       <p>Every question is optional, and &ldquo;Prefer not to answer&rdquo; is always fine.</p>
       <p>Only SA CoParents safety reviewers see your answers, and only if something you share needs a follow-up. The other parent never sees them, or whether you took this check.</p>
       <p>Suspected child abuse or neglect must be reported: in Texas this duty applies to everyone.</p>
+      <p data-testid="sjb-privacy-copy">Your safety answers aren&rsquo;t included in &ldquo;Download my data&rdquo;. You can ask SA CoParents support for a copy at <a href="mailto:mattsossi@bsossi.com" className="font-bold text-[#5B3FA0]">mattsossi@bsossi.com</a>; we&rsquo;ll check it&rsquo;s really you first.</p>
       <Btn primary onClick={onNext} testid="sjb-privacy-next">Start the check</Btn>
     </div>
   );

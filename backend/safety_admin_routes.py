@@ -10,21 +10,23 @@ from typing import Any, Dict, Iterable
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
-from analytics_routes import require_admin
 from auth import UserPublic, get_db
 from case_safety import CASES, case_ids_for
 from foundation_hookup import HOLD_LOG, HOLDS, _now, latch_holds_for
 from journey_settings import DEFAULTS, LOG as SETTINGS_LOG, journey_settings, set_journey_setting
 from safety_branching import display
+from safety_export_pdf import build_safety_export_pdf
 from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS, flag_sources, lifted_by_admin, lifted_by_professional
+from safety_reviewers import LOG as REVIEWERS_LOG, require_reviewer
 from self_assessment_reminders import is_safety_flagged
 from self_journey import REVIEWS
 
 router = APIRouter(prefix="/admin/safety", tags=["admin-safety"])
 NO_STORE = {"Cache-Control": "no-store"}
 CAP = 500
+EXPORTS_LOG = "safety_exports_log"
 # decision -> (status it applies to, log label)
 DECISIONS = {"moved": ("pending", "Amber review: moved to safety pathway"),
              "kept": ("pending", "Amber review: kept on standard path"),
@@ -88,6 +90,12 @@ async def _log(db):
              for r in decided if r.get("status") in DECISIONS]
     rows += [{"at": r.get("at"), "action": f"{SETTING_NAMES.get(r.get('name'), r.get('name'))} turned {'on' if r.get('value') else 'off'}",
               "target": "Self Journey", "by": (who.get(r.get("by")) or {}).get("email") or r.get("by"), "reason": None} for r in settings]
+    exports = await db[EXPORTS_LOG].find({}, {"_id": 0}).sort("at", -1).to_list(30)
+    roles = await db[REVIEWERS_LOG].find({}, {"_id": 0}).sort("at", -1).to_list(30)
+    rows += [{"at": r.get("at"), "action": "Safety answers exported for the parent", "target": r.get("email"),
+              "by": r.get("by"), "reason": f"Identity checked: {r.get('how')}"} for r in exports]
+    rows += [{"at": r.get("at"), "action": f"Safety reviewer {r.get('action')}", "target": r.get("email"),
+              "by": r.get("by"), "reason": None} for r in roles]
     return sorted(rows, key=lambda r: str(r["at"] or ""), reverse=True)[:30]
 
 
@@ -104,7 +112,7 @@ async def _reviews(db):
 
 
 @router.get("/overview")
-async def overview(_admin: UserPublic = Depends(require_admin), db=Depends(get_db)):
+async def overview(_admin: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
     holds = await _holds(db)
     flagged, truncated = await _flagged(db, {h["case_id"] for h in holds})
     body = {"holds": holds, "flagged": flagged, "flagged_truncated": truncated, "reviews": await _reviews(db),
@@ -113,7 +121,7 @@ async def overview(_admin: UserPublic = Depends(require_admin), db=Depends(get_d
 
 
 @router.put("/settings")
-async def update_setting(body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin), db=Depends(get_db)):
+async def update_setting(body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
     name = body.get("name")
     if name not in DEFAULTS or not isinstance(body.get("value"), bool):
         raise HTTPException(400, "Unknown setting.")
@@ -121,7 +129,7 @@ async def update_setting(body: Dict[str, Any] = Body(...), admin: UserPublic = D
 
 
 @router.post("/reviews/{review_id}/decide")
-async def decide_review(review_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin),
+async def decide_review(review_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer),
                         db=Depends(get_db)):
     decision, note = body.get("decision"), str(body.get("note") or "").strip()[:500]
     if len(note) < 5:
@@ -144,7 +152,7 @@ async def decide_review(review_id: str, body: Dict[str, Any] = Body(...), admin:
 
 
 @router.post("/flags/{user_id}/lift")
-async def lift_flag(user_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_admin),
+async def lift_flag(user_id: str, body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer),
                     db=Depends(get_db)):
     reason = str(body.get("reason") or "").strip()[:500]
     if len(reason) < 5:
@@ -155,3 +163,23 @@ async def lift_flag(user_id: str, body: Dict[str, Any] = Body(...), admin: UserP
     # Their Self Journey asks for the safety check again, so a new concern is a new flag.
     await db.self_journeys.update_one({"user_id": user_id, "state.safety": "concern"}, {"$set": {"state.safety": "none"}})
     return JSONResponse({"lifted": True}, headers=NO_STORE)
+
+
+@router.post("/export")
+async def export_parent_answers(body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer),
+                                db=Depends(get_db)):
+    """Support: one verified parent's safety answers as a PDF to send them. Identity check is required and logged."""
+    email = str(body.get("email") or "").strip().lower()
+    how = str(body.get("how") or "").strip()[:300]
+    if body.get("verified") is not True or len(how) < 5:
+        raise HTTPException(400, "Confirm you've checked this parent's identity and say how.")
+    user = await db.users.find_one({"email": email, "is_guest": {"$ne": True}}, {"_id": 0, "user_id": 1, "name": 1, "email": 1})
+    if not user:
+        raise HTTPException(404, "No parent account with that email.")
+    uid, now = user["user_id"], _now()
+    reviews = await db[REVIEWS].find({"user_id": uid}, {"_id": 0, "answers": 1, "note": 1, "contact": 1, "created_at": 1}).sort("created_at", 1).to_list(200)
+    assessments = await db.safety_assessments.find({"user_id": uid}, {"_id": 0, "section_1": 1, "section_2": 1, "created_at": 1}).sort("created_at", 1).to_list(200)
+    pdf = build_safety_export_pdf(user, reviews, assessments, now)
+    await db[EXPORTS_LOG].insert_one({"at": now, "by": admin.email, "user_id": uid, "email": email, "how": how})
+    return Response(pdf, media_type="application/pdf", headers={
+        **NO_STORE, "Content-Disposition": 'attachment; filename="sacoparents-safety-answers.pdf"'})

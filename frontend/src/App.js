@@ -12,6 +12,7 @@ import BackToDashboardPill from "@/components/BackToDashboardPill";
 import GlobalCrisisStrip from "@/components/GlobalCrisisStrip";
 import SelfJourney30Page from "@/pages/selfJourney30";
 import AdminSafety from "@/pages/adminSafety/AdminSafety";
+import AdminSafetyReviewers from "@/pages/adminSafety/AdminSafetyReviewers";
 import PrivacyGuard from "@/components/PrivacyGuard";
 import DomainGuard from "@/components/DomainGuard";
 
@@ -324,6 +325,7 @@ function AppRoutes() {
         <Route path="/admin/help-services" element={<ProtectedRoute><AdminHelpServices /></ProtectedRoute>} />
         <Route path="/admin/audit-log" element={<ProtectedRoute><AdminAuditLog /></ProtectedRoute>} />
         <Route path="/admin/safety" element={<ProtectedRoute requireRealUser><AdminSafety /></ProtectedRoute>} />
+        <Route path="/admin/safety-reviewers" element={<ProtectedRoute requireRealUser><AdminSafetyReviewers /></ProtectedRoute>} />
         <Route path="/watch" element={<Watch />} />
         <Route path="/how-it-works" element={<HowItWorksWatch />} />
         <Route path="/how-it-works.html" element={<Navigate to="/how-it-works" replace />} />

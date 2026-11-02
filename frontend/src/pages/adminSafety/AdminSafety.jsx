@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import AppShell from "../../components/AppShell";
 import { AdminGate, useAdminGet } from "../../components/AdminGate";
 import { api } from "../../lib/api";
+import { ExportCard } from "./ExportCard";
 import { ReviewsCard, SettingsCard } from "./ReviewCards";
 import { ActionLog, FlagsCard, HoldsCard } from "./SafetyCards";
 
@@ -16,7 +17,8 @@ export default function AdminSafety() {
       .catch((e) => { toast.error(e?.response?.data?.detail || "Couldn't save. Please try again."); return false; });
 
   return (
-    <AdminGate tp="admin-safety" err={err}>
+    <AdminGate tp="admin-safety" err={err} forbiddenTitle="Safety reviewers only"
+      forbiddenText="Ask the app owner to add you on the Safety reviewers page.">
       <AppShell>
         <div className="mx-auto max-w-3xl space-y-5 px-1 py-6" data-testid="admin-safety-page">
           <div className="inline-flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.22em] text-[#3D1A78]">
@@ -38,6 +40,7 @@ export default function AdminSafety() {
                 onLift={(id, r) => act(api.post(`/admin/safety/flags/${encodeURIComponent(id)}/lift`, { reason: r }), "Flag lifted and logged.")} />
               <SettingsCard settings={data.settings}
                 onChange={(name, value) => act(api.put("/admin/safety/settings", { name, value }), `Turned ${value ? "on" : "off"}.`)} />
+              <ExportCard />
               <ActionLog log={data.log} />
             </>
           )}

@@ -1,0 +1,65 @@
+import { useState } from "react";
+import { UserCheck } from "lucide-react";
+import { toast } from "sonner";
+
+import AppShell from "../../components/AppShell";
+import { AdminGate, useAdminGet } from "../../components/AdminGate";
+import { api } from "../../lib/api";
+import { day } from "./SafetyCards";
+
+// /admin/safety-reviewers (admins): the named people who can open /admin/safety. Every change is logged.
+export default function AdminSafetyReviewers() {
+  const { data, err, reload } = useAdminGet("/admin/safety-reviewers");
+  const [email, setEmail] = useState("");
+  const act = (req, done) => req.then(() => { toast.success(done); reload(); })
+    .catch((e) => toast.error(e?.response?.data?.detail || "Couldn't save. Please try again."));
+
+  return (
+    <AdminGate tp="admin-reviewers" err={err}>
+      <AppShell>
+        <div className="mx-auto max-w-2xl space-y-5 px-1 py-6" data-testid="admin-reviewers-page">
+          <div className="inline-flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.22em] text-[#3D1A78]">
+            <UserCheck size={12} /> Admin only
+          </div>
+          <h1 className="font-serif text-4xl text-[#1A1330]">Safety reviewers</h1>
+          <p className="text-sm text-[#4B4567]">
+            Only the people listed here can open the Safety holds &amp; flags page, review safety checks and export a parent&rsquo;s safety answers. Admins who aren&rsquo;t listed can&rsquo;t. Removing someone keeps their past decisions in the log.
+          </p>
+          <div className="flex gap-2">
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Reviewer's email"
+              data-testid="admin-reviewers-email" className="min-h-[44px] flex-1 rounded-xl border border-[#E5E0EE] px-3 text-sm" />
+            <button type="button" disabled={!email.includes("@")} data-testid="admin-reviewers-add"
+              onClick={() => act(api.post("/admin/safety-reviewers", { email }), "Reviewer added.").then(() => setEmail(""))}
+              className="min-h-[44px] rounded-full bg-[#3D1A78] px-4 text-sm font-semibold text-white disabled:opacity-40">
+              Add reviewer
+            </button>
+          </div>
+          {data && (
+            <section className="divide-y divide-[#EEE9F5] rounded-2xl border border-[#E5E0EE] bg-white px-5" data-testid="admin-reviewers-list">
+              {data.reviewers.length === 0 && <p className="py-3 text-sm text-[#6E6787]" data-testid="admin-reviewers-empty">No reviewers yet, so nobody can open the Safety page. Add yourself first.</p>}
+              {data.reviewers.map((r) => (
+                <div key={r.email} className="flex items-center justify-between gap-3 py-3" data-testid={`admin-reviewer-${r.email}`}>
+                  <div className="text-sm">
+                    <span className="font-semibold text-[#1A1330]">{r.name || r.email}</span> <span className="text-[#6E6787]">{r.email}</span>
+                    {!r.has_account && <span className="ml-2 text-xs text-[#8A4B00]">no account yet</span>}
+                  </div>
+                  <button type="button" data-testid={`admin-reviewer-remove-${r.email}`}
+                    onClick={() => act(api.delete(`/admin/safety-reviewers/${encodeURIComponent(r.email)}`), "Reviewer removed.")}
+                    className="min-h-[40px] rounded-full border border-[#3D1A78]/30 px-3 text-sm font-semibold text-[#3D1A78]">
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+          {data?.log?.length > 0 && (
+            <section className="text-sm text-[#4B4567]" data-testid="admin-reviewers-log">
+              <h2 className="mb-2 font-semibold text-[#1A1330]">Changes</h2>
+              {data.log.map((l, i) => <div key={i}>{day(l.at)} · {l.email} {l.action} by {l.by}</div>)}
+            </section>
+          )}
+        </div>
+      </AppShell>
+    </AdminGate>
+  );
+}

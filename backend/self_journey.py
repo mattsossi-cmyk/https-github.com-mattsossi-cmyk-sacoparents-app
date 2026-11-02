@@ -1,8 +1,9 @@
 """30-minute Self Journey: one private progress doc per parent (collection self_journeys), owner-only.
 
 GET/PUT/DELETE /api/self-journey/{user_id}; POST /api/self-journey/{user_id}/safety-check (branching check answers);
-GET /api/self-journey/safety-check/questions. state.safety: none | clear | review (amber, waiting for a reviewer) |
-concern. A concern is stamped (concern_at, a retake never removes it) and holds the parent's cases. Branching answers are
+GET /api/self-journey/safety-check/questions. state.safety: none | clear | review (amber, waiting for a reviewer; the
+parent's screens are exactly the same as green) | concern. A concern is stamped (concern_at, a retake never removes it)
+and holds the parent's cases. Branching answers are
 kept only for amber or red, in safety_reviews, for admins; green answers are never stored. `locked` = this parent is on
 the safety pathway (own flag or a Safety Hold on their case), never who or why.
 """
@@ -123,8 +124,8 @@ def build_self_journey_router(db) -> APIRouter:
         prev = ((await col.find_one({"user_id": user_id}, {"_id": 0, "state": 1})) or {}).get("state") or {}
         new_concern = state.get("safety") == "concern" and prev.get("safety") != "concern"
         locked = new_concern or await on_safety_pathway(db, user_id)
-        # "Working together" isn't offered on the safety pathway.
-        if (locked or state.get("safety") in ("concern", "review")) and state.get("approach") == "coop":
+        # "Working together" isn't offered on the safety pathway (an amber "review" looks the same as green).
+        if (locked or state.get("safety") == "concern") and state.get("approach") == "coop":
             state["approach"] = None
         now = datetime.now(timezone.utc).isoformat()
         sets: Dict[str, Any] = {"user_id": user_id, "state": state, "updated_at": now}

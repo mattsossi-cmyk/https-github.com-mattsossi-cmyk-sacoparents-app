@@ -233,13 +233,13 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
     const t = setTimeout(() => save(true), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.text, s.tags, s.ratings, s.needResults, s.draft, s.approved, s.approach, s.stage, s.openNeed, s.safetyLater]);
+  }, [s.text, s.tags, s.ratings, s.needResults, s.draft, s.approved, s.approach, s.stage, s.openNeed]);
 
   // ----- Derived values -----
   const step = s.step;
   const pg = STEPS[step];
-  // "review" = an amber result waiting for a reviewer: the safety pathway until they decide.
-  const concern = s.safety === "concern" || s.safety === "review" || locked;
+  // An amber result ("review") looks exactly like green to the parent; only reviewers see it, on /admin/safety.
+  const concern = s.safety === "concern" || locked;
   const stage = STAGES.find((x) => x.id === s.stage) || null;
   const level = concern ? "safety" : s.stage === "highConflict" ? "high" : s.stage === "communication" ? "difficult" : "cooperative";
   const L = LEVELS[level];
@@ -406,8 +406,8 @@ export default function SelfJourney({ userId, preview = false, authHeaders = {},
             <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#E3DCF3] p-4">
               <div className="text-[15px] font-extrabold">Family Violence &amp; Communication Safety Assessment</div>
               {SafetyAssessment
-                ? <SafetyAssessment status={s.safety} config={config} later={!!s.safetyLater} onLater={() => patch({ safetyLater: true })}
-                    onResult={(r) => patch({ safety: r, safetyLater: false, approach: r !== "clear" && s.approach === "coop" ? null : s.approach })} />
+                ? <SafetyAssessment status={s.safety} config={config}
+                    onResult={(r) => patch({ safety: r, approach: r === "concern" && s.approach === "coop" ? null : s.approach })} />
                 : <>
                     <Placeholder>[Existing safety assessment embeds here]</Placeholder>
                     <div className="mt-2 text-xs font-bold text-[#5E5672]">TEST ONLY — SIMULATE A RESULT</div>

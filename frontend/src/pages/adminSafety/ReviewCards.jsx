@@ -29,7 +29,7 @@ export function ReviewsCard({ reviews, onDecide }) {
     <section className="rounded-2xl border border-[#E5E0EE] bg-white p-5" data-testid="admin-safety-reviews">
       <h2 className="font-serif text-2xl text-[#1A1330]">Safety check reviews</h2>
       <p className="mt-1 text-sm text-[#4B4567]">
-        Amber results wait here, and that parent&rsquo;s journey stays on the safety pathway until you decide. Red results are already on the safety pathway; mark them reviewed once followed up. Answers are saved only for amber and red.
+        Amber results wait here. Until you decide, the parent&rsquo;s screens are exactly the same as any parent with no concerns. Red results are already on the safety pathway; mark them reviewed once followed up. Answers are saved only for amber and red.
       </p>
       <div className="mt-4 divide-y divide-[#EEE9F5]">
         {reviews.length === 0 && <p className="py-3 text-sm text-[#6E6787]" data-testid="admin-safety-reviews-empty">Nothing waiting for review.</p>}

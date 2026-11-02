@@ -126,6 +126,7 @@ from read_aloud_routes import router as read_aloud_router  # noqa: E402
 from how_it_works_routes import ensure_indexes as ensure_how_it_works_indexes, router as how_it_works_router  # noqa: E402
 from self_journey import build_self_journey_router, ensure_self_journey_indexes  # noqa: E402
 from safety_admin_routes import router as safety_admin_router  # noqa: E402
+from safety_reviewers import router as safety_reviewers_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -312,6 +313,7 @@ api_router.include_router(self_journey_weekly_admin_router)
 # 30-minute Self Journey state: after the other /self-journey routers so /me, /pdf, /certificate keep matching first.
 api_router.include_router(build_self_journey_router(app.state.db))
 api_router.include_router(safety_admin_router)
+api_router.include_router(safety_reviewers_router)
 api_router.include_router(guide_question_counts_router)
 api_router.include_router(guide_question_counts_admin_router)
 api_router.include_router(voice_router)

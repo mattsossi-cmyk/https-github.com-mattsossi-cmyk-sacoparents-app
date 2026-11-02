@@ -6,13 +6,13 @@ import AppShell from "./AppShell";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 
-export function AdminForbidden({ tp }) {
+export function AdminForbidden({ tp, title = "Admin only", text = "This page is restricted to the SA CoParents app owner." }) {
   return (
     <AppShell>
       <div className="card-soft p-8 text-center max-w-lg mx-auto" data-testid={`${tp}-forbidden`}>
         <ShieldCheck size={20} className="mx-auto text-[#965231] mb-3" />
-        <h2 className="font-serif text-2xl text-[#1A1330]">Admin only</h2>
-        <p className="text-sm text-[#4B4567] mt-2">This page is restricted to the SA CoParents app owner.</p>
+        <h2 className="font-serif text-2xl text-[#1A1330]">{title}</h2>
+        <p className="text-sm text-[#4B4567] mt-2">{text}</p>
       </div>
     </AppShell>
   );
@@ -31,10 +31,10 @@ export function useAdminGet(path) {
   return { ...state, reload };
 }
 
-export function AdminGate({ tp, err, children }) {
+export function AdminGate({ tp, err, children, forbiddenTitle, forbiddenText }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
-  if (err === "forbidden") return <AdminForbidden tp={tp} />;
+  if (err === "forbidden") return <AdminForbidden tp={tp} title={forbiddenTitle} text={forbiddenText} />;
   return children;
 }
