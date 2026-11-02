@@ -1,4 +1,4 @@
-"""Email service for SA CoParents — uses Resend (https://resend.com).
+"""Email service for SA CoParents — sends through Emergent's managed email (integration proxy).
 
 Public interface (unchanged, callers don't need to be updated):
   - EmailNotConfigured, EmailSendError
@@ -8,49 +8,75 @@ Public interface (unchanged, callers don't need to be updated):
   - send_verification_link(to_email, link_url, user_name=None)
   - send_mediator_email(to_email, mediator_name, user_name, user_email, attachments, doc_labels)
 
-All emails are sent through the Resend HTTP API via the `resend` SDK.
-Templates remain HTML + plain-text fallback.
+Every send passes the guardrail gate (email_guard.assert_safe_email). The From address is the platform's;
+the display name is EMAIL_FROM_NAME. Files are never attached (see _send_document_waiting).
 """
-import base64
 import html as _html
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote as _url_quote
 
-import resend
+import httpx
+
+from email_guard import assert_safe_email
 
 
 logger = logging.getLogger(__name__)
+# Emergent managed email proxy. A constant on purpose, so it survives deployment.
+EMAIL_BASE_URL = "https://integrations.emergentagent.com"
+# Billing states on the owner's Emergent account: not transient, never retried in a loop.
+_BILLING_CODES = ("insufficient_credits", "integration_disabled", "daily_limit_reached")
 
 
 class EmailNotConfigured(Exception):
-    """Resend API key is missing — feature should be reported as disabled."""
+    """Email key is missing — feature should be reported as disabled."""
 
 
 class EmailSendError(Exception):
-    """Resend send failed — surface a friendly message to the user."""
+    """Email send failed — surface a friendly message to the user."""
 
 
-def _config() -> dict:
-    return {
-        "api_key": os.environ.get("RESEND_API_KEY", "").strip(),
-        "from_email": (
-            os.environ.get("RESEND_FROM_EMAIL", "").strip()
-            or "onboarding@resend.dev"
-        ),
-        "from_name": os.environ.get("RESEND_FROM_NAME", "SA CoParents").strip(),
-        "reply_to": os.environ.get("RESEND_REPLY_TO", "").strip(),
-    }
+class EmailRateLimited(EmailSendError):
+    """The managed email allowance is momentarily used up (429)."""
+
+
+# Safety alerts go first: while one is sending, or after a 429, low-priority mail (surveys) waits.
+_quiet_until = 0.0
+
+
+def hold_low_priority(seconds: float) -> None:
+    global _quiet_until
+    _quiet_until = max(_quiet_until, time.monotonic() + seconds)
+
+
+def low_priority_paused() -> bool:
+    return time.monotonic() < _quiet_until
 
 
 def is_configured() -> bool:
-    return bool(_config()["api_key"])
+    return bool(os.environ.get("EMERGENT_EMAIL_KEY", "").strip())
 
 
-def _from_header(cfg: dict) -> str:
-    """Return a `Name <email>` formatted From header."""
-    return f'{cfg["from_name"]} <{cfg["from_email"]}>'
+_TEST_DOMAINS = ("test.com", "example.com", "example.org", "example.net")
+_TEST_SUFFIXES = (".test", ".example", ".invalid", ".local", ".localhost")
+
+
+def _is_test_address(addr: str) -> bool:
+    domain = (addr or "").rsplit("@", 1)[-1].strip().lower()
+    return domain in _TEST_DOMAINS or domain.endswith(_TEST_SUFFIXES)
+
+
+def _post_email(payload: Dict[str, Any], waits: Tuple[float, ...] = (1.5,)) -> httpx.Response:
+    """POST to the managed email proxy, retrying after each wait while it says we're sending too fast."""
+    for wait in (*waits, None):
+        resp = httpx.post(f"{EMAIL_BASE_URL}/api/v1/email/send", json=payload, timeout=30,
+                          headers={"X-Email-Key": os.environ["EMERGENT_EMAIL_KEY"]})
+        if resp.status_code != 429 or wait is None:
+            return resp
+        time.sleep(wait)
+    return resp
 
 
 def _send(
@@ -64,8 +90,9 @@ def _send(
     attachments: Optional[List[Tuple[str, bytes]]] = None,
     failure_message: str,
     require_encrypted: bool = False,
+    priority: bool = False,
 ) -> None:
-    """Internal: send via Virtru (if enabled) then Resend as fallback.
+    """Internal: send via Virtru (if enabled) then Emergent managed email as fallback.
 
     `require_encrypted=True` — refuse to submit through any non-Virtru
     provider. Used for HIPAA-scoped joint reports / agreements once
@@ -113,8 +140,8 @@ def _send(
             )
             return
         except VirtruNotConfigured:
-            # Fall through to Resend — provisioning is incomplete.
-            logger.info("Virtru not configured; routing via Resend for %s", subject)
+            # Fall through to managed email — provisioning is incomplete.
+            logger.info("Virtru not configured; routing via managed email for %s", subject)
         except VirtruSendError:
             if require_encrypted and virtru_force_encrypt_required():
                 # We already logged in send_via_virtru; surface a
@@ -122,51 +149,53 @@ def _send(
                 # PHI through a non-encrypted provider.
                 raise EmailSendError(failure_message)
             logger.warning(
-                "Virtru submission failed; falling back to Resend for %s", subject,
+                "Virtru submission failed; falling back to managed email for %s", subject,
             )
 
     if not is_configured():
-        raise EmailNotConfigured(
-            "Email sending is not configured. Set RESEND_API_KEY and try again."
-        )
-    cfg = _config()
-    resend.api_key = cfg["api_key"]
-
-    params: dict = {
-        "from": _from_header(cfg),
-        "to": [to_email],
-        "subject": subject,
-        "html": html,
-        "text": text,
-    }
-    if reply_to or cfg["reply_to"]:
-        params["reply_to"] = [reply_to or cfg["reply_to"]]
-    # Optional BCC — kept OFF the Virtru path above because encrypted
-    # delivery has stricter recipient rules; on the Resend fallback
-    # path we forward as-is, deduped against the To line.
-    if bcc:
-        deduped = [
-            addr for addr in bcc
-            if addr and "@" in addr and addr.lower() != (to_email or "").lower()
-        ]
-        if deduped:
-            params["bcc"] = deduped
-    if attachments:
-        params["attachments"] = [
-            {
-                "filename": name,
-                "content": base64.b64encode(data).decode("ascii"),
-            }
-            for name, data in attachments
-        ]
-
+        raise EmailNotConfigured("Email sending is not configured. Set EMERGENT_EMAIL_KEY and try again.")
     try:
-        resend.Emails.send(params)
-    except Exception as e:
-        # Resend raises subclasses of resend.exceptions.ResendError, but the SDK
-        # also lets through requests / network errors. Treat them all as send failures.
-        logger.exception("Resend send failed: %s", subject)
+        assert_safe_email(subject, html)
+    except ValueError as e:
+        logger.error("Email blocked by the guardrail gate (%s): %s", subject, e)
         raise EmailSendError(failure_message) from e
+    contact = reply_to or os.environ.get("EMAIL_REPLY_TO")
+    # One send per address (BCC included), so no recipient sees another's address.
+    recipients = [to_email] + [
+        addr for addr in (bcc or [])
+        if addr and "@" in addr and addr.lower() != (to_email or "").lower()
+    ]
+    for addr in recipients:
+        if _is_test_address(addr):
+            # Made-up test inboxes (test.com, example.com, .test …) are never emailed: protects the shared sender.
+            logger.info("Skipped email to a test address (%s)", subject)
+            continue
+        payload: Dict[str, Any] = {"to": [addr], "subject": subject, "html": html,
+                                   "from_name": os.environ["EMAIL_FROM_NAME"]}
+        if contact:
+            payload["contact_email"] = contact
+        if priority:
+            hold_low_priority(120)
+        try:
+            resp = _post_email(payload, (2, 5, 10, 20) if priority else (1.5,))
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as e:
+            try:
+                body = e.response.json()
+            except ValueError:
+                body = {}
+            if e.response.status_code == 429:
+                hold_low_priority(300)
+                logger.warning("Email rate limited (%s)", subject)
+                raise EmailRateLimited(failure_message) from e
+            if body.get("code") in _BILLING_CODES:
+                logger.warning("Email paused: %s (%s): %s", body.get("code"), e.response.status_code, body.get("message", ""))
+            else:
+                logger.error("Email send failed: %s (%s)", e.response.status_code, subject)
+            raise EmailSendError(failure_message) from e
+        except Exception as e:
+            logger.error("Email send error (%s): %s", subject, type(e).__name__)
+            raise EmailSendError(failure_message) from e
 
 
 # ============ Internal helpers ============
@@ -1320,6 +1349,45 @@ def send_safety_review_waiting(*, to_email: str, link_url: str) -> None:
         html=html,
         text=plain,
         failure_message="We couldn't send the safety review alert.",
+        priority=True,
+    )
+
+
+def send_safety_review_still_waiting(*, to_email: str, link_url: str) -> None:
+    """Once per red case still open after 24 hours, to backup reviewers (or the owner). Never names or answers."""
+    lead = "A safety review has been waiting more than 24 hours."
+    note = "Sign in to the Safety page to see it. For privacy, this email never includes any details."
+    body_html = (
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{lead}</p>'
+        f'<p style="font-size:13px;line-height:1.55;color:#857E9C;margin:0 0 22px 0;">{note}</p>'
+    )
+    html = _branded_html(headline="A safety review is still waiting", body_html=body_html, cta_label="Open the Safety page", cta_url=link_url)
+    _send(
+        to_email=to_email,
+        subject="A safety review is still waiting",
+        html=html,
+        text=f"{lead}\n\n{note}\n\nOpen the Safety page:\n{link_url}\n",
+        failure_message="We couldn't send the safety review alert.",
+        priority=True,
+    )
+
+
+def send_safety_test_alert(*, to_email: str, link_url: str) -> None:
+    """A reviewer's own test, from the Safety page, to check alerts reach their inbox."""
+    lead = "This is a test alert from the SA CoParents Safety page."
+    note = "Safety review alerts will reach this inbox. No action is needed."
+    body_html = (
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{lead}</p>'
+        f'<p style="font-size:13px;line-height:1.55;color:#857E9C;margin:0 0 22px 0;">{note}</p>'
+    )
+    html = _branded_html(headline="Test alert", body_html=body_html, cta_label="Open the Safety page", cta_url=link_url)
+    _send(
+        to_email=to_email,
+        subject="Test: safety review alerts",
+        html=html,
+        text=f"{lead}\n\n{note}\n\nOpen the Safety page:\n{link_url}\n",
+        failure_message="We couldn't send the test alert.",
+        priority=True,
     )
 
 

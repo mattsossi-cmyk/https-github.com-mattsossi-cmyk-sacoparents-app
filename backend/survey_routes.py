@@ -45,6 +45,7 @@ SURVEY_DELAY_DAYS = int(os.environ.get("POST_EVENT_SURVEY_DELAY_DAYS", "7"))
 REMINDER_DELAY_DAYS = int(os.environ.get("POST_EVENT_SURVEY_REMINDER_DAYS", "7"))
 # Scheduler sweep interval.
 SCHEDULER_INTERVAL_SECONDS = int(os.environ.get("POST_EVENT_SURVEY_SWEEP_SECONDS", "1800"))
+SURVEY_SEND_GAP_SECONDS = 3
 
 
 # ============ Question schema (kept in code so admin reports stay aligned) ============
@@ -394,6 +395,14 @@ async def admin_export_post_event_csv(
 
 
 # ============ Background scheduler ============
+async def _turn_to_send() -> bool:
+    """Safety alerts go first: surveys are spaced out and wait while an alert is sending or after a rate limit."""
+    if email_service.low_priority_paused():
+        return False
+    await asyncio.sleep(SURVEY_SEND_GAP_SECONDS)
+    return not email_service.low_priority_paused()
+
+
 async def _send_due_surveys(db: AsyncIOMotorDatabase) -> None:
     """Send the initial survey email for any pending survey whose
     scheduled_send_at has elapsed."""
@@ -407,8 +416,11 @@ async def _send_due_surveys(db: AsyncIOMotorDatabase) -> None:
         {"_id": 0},
     ).limit(50)
     async for doc in cursor:
+        if not await _turn_to_send():
+            return
         try:
-            email_service.send_post_event_survey(
+            await asyncio.to_thread(
+                email_service.send_post_event_survey,
                 to_email=doc["email"],
                 link_url=_survey_link(doc["token"]),
                 user_name=doc.get("name") or "",
@@ -418,9 +430,9 @@ async def _send_due_surveys(db: AsyncIOMotorDatabase) -> None:
                 {"$set": {"sent_at": _iso(_now())}},
             )
             logger.info("Post-event survey sent → %s", doc["email"])
-        except email_service.EmailNotConfigured:
-            # No point hammering the loop if email is off — drop out.
-            logger.warning("Resend not configured; skipping survey send.")
+        except (email_service.EmailNotConfigured, email_service.EmailRateLimited):
+            # Email off or the allowance is used up: drop out, the next sweep tries again.
+            logger.warning("Email off or rate limited; survey sends wait for the next sweep.")
             return
         except Exception:  # noqa: BLE001
             logger.exception("Post-event survey send failed for %s", doc.get("email"))
@@ -439,8 +451,11 @@ async def _send_due_reminders(db: AsyncIOMotorDatabase) -> None:
         {"_id": 0},
     ).limit(50)
     async for doc in cursor:
+        if not await _turn_to_send():
+            return
         try:
-            email_service.send_post_event_survey_reminder(
+            await asyncio.to_thread(
+                email_service.send_post_event_survey_reminder,
                 to_email=doc["email"],
                 link_url=_survey_link(doc["token"]),
                 user_name=doc.get("name") or "",
@@ -450,7 +465,7 @@ async def _send_due_reminders(db: AsyncIOMotorDatabase) -> None:
                 {"$set": {"reminder_sent_at": _iso(_now())}},
             )
             logger.info("Post-event survey reminder sent → %s", doc["email"])
-        except email_service.EmailNotConfigured:
+        except (email_service.EmailNotConfigured, email_service.EmailRateLimited):
             return
         except Exception:  # noqa: BLE001
             logger.exception("Post-event survey reminder failed for %s", doc.get("email"))

@@ -218,6 +218,11 @@ async def align_live_check_cron(
             await run_check(db)
         except Exception as exc:  # noqa: BLE001
             logger.exception("align-live-check cron run_id=%s failed: %s", run_id, exc)
+        try:
+            from safety_review_alerts import escalate_red
+            logger.info("red review escalation run_id=%s stats=%s", run_id, await escalate_red(db))
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("red review escalation run_id=%s failed: %s", run_id, exc)
 
     background.add_task(_run)
     return {"ok": True, "run_id": run_id, "enqueued": "align-live-check"}

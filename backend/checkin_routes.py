@@ -194,7 +194,7 @@ async def admin_send_me_preview(
         )
     except email_service.EmailNotConfigured:
         raise email_service.EmailNotConfigured(
-            "Resend isn't configured — set RESEND_API_KEY before previewing."
+            "Email isn't configured — set EMERGENT_EMAIL_KEY before previewing."
         )
     return {
         "ok": True,

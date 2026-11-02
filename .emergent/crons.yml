@@ -28,7 +28,7 @@ crons:
     method: POST
     enabled: true
   - name: align-live-check
-    description: "Hourly check whether sacoparentsalign.com answers again; emails the owner once when it does"
+    description: "Hourly: Align site check, plus one second alert for red safety reviews waiting over 24 hours"
     cron: "0 * * * *"
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     endpoint: "{{BASE_URL}}/api/cron/align-live-check"

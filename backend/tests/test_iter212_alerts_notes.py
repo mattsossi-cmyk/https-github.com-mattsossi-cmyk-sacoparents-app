@@ -113,9 +113,9 @@ class TestAlerts:
             time.sleep(1)
             rows = list(db.safety_review_alerts.find({}, {"_id": 0}).sort("at", -1).limit(3))
             assert db.safety_review_alerts.count_documents({}) == before + 2  # amber + red, not green
-            assert set(rows[0]) == {"at", "sent", "failed"}
-            # One attempt per reviewer per new review; delivery itself depends on a valid email key.
-            assert all(r["sent"] + r["failed"] == 1 for r in rows[:2])
+            assert set(rows[0]) == {"at", "kind", "sent", "failed"} and rows[0]["kind"] == "new"
+            # One attempt per reviewer per new review, delivered by managed email.
+            assert all(r["sent"] == 1 and r["failed"] == 0 for r in rows[:2])
         finally:
             db.app_settings.update_one({"key": "safety_reviewers"}, {"$set": {"emails": [ADMIN]}})
             db.app_settings.update_one({"key": "journey"}, {"$set": {"review_emails": False}})

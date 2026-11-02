@@ -6,6 +6,7 @@ Lifting a flag needs a reason, is logged in safety_flag_lifts, and resets that p
 so a new concern counts again. An amber review is moved to the safety pathway or kept on the standard path; a red one
 is marked reviewed. Parents are never told; nothing here reaches exports, notifications or integrations.
 """
+import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable
@@ -16,11 +17,13 @@ from fastapi.responses import JSONResponse, Response
 
 from auth import UserPublic, get_db
 from case_safety import CASES, case_ids_for
+from email_service import EmailNotConfigured, EmailSendError, send_safety_test_alert
 from foundation_hookup import HOLD_LOG, HOLDS, _now, latch_holds_for
 from journey_settings import DEFAULTS, LOG as SETTINGS_LOG, journey_settings, set_journey_setting
 from safety_branching import display
 from safety_export_pdf import build_safety_export_pdf
 from safety_gate import BLOCKED_LEVEL_CEILING, LIFTS, flag_sources, lifted_by_admin, lifted_by_professional
+from safety_review_alerts import LOG as ALERTS, safety_page_link
 from safety_reviewers import LOG as REVIEWERS_LOG, require_reviewer
 from self_assessment_reminders import is_safety_flagged
 from self_journey import REVIEWS
@@ -129,7 +132,7 @@ async def _reviews(db, statuses, sort_by: str, limit: int):
         row = {"review_id": r["review_id"], "user_id": r["user_id"], "name": p.get("name"), "email": p.get("email"),
                "tier": r["tier"], "status": r["status"], "created_at": r.get("created_at"), "items": display(r.get("answers") or {}),
                "combo_red": (r.get("flags") or {}).get("combo_red"), "note": r.get("note"), "contact": r.get("contact") or {},
-               "notes": notes.get(r["review_id"], [])}
+               "notes": notes.get(r["review_id"], []), "escalated_at": r.get("escalated_at")}
         if r.get("decided_at"):
             row.update(decided_at=r["decided_at"], decision=DECISIONS[r["status"]][1], decision_note=r.get("decision_note"),
                        decided_by=(who.get(r.get("decided_by")) or {}).get("email") or r.get("decided_by"))
@@ -155,6 +158,23 @@ async def waiting_count(_reviewer: UserPublic = Depends(require_reviewer), db=De
     return JSONResponse({"amber_waiting": await db[REVIEWS].count_documents({"status": "pending"}),
                          "over_24h": await db[REVIEWS].count_documents({"status": "pending", "created_at": {"$lt": cutoff}})},
                         headers=NO_STORE)
+
+
+@router.post("/test-alert")
+async def send_test_alert(reviewer: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
+    """Sends a test alert to the signed-in reviewer's own email only (at most once a minute)."""
+    recent = (datetime.now(timezone.utc) - timedelta(seconds=60)).isoformat()
+    if await db[ALERTS].find_one({"kind": "test", "by": reviewer.user_id, "at": {"$gt": recent}}, {"_id": 1}):
+        raise HTTPException(429, "A test alert was just sent. Please wait a minute before sending another.")
+    ok = True
+    try:
+        await asyncio.to_thread(send_safety_test_alert, to_email=reviewer.email, link_url=safety_page_link())
+    except (EmailSendError, EmailNotConfigured):
+        ok = False
+    await db[ALERTS].insert_one({"at": _now(), "kind": "test", "by": reviewer.user_id, "sent": int(ok), "failed": int(not ok)})
+    if not ok:
+        raise HTTPException(502, "Couldn't send the test alert just now. Please try again later.")
+    return JSONResponse({"sent_to": reviewer.email}, headers=NO_STORE)
 
 
 @router.post("/reviews/{review_id}/notes")

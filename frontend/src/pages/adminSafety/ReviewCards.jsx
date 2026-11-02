@@ -2,6 +2,7 @@ import { Switch } from "../../components/ui/switch";
 import { ReasonAction } from "./ReasonAction";
 import { ReviewNotes } from "./ReviewNotes";
 import { ShortCheckPreview } from "./ShortCheckPreview";
+import { TestAlertButton } from "./TestAlertButton";
 import { day } from "./SafetyCards";
 
 const FLAG_STYLE = { red: "bg-[#FDECEC] text-[#9B1C1C]", amber: "bg-[#FFF4E5] text-[#8A4B00]", skipped_red: "bg-[#FFF4E5] text-[#8A4B00]", history: "bg-[#EEF2F7] text-[#3B4A5E]" };
@@ -57,6 +58,11 @@ export function ReviewsCard({ reviews, onDecide, onNote }) {
                 className={w.over ? "rounded-full bg-[#FBE3BF] px-2 py-0.5 text-xs font-bold text-[#8A4B00]" : "text-xs text-[#6E6787]"}>
                 {w.over ? `Waiting ${w.label} · over 24 hours` : `Waiting ${w.label}`}
               </span>
+              {r.escalated_at && (
+                <span className="text-xs font-semibold text-[#8A4B00]" data-testid={`admin-safety-review-escalated-${r.review_id}`}>
+                  Second alert sent {day(r.escalated_at)}
+                </span>
+              )}
             </div>
             {r.combo_red && <div className="mt-1 text-xs font-semibold text-[#9B1C1C]">Red because of three or more recent amber answers (the weapon question counts as one) with a weapon or a recent separation.</div>}
             <Answers items={r.items} />
@@ -87,7 +93,7 @@ export function ReviewsCard({ reviews, onDecide, onNote }) {
 const SETTINGS = [
   ["branching_safety", "Branching safety check", "On: parents answer 10 core questions and only the follow-ups their answers open (about 3 minutes). Off: today's 36 questions."],
   ["short_coparenting", "Short co-parenting check", "On: 10 questions inside the Self Journey (about 4 minutes; parents answer at least 8). Off: today's full 67-question assessment."],
-  ["review_emails", "Email reviewers about new reviews", "On: every named reviewer gets \u201cA safety review is waiting.\u201d when a new amber or red result arrives. The email has no names, answers or details."],
+  ["review_emails", "Email reviewers about new reviews", "On: every named reviewer gets \u201cA safety review is waiting.\u201d when a new amber or red result arrives. If a red result is still waiting after 24 hours, backup reviewers (or you, if there's no backup) get one second alert. The emails have no names, answers or details."],
 ];
 
 export function SettingsCard({ settings, onChange }) {
@@ -105,6 +111,7 @@ export function SettingsCard({ settings, onChange }) {
               <Switch checked={!!settings[key]} onCheckedChange={(v) => onChange(key, v)} data-testid={`admin-safety-setting-${key}`} aria-label={label} />
             </div>
             {key === "short_coparenting" && <ShortCheckPreview />}
+            {key === "review_emails" && <TestAlertButton />}
           </div>
         ))}
       </div>

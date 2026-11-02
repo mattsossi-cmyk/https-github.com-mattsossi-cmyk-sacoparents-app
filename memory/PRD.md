@@ -427,3 +427,17 @@ See `test_credentials.md`.
 - Preview data never reaches live: preview uses its own local MongoDB; startup only seeds help services + 2 demo court
   keys (no users). Admin-only manual "seed demo case" endpoint exists but runs only if clicked.
 - Tests: test_iter212_alerts_notes.py, test_iter213_confirm.py + iter202/203/209/210/211 -> 73 passed, 1 skipped.
+
+## Managed email, test alert, red 24h escalation, alerts first (2026-11-02, publish queued)
+- All app email now goes through Emergent-managed email (email_service._send -> integrations proxy, EMERGENT_EMAIL_KEY,
+  guardrail email_guard.assert_safe_email). Old Resend key no longer used.
+- /admin/safety "Send me a test alert" (TestAlertButton, POST /api/admin/safety/test-alert): signed-in reviewer's own
+  email only, once a minute. Owner's real test alert confirmed received by the user (2026-11-02).
+- Red review open > 24h: one second alert per case (escalated_at claim) to backup reviewers, or the owner if none.
+  Runs hourly inside the align-live-check cron (5-cron limit). Preview cron fire seen at 13:00 (skipped: preview review_emails OFF).
+- Safety alerts go first (user's choice): safety sends pass priority=True (pause low-priority mail 120s, retry 429 after
+  2/5/10/20s). Any 429 -> EmailRateLimited + low-priority pause 300s. Survey sweeps send in a worker thread, 3s apart,
+  wait while paused, stop the batch on a rate limit (next sweep retries).
+- Live note: the owner must add themselves (and a backup) at /admin/safety-reviewers on the live site; with no named
+  reviewers, new-review alerts go to nobody (escalation still falls back to the owner).
+- Tests: test_iter214_escalation_test_alert.py, test_iter215_alerts_first.py; iter202-215 -> 122 passed, 1 skipped.
