@@ -58,7 +58,7 @@ export function FlagsCard({ flagged, truncated, onLift }) {
 
 export function ActionLog({ log }) {
   return (
-    <Card testid="admin-safety-log" title="Action log" sub="The latest 30 reviews, holds placed or cleared, flags lifted, setting changes, support exports and reviewer changes.">
+    <Card testid="admin-safety-log" title="Action log" sub="The latest 30 reviews, follow-up notes, holds placed or cleared, flags lifted, setting changes, support exports and reviewer changes.">
       {log.length === 0 && <Empty testid="admin-safety-log-empty">Nothing logged yet.</Empty>}
       {log.map((r, i) => (
         <div key={`${r.at}-${i}`} className="py-2.5 text-sm" data-testid={`admin-safety-log-${i}`}>

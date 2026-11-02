@@ -40,10 +40,12 @@ async def require_owner(user: UserPublic = Depends(require_admin)) -> UserPublic
 
 async def _listing(db, user: UserPublic) -> Dict[str, Any]:
     emails = await reviewer_emails(db)
+    owner = (os.environ.get("SAFETY_REVIEWER_OWNER") or "").strip().lower()
     users = {u["email"].lower(): u async for u in db.users.find({"email": {"$in": emails}, "is_guest": {"$ne": True}},
                                                                  {"_id": 0, "email": 1, "name": 1})}
     log = await db[LOG].find({}, {"_id": 0}).sort("at", -1).to_list(30)
-    return {"reviewers": [{"email": e, "name": (users.get(e) or {}).get("name"), "has_account": e in users} for e in emails],
+    return {"reviewers": [{"email": e, "name": (users.get(e) or {}).get("name"), "has_account": e in users,
+                           "is_owner": e == owner} for e in emails],
             "log": log, "can_manage": is_owner(user)}
 
 

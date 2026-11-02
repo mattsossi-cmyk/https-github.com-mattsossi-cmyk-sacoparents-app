@@ -1304,6 +1304,25 @@ def send_amendment_reminder(*, to_email: str, link_url: str, first_name: Optiona
     )
 
 
+def send_safety_review_waiting(*, to_email: str, link_url: str) -> None:
+    """To named safety reviewers when a new amber or red review arrives. Never names, answers or the tier."""
+    lead = "A safety review is waiting."
+    note = "Sign in to the Safety page to see it. For privacy, this email never includes any details."
+    plain = f"{lead}\n\n{note}\n\nOpen the Safety page:\n{link_url}\n"
+    body_html = (
+        f'<p style="font-size:15px;line-height:1.55;color:#4B4567;margin:0 0 14px 0;">{lead}</p>'
+        f'<p style="font-size:13px;line-height:1.55;color:#857E9C;margin:0 0 22px 0;">{note}</p>'
+    )
+    html = _branded_html(headline="A safety review is waiting", body_html=body_html, cta_label="Open the Safety page", cta_url=link_url)
+    _send(
+        to_email=to_email,
+        subject="A safety review is waiting",
+        html=html,
+        text=plain,
+        failure_message="We couldn't send the safety review alert.",
+    )
+
+
 def send_proposal_reminder(*, to_email: str, link_url: str, first_name: Optional[str] = None) -> None:
     """Once, a week after a co-parent started the agreement, to the parent who hasn't added proposals. No answers or topics."""
     hello = f"Hi {first_name}," if first_name else "Hi,"

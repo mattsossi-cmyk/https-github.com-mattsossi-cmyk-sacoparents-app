@@ -8,6 +8,9 @@ import { useCoparentingDone } from "../portal/selfJourney/useCoparentingDone";
 // so the co-parenting report and next steps keep working. Shown only when an admin turns it on.
 export const SHORT_IDS = ["s1q3", "s2q1", "s3q1", "s4q7", "s5q5", "s6q5", "s7q6", "s8q1", "s9q3", "s10q6"];
 export const MIN_ANSWERS = 8; // parents may skip up to 2 of the 10
+// "Not applicable" counts as answered (not a skip) and isn't saved as a score.
+export const NA_IDS = ["s7q6"];
+const NA = "na";
 
 export function ShortCoParentingCheck({ onComplete, done }) {
   const { user } = useAuth();
@@ -28,7 +31,7 @@ export function ShortCoParentingCheck({ onComplete, done }) {
   const save = async () => {
     setBusy(true); setErr("");
     try {
-      await api.post("/coparenting/answers/bulk", { answers });
+      await api.post("/coparenting/answers/bulk", { answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== NA)) });
       await api.post("/coparenting/complete");
       await api.post("/coparenting/report/generate").catch(() => {});
       onComplete({ completed: true, short: true });
@@ -51,7 +54,7 @@ export function ShortCoParentingCheck({ onComplete, done }) {
         <div key={q.id} className="flex flex-col gap-1.5" data-testid={`sj30-cp-q-${q.id}`}>
           <div className="text-sm font-bold">{n + 1}. {q.prompt}</div>
           <div className="flex flex-wrap gap-1.5">
-            {scale.map((o) => (
+            {scale.concat(NA_IDS.includes(q.id) ? [{ value: NA, label: "Not applicable" }] : []).map((o) => (
               <button key={o.value} type="button" aria-pressed={answers[q.id] === o.value} data-testid={`sj30-cp-q-${q.id}-${o.value}`}
                 onClick={() => setAnswers((a) => ({ ...a, [q.id]: o.value }))}
                 className={`min-h-[40px] rounded-full border-[1.5px] px-3 text-[13px] font-bold ${answers[q.id] === o.value ? "border-[#5B3FA0] bg-[#5B3FA0] text-white" : "border-[#D8D0EA] bg-white text-[#3E2A78]"}`}>

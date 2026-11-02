@@ -6,6 +6,7 @@ import { AdminGate, useAdminGet } from "../../components/AdminGate";
 import { api } from "../../lib/api";
 import { ExportCard } from "./ExportCard";
 import { ReviewsCard, SettingsCard } from "./ReviewCards";
+import { DecidedReviewsCard } from "./ReviewHistory";
 import { ActionLog, FlagsCard, HoldsCard } from "./SafetyCards";
 
 // /admin/safety: review amber/red safety checks, clear Safety Holds, lift flags and set the Self Journey switches.
@@ -15,6 +16,7 @@ export default function AdminSafety() {
   const act = (req, done) =>
     req.then(() => { toast.success(done); reload(); return true; })
       .catch((e) => { toast.error(e?.response?.data?.detail || "Couldn't save. Please try again."); return false; });
+  const addNote = (id, text) => act(api.post(`/admin/safety/reviews/${encodeURIComponent(id)}/notes`, { text }), "Note saved.");
 
   return (
     <AdminGate tp="admin-safety" err={err} forbiddenTitle="Safety reviewers only"
@@ -32,8 +34,9 @@ export default function AdminSafety() {
           {!data && !err && <p className="text-sm text-[#6E6787]" data-testid="admin-safety-loading">Loading…</p>}
           {data && (
             <>
-              <ReviewsCard reviews={data.reviews}
+              <ReviewsCard reviews={data.reviews} onNote={addNote}
                 onDecide={(id, decision, note) => act(api.post(`/admin/safety/reviews/${encodeURIComponent(id)}/decide`, { decision, note }), "Review saved and logged.")} />
+              <DecidedReviewsCard decided={data.decided} onNote={addNote} />
               <HoldsCard holds={data.holds}
                 onClear={(id, r) => act(api.post(`/coparenting-agreement/holds/${encodeURIComponent(id)}/clear`, { reason: r }), "Hold cleared and logged.")} />
               <FlagsCard flagged={data.flagged} truncated={data.flagged_truncated}

@@ -119,10 +119,9 @@ def score(answers: Dict[str, str]) -> Dict[str, Any]:
         f = flag_of(BY_ID[qid], v)
         if f:
             flags[f].append(qid)
-    # Three or more recent Amber answers besides C6, together with C6 Yes or a separation in the last 12 months, is Red.
-    # C6 itself doesn't count toward the three (reading confirmed by the PDF author).
-    others = [qid for qid in flags["amber"] if qid != "C6"]
-    combo = len(others) >= 3 and (answers.get("C6") == "yes" or answers.get("C10") == "year")
+    # Three or more recent Amber answers (C6 "Yes" counts as one) with C6 Yes or a separation in the last 12 months
+    # is Red, so C6 Yes + 2 other recent ambers = Red. Stricter reading, the founder's choice.
+    combo = len(flags["amber"]) >= 3 and (answers.get("C6") == "yes" or answers.get("C10") == "year")
     tier = "red" if flags["red"] or combo else "amber" if flags["amber"] or flags["skipped_red"] else "green"
     return {"tier": tier, **flags, "combo_red": combo}
 

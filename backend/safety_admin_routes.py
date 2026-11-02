@@ -6,6 +6,8 @@ Lifting a flag needs a reason, is logged in safety_flag_lifts, and resets that p
 so a new concern counts again. An amber review is moved to the safety pathway or kept on the standard path; a red one
 is marked reviewed. Parents are never told; nothing here reaches exports, notifications or integrations.
 """
+import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable
 
 from fastapi import APIRouter, Body, Depends, HTTPException
@@ -27,11 +29,13 @@ router = APIRouter(prefix="/admin/safety", tags=["admin-safety"])
 NO_STORE = {"Cache-Control": "no-store"}
 CAP = 500
 EXPORTS_LOG = "safety_exports_log"
+NOTES = "safety_review_notes"
 # decision -> (status it applies to, log label)
 DECISIONS = {"moved": ("pending", "Amber review: moved to safety pathway"),
              "kept": ("pending", "Amber review: kept on standard path"),
              "reviewed": ("open", "Red result reviewed")}
-SETTING_NAMES = {"branching_safety": "Branching safety check", "short_coparenting": "Short co-parenting check"}
+SETTING_NAMES = {"branching_safety": "Branching safety check", "short_coparenting": "Short co-parenting check",
+                 "review_emails": "Reviewer email alerts"}
 
 
 async def _people(db, ids: Iterable[str]) -> Dict[str, Dict[str, Any]]:
@@ -96,18 +100,40 @@ async def _log(db):
               "by": r.get("by"), "reason": f"Identity checked: {r.get('how')}"} for r in exports]
     rows += [{"at": r.get("at"), "action": f"Safety reviewer {r.get('action')}", "target": r.get("email"),
               "by": r.get("by"), "reason": None} for r in roles]
+    notes = await db[NOTES].find({}, {"_id": 0}).sort("at", -1).to_list(30)
+    owners = {r["review_id"]: r.get("user_id") async for r in db[REVIEWS].find(
+        {"review_id": {"$in": [n["review_id"] for n in notes]}}, {"_id": 0, "review_id": 1, "user_id": 1})}
+    nwho = await _people(db, [n.get("by") for n in notes] + list(owners.values()))
+    rows += [{"at": n.get("at"), "action": "Follow-up note added", "target": (nwho.get(owners.get(n["review_id"])) or {}).get("name") or "Parent",
+              "by": (nwho.get(n.get("by")) or {}).get("email") or n.get("by"), "reason": n.get("text")} for n in notes]
     return sorted(rows, key=lambda r: str(r["at"] or ""), reverse=True)[:30]
 
 
-async def _reviews(db):
-    open_rows = await db[REVIEWS].find({"status": {"$in": ["pending", "open"]}}, {"_id": 0}).sort("created_at", -1).to_list(CAP)
-    who = await _people(db, [r["user_id"] for r in open_rows])
+async def _notes_for(db, review_ids) -> Dict[str, list]:
+    rows = await db[NOTES].find({"review_id": {"$in": list(review_ids)}}, {"_id": 0}).sort("at", 1).to_list(2000)
+    who = await _people(db, [r.get("by") for r in rows])
+    out: Dict[str, list] = {}
+    for r in rows:
+        out.setdefault(r["review_id"], []).append({"at": r["at"], "by": (who.get(r["by"]) or {}).get("email") or r["by"],
+                                                   "text": r["text"]})
+    return out
+
+
+async def _reviews(db, statuses, sort_by: str, limit: int):
+    rows = await db[REVIEWS].find({"status": {"$in": statuses}}, {"_id": 0}).sort(sort_by, -1).to_list(limit)
+    who = await _people(db, [r["user_id"] for r in rows] + [r.get("decided_by") for r in rows])
+    notes = await _notes_for(db, [r["review_id"] for r in rows])
     out = []
-    for r in open_rows:
+    for r in rows:
         p = who.get(r["user_id"]) or {}
-        out.append({"review_id": r["review_id"], "user_id": r["user_id"], "name": p.get("name"), "email": p.get("email"),
-                    "tier": r["tier"], "status": r["status"], "created_at": r.get("created_at"), "items": display(r.get("answers") or {}),
-                    "combo_red": (r.get("flags") or {}).get("combo_red"), "note": r.get("note"), "contact": r.get("contact") or {}})
+        row = {"review_id": r["review_id"], "user_id": r["user_id"], "name": p.get("name"), "email": p.get("email"),
+               "tier": r["tier"], "status": r["status"], "created_at": r.get("created_at"), "items": display(r.get("answers") or {}),
+               "combo_red": (r.get("flags") or {}).get("combo_red"), "note": r.get("note"), "contact": r.get("contact") or {},
+               "notes": notes.get(r["review_id"], [])}
+        if r.get("decided_at"):
+            row.update(decided_at=r["decided_at"], decision=DECISIONS[r["status"]][1], decision_note=r.get("decision_note"),
+                       decided_by=(who.get(r.get("decided_by")) or {}).get("email") or r.get("decided_by"))
+        out.append(row)
     return out
 
 
@@ -115,15 +141,34 @@ async def _reviews(db):
 async def overview(_admin: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
     holds = await _holds(db)
     flagged, truncated = await _flagged(db, {h["case_id"] for h in holds})
-    body = {"holds": holds, "flagged": flagged, "flagged_truncated": truncated, "reviews": await _reviews(db),
+    body = {"holds": holds, "flagged": flagged, "flagged_truncated": truncated,
+            "reviews": await _reviews(db, ["pending", "open"], "created_at", CAP),
+            "decided": await _reviews(db, list(DECISIONS), "decided_at", 30),
             "settings": await journey_settings(db), "log": await _log(db)}
     return JSONResponse(jsonable_encoder(body), headers=NO_STORE)
 
 
 @router.get("/waiting")
 async def waiting_count(_reviewer: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
-    """Count only, for the admin dashboard: amber reviews still waiting for a decision."""
-    return JSONResponse({"amber_waiting": await db[REVIEWS].count_documents({"status": "pending"})}, headers=NO_STORE)
+    """Counts only, for the admin dashboard: amber reviews waiting for a decision, and how many for over 24 hours."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    return JSONResponse({"amber_waiting": await db[REVIEWS].count_documents({"status": "pending"}),
+                         "over_24h": await db[REVIEWS].count_documents({"status": "pending", "created_at": {"$lt": cutoff}})},
+                        headers=NO_STORE)
+
+
+@router.post("/reviews/{review_id}/notes")
+async def add_review_note(review_id: str, body: Dict[str, Any] = Body(...), reviewer: UserPublic = Depends(require_reviewer),
+                          db=Depends(get_db)):
+    """Private follow-up note for the next reviewer, on any review. Notes can't be edited or deleted; parents never see them."""
+    text = str(body.get("text") or "").strip()[:500]
+    if len(text) < 5:
+        raise HTTPException(400, "Please write a short note (5 characters or more).")
+    if not await db[REVIEWS].find_one({"review_id": review_id}, {"_id": 1}):
+        raise HTTPException(404, "Review not found.")
+    await db[NOTES].insert_one({"note_id": f"note_{uuid.uuid4().hex[:12]}", "review_id": review_id, "at": _now(),
+                                "by": reviewer.user_id, "text": text})
+    return JSONResponse({"ok": True}, headers=NO_STORE)
 
 
 @router.put("/settings")

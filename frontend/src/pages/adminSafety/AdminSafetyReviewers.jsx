@@ -32,8 +32,13 @@ export default function AdminSafetyReviewers() {
             </p>
           )}
           {data?.can_manage && (
+          <>
+          <p className="text-sm text-[#4B4567]" data-testid="admin-reviewers-backup-hint">
+            Add a backup reviewer so reviews and alert emails are covered when you&rsquo;re away.
+            {data.reviewers.length < 2 && <span className="font-semibold text-[#8A4B00]"> You don&rsquo;t have a backup yet.</span>}
+          </p>
           <div className="flex gap-2" data-testid="admin-reviewers-form">
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Reviewer's email"
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Backup reviewer's email"
               data-testid="admin-reviewers-email" className="min-h-[44px] flex-1 rounded-xl border border-[#E5E0EE] px-3 text-sm" />
             <button type="button" disabled={!email.includes("@")} data-testid="admin-reviewers-add"
               onClick={() => act(api.post("/admin/safety-reviewers", { email }), "Reviewer added.").then(() => setEmail(""))}
@@ -41,6 +46,7 @@ export default function AdminSafetyReviewers() {
               Add reviewer
             </button>
           </div>
+          </>
           )}
           {data && (
             <section className="divide-y divide-[#EEE9F5] rounded-2xl border border-[#E5E0EE] bg-white px-5" data-testid="admin-reviewers-list">
@@ -49,6 +55,10 @@ export default function AdminSafetyReviewers() {
                 <div key={r.email} className="flex items-center justify-between gap-3 py-3" data-testid={`admin-reviewer-${r.email}`}>
                   <div className="text-sm">
                     <span className="font-semibold text-[#1A1330]">{r.name || r.email}</span> <span className="text-[#6E6787]">{r.email}</span>
+                    <span data-testid={`admin-reviewer-role-${r.email}`}
+                      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${r.is_owner ? "bg-[#EDE6FA] text-[#3D1A78]" : "bg-[#EEF7F1] text-[#1D6B40]"}`}>
+                      {r.is_owner ? "Owner" : "Backup reviewer"}
+                    </span>
                     {!r.has_account && <span className="ml-2 text-xs text-[#8A4B00]">no account yet</span>}
                   </div>
                   {data.can_manage && (

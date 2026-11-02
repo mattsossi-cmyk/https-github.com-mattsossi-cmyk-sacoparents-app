@@ -46,11 +46,11 @@ def admin():
 # C6 combo rule
 class TestC6Rule:
     @pytest.mark.parametrize("extra,expected", [
-        # C6 doesn't count toward the three: C6 + 2 others stays amber, C6 + 3 others is red
-        ({"C2": "yes", "C3": "year", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "review"),
+        # Stricter reading (founder's choice): C6 counts as one of the three, so C6 + 2 others is red
+        ({"C2": "yes", "C3": "year", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "concern"),
         ({"C2": "yes", "C3": "year", "C7": "month", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no",
           "K1": "no", "K2": "no"}, "concern"),
-        ({"C2": "yes", "C3": "year", "C6": "yes", "C10": "year", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "review"),
+        ({"C2": "yes", "C6": "yes", "C10": "year", "W1": "no", "X1": "yes"}, "review"),
         ({"C2": "yes", "C6": "yes", "W1": "no", "X1": "yes"}, "review"),
         ({"C2": "yes", "C3": "year", "C7": "month", "C10": "year", "P1": "no", "P2": "no", "P3": "no",
           "K1": "no", "K2": "no", "X1": "yes"}, "concern"),
@@ -163,7 +163,7 @@ class TestOwnerAndWaiting:
         before = admin.get(f"{API}/admin/safety/waiting").json()["amber_waiting"]
         s = register()
         assert submit(s, ALL_NO | {"C2": "yes", "X1": "yes"}).json()["safety"] == "review"
-        assert admin.get(f"{API}/admin/safety/waiting").json() == {"amber_waiting": before + 1}
+        assert admin.get(f"{API}/admin/safety/waiting").json()["amber_waiting"] == before + 1
 
 
 # Log immutability + deletion

@@ -29,6 +29,7 @@ SECRET_KEYS = {"hashed_password", "password", "password_hash", "token", "token_h
                "code_hash", "otp", "secret", "access_token", "refresh_token"}
 # Safety answers, flags and plans are left out of the file (it may be opened on a shared device).
 SAFETY_COLLECTIONS = {"safety_assessments", "safety_held_emails", "safety_audit_log", "case_safety", "agreement_holds",
+                      "safety_review_notes", "safety_review_alerts",
                       "agreement_hold_log", "nd_assessments", "nd_coordinator_alerts", "safety_flag_lifts", "safety_reviews",
                       "safety_exports_log"}
 SAFETY_KEYS = {"safety_ack", "safety_plan"}

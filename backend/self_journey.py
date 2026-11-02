@@ -13,13 +13,14 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from auth import UserPublic, get_current_user
 from case_safety import case_ids_for
-from journey_settings import journey_settings
+from journey_settings import parent_config
 from safety_branching import CHANNELS, clean, public_questions, score
+from safety_review_alerts import notify_reviewers
 from self_assessment_reminders import is_safety_flagged
 
 MAX_STATE_BYTES = 200_000
@@ -105,7 +106,7 @@ def build_self_journey_router(db) -> APIRouter:
         _check_owner(user_id, me)
         doc = await col.find_one({"user_id": user_id}, {"_id": 0, "state": 1, "updated_at": 1}) or {}
         return JourneyOut(state=doc.get("state"), updated_at=doc.get("updated_at"),
-                          locked=await on_safety_pathway(db, user_id), config=await journey_settings(db))
+                          locked=await on_safety_pathway(db, user_id), config=await parent_config(db))
 
     @router.put("/{user_id}", response_model=JourneyOut)
     async def save_journey(user_id: str, body: JourneyIn, me: str = Depends(current_user_id)):
@@ -138,10 +139,11 @@ def build_self_journey_router(db) -> APIRouter:
         await col.update_one({"user_id": user_id}, update, upsert=True)
         if new_concern:
             await latch(db, user_id)
-        return JourneyOut(state=state, updated_at=now, locked=locked, config=await journey_settings(db))
+        return JourneyOut(state=state, updated_at=now, locked=locked, config=await parent_config(db))
 
     @router.post("/{user_id}/safety-check")
-    async def submit_safety_check(user_id: str, body: SafetyCheckIn, me: str = Depends(current_user_id)):
+    async def submit_safety_check(user_id: str, body: SafetyCheckIn, background: BackgroundTasks,
+                                  me: str = Depends(current_user_id)):
         _check_owner(user_id, me)
         answers = clean(body.answers)
         if not answers:
@@ -158,6 +160,8 @@ def build_self_journey_router(db) -> APIRouter:
                 "flags": {k: result[k] for k in ("red", "amber", "history", "skipped_red", "combo_red")},
                 "note": (body.note or "").strip() or None, "contact": contact, "created_at": now,
                 "status": "pending" if tier == "amber" else "open"})
+            # Reviewers get "A safety review is waiting." after the parent's answer is saved; nothing reaches the parent.
+            background.add_task(notify_reviewers, db)
         doc = await col.find_one({"user_id": user_id}, {"_id": 0, "state": 1}) or {}
         state = dict(doc.get("state") or {})
         prev = state.get("safety")

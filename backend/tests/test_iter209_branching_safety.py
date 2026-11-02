@@ -210,7 +210,7 @@ class TestSettings:
         s = register()
         assert journey(s)["config"]["short_coparenting"] is False
         r = admin.put(f"{API}/admin/safety/settings", json={"name": "short_coparenting", "value": True})
-        assert r.json() == {"branching_safety": True, "short_coparenting": True}
+        assert r.json()["branching_safety"] is True and r.json()["short_coparenting"] is True
         log = admin.get(f"{API}/admin/safety/overview").json()["log"]
         assert any(l["action"] == "Short co-parenting check turned on" for l in log)
         # Iter210: founder wants the short check OFF in preview - restore

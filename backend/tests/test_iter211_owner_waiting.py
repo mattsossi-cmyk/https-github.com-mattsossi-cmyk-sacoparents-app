@@ -26,7 +26,7 @@ def test_waiting_matches_db(admin):
     db = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
     n = db.safety_reviews.count_documents({"status": "pending"})
     r = admin.get(f"{API}/admin/safety/waiting")
-    assert r.status_code == 200 and r.json() == {"amber_waiting": n}
+    assert r.status_code == 200 and r.json()["amber_waiting"] == n
     assert "no-store" in r.headers.get("cache-control", "")
 
 
