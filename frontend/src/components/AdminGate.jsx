@@ -9,7 +9,7 @@ import { api } from "../lib/api";
 export function AdminForbidden({ tp, title = "Admin only", text = "This page is restricted to the SA CoParents app owner." }) {
   return (
     <AppShell>
-      <div className="card-soft p-8 text-center max-w-lg mx-auto" data-testid={`${tp}-forbidden`}>
+      <div className="card-soft p-8 mt-6 text-center max-w-lg mx-auto" data-testid={`${tp}-forbidden`}>
         <ShieldCheck size={20} className="mx-auto text-[#965231] mb-3" />
         <h2 className="font-serif text-2xl text-[#1A1330]">{title}</h2>
         <p className="text-sm text-[#4B4567] mt-2">{text}</p>

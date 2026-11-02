@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the iter210 safety changes end to end. Backend: the C6 combo rule (all 4 cases from the request), amber keeps 'coop' and red has it stripped, the named-reviewer role (admin CRUD, an admin who isn't listed gets 403 on overview/holds/clear/export, a non-admin parent gets 403), the support export (400/404 checks, a valid PDF with the questions, answers, note and contact, and a log entry), 'Download my data' still leaves safety out, re-deciding returns 409, and account deletion de-identifies the review (status kept, decision_note intact, user_id deleted_*, answers/note/contact emptied). Frontend (mobile): gate buttons and wording; 'later' screen with no PUT/POST, no safetyLater, and the gate back after a reload; privacy copy with the support email; the full branching check for a green and an amber parent gives identical text on the finished box, resources and steps 1-7, coop is offered to both and saved for amber; a red parent loses coop; step 3 shows the full 67-question card; times read 3 min and 33 min. Frontend (desktop): /admin/safety-reviewers add/remove/log; the export card's disabled states and PDF download; the export entry in the action log; no buttons in the log; 'Safety reviewers only' when not listed. 59/59 backend tests pass (new + 3 regression suites). Preview left with branching_safety ON, short_coparenting OFF and mattsossi as the only reviewer.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "DELETE /api/me", "issue": "safety_exports_log rows keep the parent's 'email' field after account deletion (only user_id is tombstoned). The /admin/safety action log keeps showing the deleted parent's email as the export target, so it isn't fully de-identified."},
+      {"endpoint": "DELETE /api/me", "issue": "tombstone_id is 'deleted_' + a timestamp to the second, not unique. Two deletions in the same second share one tombstone, which merges their de-identified review and log rows."},
+      {"endpoint": "POST/DELETE /api/admin/safety-reviewers", "issue": "Adding an email that is already listed, or removing one that isn't, still writes an 'added'/'removed' log row (the $addToSet/$pull did nothing). This creates misleading duplicate entries in the Changes log and the action log."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin/safety forbidden state (desktop)", "issues": ["The top of the 'Safety reviewers only' card sits under / touches the sticky header with no top margin"]},
+      {"screen": "/admin/safety Action log", "issues": ["The subtitle still reads 'reviews, holds placed or cleared, flags lifted and setting changes' and doesn't mention exports and reviewer changes, which now appear in the log"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter210_reviewers_export_c6.py", "/app/backend/tests/test_iter209_branching_safety.py", "/app/backend/tests/test_iter203_safety_admin.py", "/app/backend/tests/test_iter202_self_journey30.py", "/app/test_reports/pytest/pytest_iter210_all.xml"],
+  "action_items": [
+    "In delete_my_account, also clear or mask 'email' in safety_exports_log rows (e.g. set the email to the tombstone)",
+    "Make the tombstone id unique (add a uuid suffix)",
+    "Skip the reviewer log row when the add/remove changed nothing (check modified_count)",
+    "Minor: add top margin to AdminForbidden on /admin/safety and update the Action log subtitle to mention exports and reviewer changes"
+  ],
+  "critical_code_review_comments": [
+    "Any admin can add themselves as a safety reviewer (POST /admin/safety-reviewers is require_admin), so 'admins who aren't listed get 403' is a speed bump, not a hard separation. Every change is logged, which is likely acceptable, but the founder should know.",
+    "test_iter209 TestSettings toggles short_coparenting ON as its last step. I've patched it to restore OFF so preview stays off after regression runs."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter210_reviewers_export_c6.py (new)", "/app/backend/tests/test_iter209_branching_safety.py (amber now keeps coop; restore short_coparenting OFF)", "/app/backend/tests/test_iter202_self_journey30.py (TestHoldLatch resets parent3 safety to 'none' first so the concern PUT is a new concern; parent3 was already 'concern' from earlier runs, so no latch happened)"],
+  "success_rate": {"backend": "100% (59/59)", "frontend": "100% of requested flows"},
+  "test_credentials": "mattsossi@bsossi.com / AdminPass123! (admin + reviewer); parent3@test.com / TestPass123!; sj30.branch@test.com / TestPass123!",
+  "seed_data_creation": "Throwaway test_sjr_* / test_sjb_* / test_ui_* parents registered. One test_sjr_* account was deleted (tombstoned review kept). Export log entries 'TEST ...' / 'UI TEST video call ID' added for sj30.branch@test.com.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run test_iter210_reviewers_export_c6.py plus the iter202/203/209 suites. The iter210 module fixture makes sure mattsossi is a reviewer; test_admin_not_reviewer_403 removes him and re-adds him in a finally block. Amber == green for parents is intentional, and red still drops coop. After the suites, check that short_coparenting is false."
+}

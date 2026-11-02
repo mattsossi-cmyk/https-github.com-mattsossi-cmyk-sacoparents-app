@@ -382,3 +382,16 @@ See `test_credentials.md`.
   cp_assessments + report; min 5 answers. Admin switch short_coparenting default OFF until the founder approves.
 - Neutral wording: every parent sees "Your path: structured co-parenting"; same close screen + help numbers for all.
 - /me/export now skips safety_assessments; account deletion removes safety_reviews.
+
+## Safety follow-ups (2026-11-02, publish queued)
+- C6 combo: C6 "Yes" counts as one of the three recent ambers (stricter reading; PDF author to confirm).
+- Gate "Not now, I'll come back later": nothing saved, nothing sent; next screen says how to return (dashboard ->
+  Self Journey under "Pick your path"). No reminders.
+- Amber == green on every parent screen after the check (coop offered, same notes); only reviewers see amber.
+  In-check differences are answer-driven: follow-ups, Context X1-X3, and E2 (amber/red only, founder's choice).
+- /admin/safety + hold list/clear now NAMED SAFETY REVIEWERS only (backend/safety_reviewers.py; admins manage at
+  /admin/safety-reviewers). Production starts with NO reviewers: the owner must add themselves first.
+- Support export: POST /api/admin/safety/export (identity tick + how, logged) -> PDF (backend/safety_export_pdf.py).
+  Privacy note tells parents to ask support (mattsossi@bsossi.com).
+- Account deletion de-identifies safety_reviews / flag lifts / export log (decisions kept, answers removed).
+- Short co-parenting check remains OFF.

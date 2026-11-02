@@ -18,6 +18,7 @@ we adopt the audit-log + individual-rights standards regardless.
 """
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -158,7 +159,7 @@ async def delete_my_account(
     platform. Rows are DE-IDENTIFIED (user_id replaced with a
     tombstone marker) so no linkable PHI remains.
     """
-    tombstone_id = f"deleted_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+    tombstone_id = f"deleted_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:6]}"
     counts: Dict[str, int] = {}
     for coll in _PHI_COLLECTIONS:
         res = await db[coll].delete_many({"user_id": user.user_id})
@@ -173,6 +174,7 @@ async def delete_my_account(
     )).modified_count
     for log in ("safety_flag_lifts", "safety_exports_log"):
         await db[log].update_many({"user_id": user.user_id}, {"$set": {"user_id": tombstone_id}})
+    await db.safety_exports_log.update_many({"user_id": tombstone_id}, {"$set": {"email": tombstone_id}})
     # De-identify audit log — do not delete.
     await db.phi_access_log.update_many(
         {"user_id": user.user_id},

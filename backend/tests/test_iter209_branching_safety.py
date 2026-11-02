@@ -144,7 +144,8 @@ class TestReviewEnforcement:
         assert submit(s, ALL_NO).json()["safety"] == "review"
         r = s.put(f"{API}/self-journey/{s.uid}", json={"state": {"step": 3, "safety": "clear", "approach": "coop"}})
         assert r.status_code == 200
-        assert r.json()["state"]["safety"] == "review" and r.json()["state"]["approach"] is None
+        # Iter210: amber == green, so "Working together" (coop) is kept for an amber parent
+        assert r.json()["state"]["safety"] == "review" and r.json()["state"]["approach"] == "coop"
         assert journey(s)["state"]["safety"] == "review"
 
     def test_put_review_without_pending_becomes_clear(self):
@@ -212,6 +213,9 @@ class TestSettings:
         assert r.json() == {"branching_safety": True, "short_coparenting": True}
         log = admin.get(f"{API}/admin/safety/overview").json()["log"]
         assert any(l["action"] == "Short co-parenting check turned on" for l in log)
+        # Iter210: founder wants the short check OFF in preview - restore
+        r = admin.put(f"{API}/admin/safety/settings", json={"name": "short_coparenting", "value": False})
+        assert r.json()["short_coparenting"] is False
 
 
 # Privacy

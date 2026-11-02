@@ -35,6 +35,8 @@ async def _listing(db) -> Dict[str, Any]:
 
 
 async def _change(db, email: str, add: bool, admin: UserPublic) -> Dict[str, Any]:
+    if (email in await reviewer_emails(db)) == add:
+        return await _listing(db)  # already in that state: nothing changes, nothing logged
     now = datetime.now(timezone.utc).isoformat()
     op = {"$addToSet": {"emails": email}} if add else {"$pull": {"emails": email}}
     await db[COLL].update_one({"key": KEY}, {**op, "$set": {"updated_at": now}}, upsert=True)

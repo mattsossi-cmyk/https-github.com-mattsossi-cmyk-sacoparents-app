@@ -9919,3 +9919,7 @@ dashboard for sharing SELECTED completed reports with any professional.
   config), safety_admin_routes.py (reviews, settings), phi_access_routes.py, account_export.py, SelfJourney30.jsx.
 - iteration_204: backend 22/22 + 24/24 regression; 2 UI bugs fixed after (safetyLater autosave, red close screen
   kept identical; locked note only for parents who never took the check). visible() tightened to valid openers.
+
+## 2026-11-02 — C6 rule, "come back later", amber==green, reviewer role, support export, log immutability
+- iteration_205: backend 59/59, frontend 100%. Minor follow-ups fixed: unique tombstone id, export log email masked
+  on deletion, no duplicate reviewer log rows, forbidden card margin, action-log subtitle.

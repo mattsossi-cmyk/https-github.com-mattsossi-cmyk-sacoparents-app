@@ -131,6 +131,8 @@ class TestHoldLatch:
         print("parent3 prev state", (prev.get("state") or {}).get("safety"), prev.get("locked"))
         admin = requests.Session()
         try:
+            # reset first so the next PUT is a *new* concern (parent3 may already be 'concern' from earlier runs)
+            s3.put(f"{BASE_URL}/api/self-journey/{u3}", json={"state": {"safety": "none"}})
             r = s3.put(f"{BASE_URL}/api/self-journey/{u3}", json={"state": {"safety": "concern"}})
             assert r.status_code == 200 and r.json()["locked"] is True
             r3 = s3.get(f"{BASE_URL}/api/coparenting-agreement/readiness").json()
