@@ -27,6 +27,7 @@ import { LinkHealthDot } from "../components/caseSettings/LinkHealthDot";
 import { useAlignLinkHealth } from "../lib/useAlignLinkHealth";
 import WeeklyNoteStatsTile from "../components/WeeklyNoteStatsTile";
 import GuideQuestionsTile from "../components/admin/GuideQuestionsTile";
+import { SafetyWaitingPill } from "../components/admin/SafetyWaitingPill";
 
 const FUNNEL_STEPS = [
   { key: "child_goals", label: "Child Goals" },
@@ -536,6 +537,7 @@ export default function AdminDashboard() {
           >
             Safety reviewers →
           </Link>
+          <SafetyWaitingPill />
         </div>
 
         {/* Top stats */}

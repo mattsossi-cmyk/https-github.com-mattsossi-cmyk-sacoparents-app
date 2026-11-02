@@ -7,7 +7,7 @@ import { useCoparentingDone } from "../portal/selfJourney/useCoparentingDone";
 // Draft short check: one question per section of today's 67-question assessment, word for word, saved the same way
 // so the co-parenting report and next steps keep working. Shown only when an admin turns it on.
 export const SHORT_IDS = ["s1q3", "s2q1", "s3q1", "s4q7", "s5q5", "s6q5", "s7q6", "s8q1", "s9q3", "s10q6"];
-const MIN_ANSWERS = 5; // enough for a meaningful report; the rest can be skipped
+export const MIN_ANSWERS = 8; // parents may skip up to 2 of the 10
 
 export function ShortCoParentingCheck({ onComplete, done }) {
   const { user } = useAuth();
@@ -46,7 +46,7 @@ export function ShortCoParentingCheck({ onComplete, done }) {
   return (
     <div className="flex flex-col gap-3.5 rounded-[14px] border border-[#E3DCF3] p-4" data-testid="sj30-cp-short">
       <div className="text-[15px] font-extrabold">Co-Parenting Check</div>
-      <div className="text-[13px] text-[#5E5672]">10 quick questions. Tap how often each is true. Skip any that don&rsquo;t apply. Only you see your answers.</div>
+      <div className="text-[13px] text-[#5E5672]">10 quick questions. Tap how often each is true. Answer at least {MIN_ANSWERS}; you can skip up to {SHORT_IDS.length - MIN_ANSWERS} that don&rsquo;t apply. Only you see your answers.</div>
       {qs.map((q, n) => (
         <div key={q.id} className="flex flex-col gap-1.5" data-testid={`sj30-cp-q-${q.id}`}>
           <div className="text-sm font-bold">{n + 1}. {q.prompt}</div>
@@ -64,7 +64,7 @@ export function ShortCoParentingCheck({ onComplete, done }) {
       {err && <p role="alert" className="text-sm font-semibold text-[#B42318]" data-testid="sj30-cp-error">{err}</p>}
       <button type="button" disabled={busy || Object.keys(answers).length < MIN_ANSWERS} onClick={save} data-testid="sj30-cp-save"
         className="min-h-[48px] rounded-xl bg-[#5B3FA0] text-[15px] font-extrabold text-white disabled:opacity-40">
-        {busy ? "Saving…" : Object.keys(answers).length < MIN_ANSWERS ? `Answer at least ${MIN_ANSWERS} to save` : "Save my answers"}
+        {busy ? "Saving…" : Object.keys(answers).length < MIN_ANSWERS ? `Answer at least ${MIN_ANSWERS} to save (${Object.keys(answers).length} of ${SHORT_IDS.length} so far)` : "Save my answers"}
       </button>
     </div>
   );

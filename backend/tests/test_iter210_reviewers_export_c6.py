@@ -46,7 +46,11 @@ def admin():
 # C6 combo rule
 class TestC6Rule:
     @pytest.mark.parametrize("extra,expected", [
-        ({"C2": "yes", "C3": "year", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "concern"),
+        # C6 doesn't count toward the three: C6 + 2 others stays amber, C6 + 3 others is red
+        ({"C2": "yes", "C3": "year", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "review"),
+        ({"C2": "yes", "C3": "year", "C7": "month", "C6": "yes", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no",
+          "K1": "no", "K2": "no"}, "concern"),
+        ({"C2": "yes", "C3": "year", "C6": "yes", "C10": "year", "W1": "no", "X1": "yes", "P1": "no", "P2": "no", "P3": "no"}, "review"),
         ({"C2": "yes", "C6": "yes", "W1": "no", "X1": "yes"}, "review"),
         ({"C2": "yes", "C3": "year", "C7": "month", "C10": "year", "P1": "no", "P2": "no", "P3": "no",
           "K1": "no", "K2": "no", "X1": "yes"}, "concern"),
@@ -82,6 +86,7 @@ class TestReviewers:
     def test_add_remove_reviewer(self, admin):
         d = admin.get(f"{API}/admin/safety-reviewers").json()
         assert any(r["email"] == ADMIN for r in d["reviewers"])
+        assert d["can_manage"] is True
         d = admin.post(f"{API}/admin/safety-reviewers", json={"email": "Reviewer.Test@test.com"}).json()
         assert any(r["email"] == "reviewer.test@test.com" for r in d["reviewers"])
         assert d["log"][0]["action"] == "added" and d["log"][0]["email"] == "reviewer.test@test.com"
@@ -93,6 +98,7 @@ class TestReviewers:
         try:
             admin.delete(f"{API}/admin/safety-reviewers/{ADMIN}")
             assert admin.get(f"{API}/admin/safety/overview").status_code == 403
+            assert admin.get(f"{API}/admin/safety/waiting").status_code == 403
             assert admin.get(f"{API}/coparenting-agreement/holds").status_code == 403
             assert admin.post(f"{API}/coparenting-agreement/holds/SA-NOPE/clear", json={"reason": "TEST reason"}).status_code == 403
             assert admin.post(f"{API}/admin/safety/export", json={"email": "x@test.com", "verified": True, "how": "phone call"}).status_code == 403
@@ -109,6 +115,7 @@ class TestReviewers:
         assert p.post(f"{API}/admin/safety-reviewers", json={"email": "parent3@test.com"}).status_code == 403
         assert p.delete(f"{API}/admin/safety-reviewers/{ADMIN}").status_code == 403
         assert p.get(f"{API}/admin/safety/overview").status_code == 403
+        assert p.get(f"{API}/admin/safety/waiting").status_code == 403
         assert p.post(f"{API}/admin/safety/export", json={"email": "x@test.com", "verified": True, "how": "phone"}).status_code == 403
 
 
@@ -136,6 +143,27 @@ class TestExport:
         assert "safety_reviews" not in cols and "safety_assessments" not in cols
         for j in cols.get("self_journeys", []):
             assert "concern_at" not in j and "safety" not in (j.get("state") or {})
+
+
+# Owner-only reviewer list + waiting count
+class TestOwnerAndWaiting:
+    def test_is_owner_rule(self, monkeypatch):
+        import sys
+        from types import SimpleNamespace as U
+        sys.path.insert(0, "/app/backend")
+        from safety_reviewers import is_owner
+        monkeypatch.setenv("SAFETY_REVIEWER_OWNER", "Owner@Test.com")
+        assert is_owner(U(email="owner@test.com", is_guest=False))
+        assert not is_owner(U(email="other.admin@test.com", is_guest=False))
+        assert not is_owner(U(email="owner@test.com", is_guest=True))
+        monkeypatch.delenv("SAFETY_REVIEWER_OWNER")
+        assert not is_owner(U(email="owner@test.com", is_guest=False))
+
+    def test_waiting_count(self, admin):
+        before = admin.get(f"{API}/admin/safety/waiting").json()["amber_waiting"]
+        s = register()
+        assert submit(s, ALL_NO | {"C2": "yes", "X1": "yes"}).json()["safety"] == "review"
+        assert admin.get(f"{API}/admin/safety/waiting").json() == {"amber_waiting": before + 1}
 
 
 # Log immutability + deletion

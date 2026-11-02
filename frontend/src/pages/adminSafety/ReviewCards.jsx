@@ -1,5 +1,6 @@
 import { Switch } from "../../components/ui/switch";
 import { ReasonAction } from "./ReasonAction";
+import { ShortCheckPreview } from "./ShortCheckPreview";
 import { day } from "./SafetyCards";
 
 const FLAG_STYLE = { red: "bg-[#FDECEC] text-[#9B1C1C]", amber: "bg-[#FFF4E5] text-[#8A4B00]", skipped_red: "bg-[#FFF4E5] text-[#8A4B00]", history: "bg-[#EEF2F7] text-[#3B4A5E]" };
@@ -40,7 +41,7 @@ export function ReviewsCard({ reviews, onDecide }) {
               <span className="font-semibold text-[#1A1330]">{r.name || "Parent"}</span>
               <span className="text-sm text-[#6E6787]">{r.email} · {day(r.created_at)}</span>
             </div>
-            {r.combo_red && <div className="mt-1 text-xs font-semibold text-[#9B1C1C]">Red because of three or more recent amber answers with a weapon or a recent separation.</div>}
+            {r.combo_red && <div className="mt-1 text-xs font-semibold text-[#9B1C1C]">Red because of three or more recent amber answers (not counting the weapon question) with a weapon or a recent separation.</div>}
             <Answers items={r.items} />
             {r.note && <div className="mt-2 text-sm"><span className="font-semibold">Anything else:</span> &ldquo;{r.note}&rdquo;</div>}
             <Contact c={r.contact} />
@@ -66,7 +67,7 @@ export function ReviewsCard({ reviews, onDecide }) {
 
 const SETTINGS = [
   ["branching_safety", "Branching safety check", "On: parents answer 10 core questions and only the follow-ups their answers open (about 3 minutes). Off: today's 36 questions."],
-  ["short_coparenting", "Short co-parenting check", "On: 10 questions inside the Self Journey (about 4 minutes). Off: today's full 67-question assessment."],
+  ["short_coparenting", "Short co-parenting check", "On: 10 questions inside the Self Journey (about 4 minutes; parents answer at least 8). Off: today's full 67-question assessment."],
 ];
 
 export function SettingsCard({ settings, onChange }) {
@@ -75,12 +76,15 @@ export function SettingsCard({ settings, onChange }) {
       <h2 className="font-serif text-2xl text-[#1A1330]">Self Journey settings</h2>
       <div className="mt-3 divide-y divide-[#EEE9F5]">
         {SETTINGS.map(([key, label, desc]) => (
-          <div key={key} className="flex items-start justify-between gap-4 py-3">
-            <div>
-              <div className="font-semibold text-[#1A1330]">{label}</div>
-              <div className="text-sm text-[#4B4567]">{desc}</div>
+          <div key={key} className="py-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="font-semibold text-[#1A1330]">{label}</div>
+                <div className="text-sm text-[#4B4567]">{desc}</div>
+              </div>
+              <Switch checked={!!settings[key]} onCheckedChange={(v) => onChange(key, v)} data-testid={`admin-safety-setting-${key}`} aria-label={label} />
             </div>
-            <Switch checked={!!settings[key]} onCheckedChange={(v) => onChange(key, v)} data-testid={`admin-safety-setting-${key}`} aria-label={label} />
+            {key === "short_coparenting" && <ShortCheckPreview />}
           </div>
         ))}
       </div>

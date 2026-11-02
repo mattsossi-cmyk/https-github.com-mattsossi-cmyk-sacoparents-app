@@ -120,6 +120,12 @@ async def overview(_admin: UserPublic = Depends(require_reviewer), db=Depends(ge
     return JSONResponse(jsonable_encoder(body), headers=NO_STORE)
 
 
+@router.get("/waiting")
+async def waiting_count(_reviewer: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
+    """Count only, for the admin dashboard: amber reviews still waiting for a decision."""
+    return JSONResponse({"amber_waiting": await db[REVIEWS].count_documents({"status": "pending"})}, headers=NO_STORE)
+
+
 @router.put("/settings")
 async def update_setting(body: Dict[str, Any] = Body(...), admin: UserPublic = Depends(require_reviewer), db=Depends(get_db)):
     name = body.get("name")

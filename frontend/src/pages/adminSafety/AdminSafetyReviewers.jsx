@@ -23,9 +23,15 @@ export default function AdminSafetyReviewers() {
           </div>
           <h1 className="font-serif text-4xl text-[#1A1330]">Safety reviewers</h1>
           <p className="text-sm text-[#4B4567]">
-            Only the people listed here can open the Safety holds &amp; flags page, review safety checks and export a parent&rsquo;s safety answers. Admins who aren&rsquo;t listed can&rsquo;t. Removing someone keeps their past decisions in the log.
+            Only the people listed here can open the Safety holds &amp; flags page, review safety checks and export a parent&rsquo;s safety answers. Admins who aren&rsquo;t listed can&rsquo;t. Only the app owner can add or remove reviewers. Removing someone keeps their past decisions in the log.
           </p>
-          <div className="flex gap-2">
+          {data && !data.can_manage && (
+            <p className="rounded-xl bg-[#F5EFFB] px-3 py-2 text-sm text-[#3D1A78]" data-testid="admin-reviewers-owner-only">
+              Only the app owner can change this list. Ask them if someone needs to be added or removed.
+            </p>
+          )}
+          {data?.can_manage && (
+          <div className="flex gap-2" data-testid="admin-reviewers-form">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Reviewer's email"
               data-testid="admin-reviewers-email" className="min-h-[44px] flex-1 rounded-xl border border-[#E5E0EE] px-3 text-sm" />
             <button type="button" disabled={!email.includes("@")} data-testid="admin-reviewers-add"
@@ -34,20 +40,23 @@ export default function AdminSafetyReviewers() {
               Add reviewer
             </button>
           </div>
+          )}
           {data && (
             <section className="divide-y divide-[#EEE9F5] rounded-2xl border border-[#E5E0EE] bg-white px-5" data-testid="admin-reviewers-list">
-              {data.reviewers.length === 0 && <p className="py-3 text-sm text-[#6E6787]" data-testid="admin-reviewers-empty">No reviewers yet, so nobody can open the Safety page. Add yourself first.</p>}
+              {data.reviewers.length === 0 && <p className="py-3 text-sm text-[#6E6787]" data-testid="admin-reviewers-empty">No reviewers yet, so nobody can open the Safety page.{data.can_manage && " Add yourself first."}</p>}
               {data.reviewers.map((r) => (
                 <div key={r.email} className="flex items-center justify-between gap-3 py-3" data-testid={`admin-reviewer-${r.email}`}>
                   <div className="text-sm">
                     <span className="font-semibold text-[#1A1330]">{r.name || r.email}</span> <span className="text-[#6E6787]">{r.email}</span>
                     {!r.has_account && <span className="ml-2 text-xs text-[#8A4B00]">no account yet</span>}
                   </div>
+                  {data.can_manage && (
                   <button type="button" data-testid={`admin-reviewer-remove-${r.email}`}
                     onClick={() => act(api.delete(`/admin/safety-reviewers/${encodeURIComponent(r.email)}`), "Reviewer removed.")}
                     className="min-h-[40px] rounded-full border border-[#3D1A78]/30 px-3 text-sm font-semibold text-[#3D1A78]">
                     Remove
                   </button>
+                  )}
                 </div>
               ))}
             </section>
