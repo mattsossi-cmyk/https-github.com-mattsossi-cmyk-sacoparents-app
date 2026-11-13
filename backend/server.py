@@ -526,6 +526,8 @@ async def create_pro_joint_report(body: ProJointReportIn, user=Depends(get_curre
         ref = await db.court_referrals.find_one({"id": body.court_referral_id, "professional_id": user["_id"], "status": {"$in": ["accepted", "pending"]}}, {"_id": 0})
         if not ref:
             raise HTTPException(status_code=404, detail="Court referral not found")
+        if ref.get("case_id"):
+            raise HTTPException(status_code=409, detail="The court already opened this case with both parents' private links. Open it from your court referrals inbox.")
         doc["court_referral_id"] = ref["id"]
         doc["court"] = {k: ref.get(k, "") for k in ("judge_id", "judge_name", "judge_email", "court_name", "cause_number")}
         if not doc["case_reference"]:

@@ -31,7 +31,7 @@ const Step = ({ n, title, hint, children, testId }) => (
   </section>
 );
 
-export function ReferCaseForm({ defaultCourt, onCreated }) {
+export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
   const { user } = useAuth();
   const key = draftKey(user?.id);
   const blank = { ...EMPTY, court_name: defaultCourt || "" };
@@ -39,7 +39,7 @@ export function ReferCaseForm({ defaultCourt, onCreated }) {
   const [form, setForm] = useState(() => { const d = readDraft(key); return d ? { ...blank, ...d, requested_reports: ["family_violence", ...(d.requested_reports || []).filter((k) => k !== "family_violence")] } : blank; });
   const [restored, setRestored] = useState(() => Boolean(readDraft(key)));
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(null);
+  const [sent, setSent] = useState(initialSent);
   const [q, setQ] = useState("");
   const dirty = JSON.stringify(form) !== JSON.stringify(blank);
   useEffect(() => {
@@ -61,8 +61,9 @@ export function ReferCaseForm({ defaultCourt, onCreated }) {
       const { data } = await api.post("/court-dashboard/referrals", form);
       toast.success(`Referred Cause No. ${data.cause_number} to ${data.professional_name}`);
       localStorage.removeItem(key); setRestored(false);
-      setSent({ ...data, email_parents: form.email_parents });
-      setForm(blank); onCreated?.(data);
+      const info = { ...data, email_parents: form.email_parents };
+      setSent(info);
+      setForm(blank); onCreated?.(info);
     } catch (e) { toast.error(formatApiError(e)); }
     finally { setBusy(false); }
   };

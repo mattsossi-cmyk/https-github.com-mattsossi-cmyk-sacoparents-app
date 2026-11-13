@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import pymongo
 import requests
 
-from casekit import new_user
+from casekit import new_user, ref_parents
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -31,8 +31,8 @@ def test_digest_lists_cases_overdue_and_unanswered() -> None:
     pro = new_user(API, "professional", "Digest Pro")
     me = pro.get(f"{API}/auth/me").json()
     soon = (date.today() + timedelta(days=2)).isoformat()
-    a = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "hearing_date": soon, "requested_reports": ["education"]}).json()
-    b = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "requested_reports": ["medical"]}).json()
+    a = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "hearing_date": soon, "requested_reports": ["education"]}).json()
+    b = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "requested_reports": ["medical"]}).json()
     assert judge.post(f"{API}/court-dashboard/cases/{a['id']}/messages", json={"text": "Status update please."}).status_code == 200
 
     sent: list[dict] = []

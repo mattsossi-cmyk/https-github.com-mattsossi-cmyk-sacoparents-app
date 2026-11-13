@@ -11,6 +11,7 @@ import uuid
 import pymongo
 import requests
 from dotenv import load_dotenv
+from casekit import ref_parents, court_case# noqa: E402
 
 load_dotenv("/app/backend/.env")
 load_dotenv("/app/frontend/.env")
@@ -59,17 +60,13 @@ def _answers() -> dict:
 
 def _make_ready_case(pro: requests.Session, judge: requests.Session, judge_email: str):
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-UI{uuid.uuid4().hex[:4]}",
         "requested_reports": ["education"]}).json()
     pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").raise_for_status()
     ea = f"t_a{uuid.uuid4().hex[:6]}@example.com"
     eb = f"t_b{uuid.uuid4().hex[:6]}@example.com"
-    case = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "education", "child_name": "Kai",
-        "parent_a_name": "A", "parent_a_email": ea,
-        "parent_b_name": "B", "parent_b_email": eb,
-        "court_referral_id": ref["id"]}).json()
+    case = court_case(API, pro, ref).json()
     rid = case["id"]
     toks = {i["role"]: i["link"].split("invite=")[-1] for i in case["invitations"]}
     for role, em in (("a", ea), ("b", eb)):

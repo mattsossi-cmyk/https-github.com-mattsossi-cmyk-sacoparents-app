@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 load_dotenv("/app/frontend/.env")
 load_dotenv("/app/backend/.env")
 
-from casekit import new_user
+from casekit import new_user, ref_parents
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -37,7 +37,7 @@ def _setup_referral() -> tuple:
     judge = _judge()
     pro = new_user(API, "professional", "Triage Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"],
         "cause_number": f"2026-CI-T{uuid.uuid4().hex[:4]}",
         "requested_reports": ["education"]

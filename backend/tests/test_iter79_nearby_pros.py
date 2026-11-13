@@ -4,7 +4,7 @@ import uuid
 
 import pymongo
 
-from casekit import new_user
+from casekit import new_user, ref_parents
 from test_judicial_portal import API, _judge
 
 
@@ -44,7 +44,7 @@ def test_zip_ranked_professionals_and_referral_stores_zip() -> None:
     order50 = [x["id"] for x in judge.get(f"{API}/court-dashboard/professionals", params={"zip": "78201", "radius": 50}).json()]
     assert order50.index(area) < order50.index(nb) < order50.index(far)
 
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": far, "cause_number": f"2026-CI-Z{uuid.uuid4().hex[:4]}", "requested_reports": ["co_parenting"], "parties_zip": " 78201 "})
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": far, "cause_number": f"2026-CI-Z{uuid.uuid4().hex[:4]}", "requested_reports": ["co_parenting"], "parties_zip": " 78201 "})
     assert ref.status_code == 200, ref.text
     assert ref.json()["parties_zip"] == "78201"
     assert new_user(API, "professional", "Not Judge").get(f"{API}/court-dashboard/professionals", params={"zip": "78201"}).status_code == 403

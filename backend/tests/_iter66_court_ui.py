@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 load_dotenv("/app/frontend/.env")
 load_dotenv("/app/backend/.env")
-from casekit import new_user  # noqa: E402
+from casekit import new_user, ref_parents  # noqa: E402
 
 API = f"{os.environ['REACT_APP_BACKEND_URL'].rstrip('/')}/api"
 
@@ -28,7 +28,7 @@ def main():
     # professional
     pro = new_user(API, "professional", "UI Triage Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = s.post(f"{API}/court-dashboard/referrals", json={
+    ref = s.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"],
         "cause_number": f"2026-CI-U{uuid.uuid4().hex[:4]}",
         "requested_reports": ["education"]

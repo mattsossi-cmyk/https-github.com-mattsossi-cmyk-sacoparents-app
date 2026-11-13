@@ -48,6 +48,8 @@ def test_submission_opens_case_with_two_private_links_and_safety_first():
     assert len(links["invitations"]) == 2 and all(x["link"].startswith("http") and x["code"] == ref["case_code"] for x in links["invitations"])
     other = new_user(API, "professional", "Other Pro")
     assert other.get(f"{API}/professional/court-referrals/{ref['id']}/invites").status_code == 404
+    assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").status_code == 400  # must accept first
+    assert ref["case_code"].split("-")[2] == "COP"  # Case ID follows the main (non-safety) report
     acc = pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").json()
     assert acc["next"] == f"/joint/{ref['case_id']}"
     sent = pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").json()

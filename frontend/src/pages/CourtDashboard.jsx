@@ -88,6 +88,7 @@ export default function CourtDashboard() {
   const [data, setData] = useState(null);
   const [refs, setRefs] = useState(null);
   const [showRefer, setShowRefer] = useState(false);
+  const [sentCase, setSentCase] = useState(null);
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(null);
@@ -153,15 +154,15 @@ export default function CourtDashboard() {
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><h1 className="text-3xl font-semibold">Court-Referred Cases</h1><p className="mt-1 text-sm text-muted-foreground">Signed in as {user?.email}. Read-only; every opening is logged for the sending professional. Raw parent answers are never shown.</p></div>
-              {data?.approved && <Button onClick={() => setShowRefer((v) => !v)} className="bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid="refer-case-toggle-btn">{showRefer ? "Close" : "Refer Case to Professional"}</Button>}
+              {data?.approved && <Button onClick={() => { setSentCase(null); setShowRefer((v) => !v); }} className="bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid="refer-case-toggle-btn">{showRefer ? "Close" : "Refer Case to Professional"}</Button>}
             </div>
-            {data?.approved && showRefer && <div className="mt-6"><ReferCaseForm defaultCourt={user?.profile?.organization} onCreated={() => { setShowRefer(false); load(); }} /></div>}
+            {data?.approved && showRefer && <div className="mt-6"><ReferCaseForm defaultCourt={user?.profile?.organization} initialSent={sentCase} onCreated={(info) => { setSentCase(info); load(); }} /></div>}
 
             {data?.approved && refs && (
               refs.length === 0 ? (
                 <div className="mt-8 grid gap-6 lg:grid-cols-2" data-testid="court-empty-state">
                   <HowItWorks />
-                  <PortalCard title="Refer your first case"><ReferCaseForm defaultCourt={user?.profile?.organization} onCreated={load} /></PortalCard>
+                  <PortalCard title="Refer your first case"><ReferCaseForm defaultCourt={user?.profile?.organization} onCreated={(info) => { setSentCase(info); setShowRefer(true); load(); }} /></PortalCard>
                 </div>
               ) : (
                 <div className="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]" data-testid="court-portal-grid">

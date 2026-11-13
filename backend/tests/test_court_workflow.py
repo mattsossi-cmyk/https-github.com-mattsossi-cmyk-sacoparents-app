@@ -6,7 +6,7 @@ import pymongo
 import pytest
 import requests
 
-from casekit import new_user, complete_both
+from casekit import new_user, complete_both, ref_parents
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -34,7 +34,7 @@ def flow() -> tuple:
     me = pro.get(f"{API}/auth/me").json()
     pros = judge.get(f"{API}/court-dashboard/professionals").json()
     assert any(p["id"] == me["id"] for p in pros)
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": "2026-CI-09090", "child_initials": "E.T.",
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": "2026-CI-09090", "child_initials": "E.T.",
                                                                  "parent_a_name": "Robin", "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
                                                                  "parent_b_name": "Jamie", "parent_b_email": f"t_pb_{uuid.uuid4().hex[:6]}@example.com", "note": "Hearing 10/15"})
     assert ref.status_code == 200, ref.text
@@ -46,19 +46,25 @@ def test_pro_sees_and_accepts_referral(flow) -> None:
     inbox = pro.get(f"{API}/professional/court-referrals").json()
     assert inbox[0]["id"] == ref["id"] and inbox[0]["status"] == "pending"
     acc = pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept")
-    assert acc.status_code == 200 and acc.json()["next"].endswith(ref["id"])
+    assert acc.status_code == 200 and acc.json()["next"].endswith(ref["case_id"])  # case is opened at court submission
     js = judge.get(f"{API}/court-dashboard/referrals").json()
-    assert js[0]["status"] == "accepted" and js[0]["stage"]["index"] == 0 and js[0]["status_summary"] is None
+    assert js[0]["status"] == "accepted" and js[0]["stage"]["index"] == 1 and js[0]["status_summary"] is None  # Accepted; links not yet sent
 
 
 def test_case_created_from_referral_carries_court(flow) -> None:
     judge, pro, ref = flow
-    r = pro.post(f"{API}/joint/reports/professional", json={"subject": "communication", "child_name": "E.T.", "parent_a_name": "Robin", "parent_a_email": ref["parent_a_email"],
-                                                            "parent_b_name": "Jamie", "parent_b_email": ref["parent_b_email"], "court_referral_id": ref["id"]})
+    # the court already opened the case (with both private links); a second case on the same referral is refused
+    dup = pro.post(f"{API}/joint/reports/professional", json={"subject": "communication", "child_name": "E.T.", "parent_a_name": "Robin", "parent_a_email": ref["parent_a_email"],
+                                                              "parent_b_name": "Jamie", "parent_b_email": ref["parent_b_email"], "court_referral_id": ref["id"]})
+    assert dup.status_code == 409, dup.text
+    r = pro.get(f"{API}/joint/reports/{ref['case_id']}")
     assert r.status_code == 200, r.text
     d = r.json()
-    assert d["court"]["cause_number"] == "2026-CI-09090" and d["court_stage"]["index"] == 2
-    ref["case_id"] = d["id"]; ref["invitations"] = d["invitations"]
+    assert d["court"]["cause_number"] == "2026-CI-09090" and d["court_stage"]["index"] == 1  # accepted, links not yet sent
+    assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").json() == {"ok": True, "sent": 2}
+    d = pro.get(f"{API}/joint/reports/{ref['case_id']}").json()
+    assert d["court_stage"]["index"] == 2
+    ref["invitations"] = pro.get(f"{API}/professional/court-referrals/{ref['id']}/invites").json()["invitations"]
     js = judge.get(f"{API}/court-dashboard/referrals").json()[0]
     assert js["case_code"] == d["case_code"] and js["stage"]["label"] == "Parents Invited"
     # unauthorized submit paths
@@ -124,7 +130,7 @@ def test_status_summary_and_outdated(flow) -> None:
 def test_decline_path_and_parent_blocked(flow) -> None:
     judge, pro, _ref = flow
     me = pro.get(f"{API}/auth/me").json()
-    ref2 = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": "2026-CI-00001"}).json()
+    ref2 = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": "2026-CI-00001", "parent_a_name": "Ann", "parent_a_email": f"t_a_{uuid.uuid4().hex[:6]}@example.com", "parent_b_name": "Ben", "parent_b_email": f"t_b_{uuid.uuid4().hex[:6]}@example.com"}).json()
     assert pro.post(f"{API}/professional/court-referrals/{ref2['id']}/decline", json={"reason": ""}).status_code == 400
     assert pro.post(f"{API}/professional/court-referrals/{ref2['id']}/decline", json={"reason": "Conflict of interest"}).status_code == 200
     row = [x for x in judge.get(f"{API}/court-dashboard/referrals").json() if x["id"] == ref2["id"]][0]
@@ -133,4 +139,4 @@ def test_decline_path_and_parent_blocked(flow) -> None:
     parent.post(f"{API}/auth/register", json={"name": "P", "email": f"t_np_{uuid.uuid4().hex[:6]}@example.com", "password": "testpass123", "role": "professional", "agreements_accepted": True})
     # unapproved professional (no judge role) is blocked from court-only endpoints
     assert parent.get(f"{API}/court-dashboard/referrals").status_code == 403
-    assert parent.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": "x"}).status_code == 403
+    assert parent.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": "x"}).status_code == 403

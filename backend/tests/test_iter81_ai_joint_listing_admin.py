@@ -5,7 +5,7 @@ import uuid
 import pymongo
 import requests
 
-from casekit import complete_both, new_user
+from casekit import complete_both, new_user, ref_parents
 from test_judicial_portal import API, _flow, _judge
 
 DB = pymongo.MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
@@ -47,7 +47,7 @@ def test_referral_zip_distance_in_case_view() -> None:
     pro = new_user(API, "professional", "Distance Pro")
     me = pro.get(f"{API}/auth/me").json()
     DB.users.update_one({"_id": me["id"]}, {"$set": {"profile.zip": "78130"}})
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "requested_reports": ["co_parenting"], "parties_zip": "78201"}).json()
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-D{uuid.uuid4().hex[:4]}", "requested_reports": ["co_parenting"], "parties_zip": "78201"}).json()
     assert ref["parties_zip"] == "78201" and ref["professional_zip"] == "78130" and 20 < ref["professional_distance_miles"] < 45
     rows = judge.get(f"{API}/court-dashboard/referrals").json()
     row = next(x for x in rows if x["id"] == ref["id"])

@@ -5,7 +5,7 @@ import uuid
 import pymongo
 import requests
 
-from casekit import new_user
+from casekit import new_user, ref_parents, court_case
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -23,10 +23,9 @@ def _flow() -> tuple:
     judge = _judge()
     pro = new_user(API, "professional", "Portal Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-P{uuid.uuid4().hex[:4]}", "requested_reports": ["education"]}).json()
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-P{uuid.uuid4().hex[:4]}", "requested_reports": ["education"]}).json()
     assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
-    case = pro.post(f"{API}/joint/reports/professional", json={"subject": "education", "child_name": "Kai", "parent_a_name": "A", "parent_a_email": f"t_a{uuid.uuid4().hex[:6]}@example.com",
-                                                             "parent_b_name": "B", "parent_b_email": f"t_b{uuid.uuid4().hex[:6]}@example.com", "court_referral_id": ref["id"]})
+    case = court_case(API, pro, ref)  # opened by the court at submission
     assert case.status_code == 200, case.text
     return judge, pro, ref, case.json()
 

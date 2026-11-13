@@ -5,7 +5,7 @@ import uuid
 import pymongo
 import requests
 
-from casekit import new_user, new_case
+from casekit import new_user, new_case, ref_parents
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -35,7 +35,7 @@ def test_court_referral_logged_for_judge_and_pro() -> None:
     judge = _judge()
     pro = new_user(API, "professional", "Referral Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-C{uuid.uuid4().hex[:4]}", "hearing_date": ""}).json()
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-C{uuid.uuid4().hex[:4]}", "hearing_date": ""}).json()
     r = judge.get(f"{API}/court-dashboard/referrals/{ref['id']}/communications")
     assert r.status_code == 200, r.text
     assert [c["kind"] for c in r.json()] == ["court_referral"]

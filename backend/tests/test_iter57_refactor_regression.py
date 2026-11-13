@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 load_dotenv("/app/frontend/.env")
 load_dotenv("/app/backend/.env", override=False)
 
-from casekit import new_user, complete_both  # noqa: E402
+from casekit import new_user, complete_both, ref_parents  # noqa: E402
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE_URL}/api"
@@ -233,7 +233,7 @@ def messaging_ctx():
     judge = _judge()
     pro = new_user(API, "professional", "Iter57 Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "child_initials": "K.T.", "parent_a_name": "A",
         "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",

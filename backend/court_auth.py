@@ -12,6 +12,7 @@ from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr
+from pymongo import ReturnDocument
 
 from auth import public_user, set_auth_cookies
 from auth_utils import hash_password
@@ -58,7 +59,9 @@ async def _eligibility(email: str) -> tuple[dict | None, dict | None, dict | Non
     """(existing user, court invite, approved domain) — any one of them makes the email eligible."""
     user = await db.users.find_one({"email": email})
     invite = await db.court_invites.find_one({"email": email})
-    domain = await db.court_domains.find_one({"domain": _domain(email)})
+    parts = _domain(email).split(".")
+    candidates = [".".join(parts[i:]) for i in range(len(parts) - 1)]  # courts.bexar.org matches bexar.org
+    domain = await db.court_domains.find_one({"domain": {"$in": candidates}}) if candidates else None
     return user, invite, domain
 
 
@@ -108,12 +111,14 @@ def build_router(get_current_user) -> APIRouter:
         if rec["attempts"] >= MAX_ATTEMPTS:
             raise HTTPException(status_code=400, detail="Too many attempts. Request a new code.")
         if len(code) != 6 or not secrets.compare_digest(rec["code_hash"], _hash(email, code)):
-            await db.court_login_codes.update_one({"id": rec["id"]}, {"$inc": {"attempts": 1}})
-            left = MAX_ATTEMPTS - rec["attempts"] - 1
+            bumped = await db.court_login_codes.find_one_and_update({"id": rec["id"], "attempts": {"$lt": MAX_ATTEMPTS}}, {"$inc": {"attempts": 1}}, return_document=ReturnDocument.AFTER)
+            left = MAX_ATTEMPTS - (bumped["attempts"] if bumped else MAX_ATTEMPTS)
             raise HTTPException(status_code=400, detail=f"That code is not right. {left} attempt{'s' if left != 1 else ''} left." if left > 0 else "That code is not right. Request a new code.")
         user, invite, domain = await _eligibility(email)
         if user and user.get("role") != "judge":
             raise HTTPException(status_code=403, detail="This email belongs to a professional or parent account. Sign in with your password instead.")
+        if user and user.get("declined"):
+            raise HTTPException(status_code=403, detail="This court account has been declined. Contact SA CoParents Align.")
         if not user:
             if not (invite or domain):
                 raise HTTPException(status_code=403, detail="This email is no longer set up for court access.")

@@ -91,9 +91,10 @@ export function CourtReferralsInbox({ refs: external, onChange, alwaysShow = fal
                 <button type="button" onClick={() => setOpenThread((t) => (t === x.id ? null : x.id))} className="mt-2 text-xs font-medium text-primary hover:underline" data-testid={`court-referral-thread-toggle-${x.id}`}>{openThread === x.id ? "Hide court communication" : "Court communication"}</button>
               )}
               {openThread === x.id && <div className="mt-2"><CourtThread baseUrl={`/professional/court-referrals/${x.id}`} side="professional" /></div>}
-              {x.case_id && x.status !== "declined" && (
+              {x.case_id && x.status === "accepted" && (
                 <button type="button" onClick={() => setOpenLinks((t) => (t === x.id ? null : x.id))} className="mt-2 ml-3 text-xs font-medium text-primary hover:underline" data-testid={`court-referral-links-toggle-${x.id}`}>{openLinks === x.id ? "Hide parent links" : x.invites_emailed ? "Parent links (sent)" : "Parent links — not yet sent"}</button>
               )}
+              {x.case_id && x.status === "pending" && <p className="mt-2 ml-3 text-xs text-muted-foreground" data-testid={`court-referral-links-after-accept-${x.id}`}>Both parents' private links are ready — accept the referral to view and send them.</p>}
               {openLinks === x.id && <ParentLinks refId={x.id} onSent={load} />}
             </div>
             <div className="flex items-center gap-2">

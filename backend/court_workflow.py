@@ -44,6 +44,18 @@ def court_stage(doc: dict) -> dict:
     return {**stage, "label": STAGES[stage["index"]]}
 
 
+def referral_stage(ref: dict, case: dict | None) -> dict:
+    """Stage for a court referral: a court-opened case whose links have not gone out is still 'Court Referral' / 'Accepted'."""
+    if ref.get("status") == "declined":
+        return {"index": 0, "label": "Declined", "steps": STAGES, "court_referred": True}
+    if not case:
+        return {"index": 0, "label": STAGES[0], "steps": STAGES, "court_referred": True}
+    stage = court_stage(case)
+    if stage["index"] == 1 and ref.get("status") != "accepted":
+        stage = {**stage, "index": 0, "label": STAGES[0]}
+    return stage
+
+
 def _stage_index(doc: dict) -> int:
     both = bool(doc.get("responses", {}).get("a") and doc.get("responses", {}).get("b"))
     if doc.get("court_submissions"):
@@ -52,8 +64,10 @@ def _stage_index(doc: dict) -> int:
         return 5
     if both:
         return 4 if doc.get("report_generated_at") else 3
-    if doc.get("status") not in (None, "draft") or doc.get("responses"):
+    if doc.get("status") not in (None, "draft", "pending_invite") or doc.get("responses"):
         return 2
+    if doc.get("status") == "pending_invite":
+        return 2 if doc.get("invites_sent_at") or not doc.get("opened_by_court") else 1  # court-opened: links wait for the professional
     return 1 if doc.get("court_referral_id") else 2
 
 
@@ -270,7 +284,7 @@ def _communication_line(ref: dict, subs: list, latest_resp: dict | None) -> str:
 
 def build_status_summary(ref: dict, case: dict | None, packets: list) -> dict:
     """Rule-based, court-facing snapshot. Uses only stage/audit facts the court is authorized to see."""
-    stage = court_stage(case) if case else {"index": 0, "label": STAGES[0]}
+    stage = referral_stage(ref, case)
     idx = stage["index"]
     responses = (case or {}).get("responses", {})
     done = sum(1 for k in ("a", "b") if responses.get(k))
@@ -393,12 +407,12 @@ def _submitted_material(case: dict | None, packets: list, done: list) -> tuple[l
 
 def judicial_case_payload(x: dict, case: dict | None, packets: list, referral_public) -> dict:
     """Judicial case view: procedural status, authorized (submitted) reports and statement only. Never raw parent answers."""
-    stage = court_stage(case) if case else {"index": 0, "label": STAGES[0], "steps": STAGES}
+    stage = referral_stage(x, case)
     responses = (case or {}).get("responses", {})
     done = [bool(responses.get("a")), bool(responses.get("b"))]
     reports, counts, statement = _submitted_material(case, packets, done)
     return {"referral": referral_public(x), "case_code": x.get("case_code") or (case or {}).get("case_code"), "stage": stage, "checklist": _case_checklist(x, stage, done),
-            "parents_invited": 2 if case else 0, "parents_participating": sum(done), "status_summary": x.get("status_summary"), "counts": counts,
+            "parents_invited": 2 if case and (x.get("invites_emailed") or responses) else 0, "parents_participating": sum(done), "status_summary": x.get("status_summary"), "counts": counts,
             "reports": reports, "statement": statement, "level_history": level_history(packets),
             "submissions": [{"version": p["submission_version"], "packet_id": p["id"], "at": p["created_at"], "sha256": p.get("sha256"), "superseded": p.get("superseded", False),
                              "packet_label": p.get("packet_label") or "Joint Report"} for p in packets],
@@ -438,7 +452,7 @@ async def _case_and_packets(db, x: dict, submitted_only: bool = False) -> tuple[
 
 def _judge_row(x: dict, case: dict | None, packets: list, referral_public) -> dict:
     """One row of the Judicial Dashboard table."""
-    stage = court_stage(case) if case else {"index": 0, "label": "Declined" if x["status"] == "declined" else STAGES[0], "steps": STAGES}
+    stage = referral_stage(x, case)
     item = {**referral_public(x), "stage": stage}
     if case:
         item.update({"case_code": case.get("case_code"), "submissions": len(case.get("court_submissions") or []),
@@ -540,6 +554,7 @@ def _judge_routes(c: Ctx) -> APIRouter:
         if body.email_parents:
             await _email_parents_for_court(ref, pro, invites, send_email, logger)
             ref["invites_emailed"], ref["invites_emailed_at"], ref["invites_emailed_by"] = True, _iso(_now()), "court"
+            await db.joint_reports.update_one({"id": case["id"]}, {"$set": {"invites_sent_at": ref["invites_emailed_at"]}})
         await db.court_referrals.insert_one(ref)
         try:
             await send_email(to=pro["email"], case_id=ref["id"], kind="court_referral", to_role="Professional", subject=f"Court referral from {user.get('name', 'the court')} - Cause No. {ref['cause_number']}",
@@ -611,7 +626,13 @@ def _new_referral(body: ReferralIn, user: dict, pro: dict) -> dict:
             "subject": body.subject or "communication", "child_initials": body.child_initials.strip()[:10], "parent_a_name": body.parent_a_name.strip()[:120],
             "parent_a_email": body.parent_a_email.strip().lower()[:200], "parent_b_name": body.parent_b_name.strip()[:120], "parent_b_email": body.parent_b_email.strip().lower()[:200],
             "note": body.note.strip()[:2000], "hearing_date": _valid_date(body.hearing_date), "requested_reports": reports, "parties_zip": parties_zip, "professional_id": pro["_id"], "professional_name": pro.get("name", ""),
-            "status": "pending", "created_at": _iso(_now()), "case_code": new_case_code(next((REPORT_TYPES[k][1][0] for k in reports if REPORT_TYPES[k][1]), "co_parenting"))}
+            "status": "pending", "created_at": _iso(_now()), "case_code": new_case_code(_main_report_subject(reports))}
+
+
+def _main_report_subject(reports: list[str]) -> str:
+    """The main case is the first non-safety report (safety always runs alongside), so the Case ID prefix follows it."""
+    main = next((k for k in reports if REPORT_TYPES[k][1] and k != "family_violence"), None) or next((k for k in reports if REPORT_TYPES[k][1]), None)
+    return REPORT_TYPES[main][1][0] if main else "co_parenting"
 
 
 def _referral_email_html(ref: dict, pro: dict, app_url, email_from_name: str) -> str:
@@ -753,6 +774,8 @@ def _pro_routes(c: Ctx) -> APIRouter:
         x = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"], "status": {"$in": ["pending", "accepted"]}}, {"_id": 0})
         if not x or not x.get("case_id"):
             raise HTTPException(status_code=404, detail="No court-opened case on this referral")
+        if x["status"] != "accepted":
+            raise HTTPException(status_code=400, detail="Accept the referral first, then send the parents their private links.")
         case = await db.joint_reports.find_one({"id": x["case_id"]}, {"_id": 0, "child_name": 1, "subject_label": 1}) or {}
         sent = 0
         async for inv in db.invitations.find({"report_id": x["case_id"], "status": "pending"}, {"_id": 0}):
@@ -763,6 +786,7 @@ def _pro_routes(c: Ctx) -> APIRouter:
             except Exception as exc:
                 logger.warning("referral invite email failed: %s", exc)
         now = _iso(_now())
+        await db.joint_reports.update_one({"id": x["case_id"]}, {"$set": {"invites_sent_at": now}})
         await db.court_referrals.update_one({"id": ref_id}, {"$set": {"invites_emailed": True, "invites_emailed_at": now, "invites_emailed_by": "professional", "status": "accepted", "responded_at": x.get("responded_at") or now}})
         return {"ok": True, "sent": sent}
 

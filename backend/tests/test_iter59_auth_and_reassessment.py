@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 load_dotenv("/app/frontend/.env")
 load_dotenv("/app/backend/.env")
 
-from casekit import complete_both, new_user  # noqa: E402
+from casekit import complete_both, new_user, court_case, ref_parents  # noqa: E402
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "").rstrip("/")
 assert BASE_URL, "REACT_APP_BACKEND_URL missing"
@@ -310,18 +310,14 @@ def compare_flow():
     judge, judge_email = _judge_session()
     pro = new_user(API, "professional", "Iter59 Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "child_initials": "R.R.",
         "parent_a_name": "Ada", "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
         "parent_b_name": "Bo", "parent_b_email": f"t_pb_{uuid.uuid4().hex[:6]}@example.com",
         "note": "iter59"}).json()
     assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
-    d = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "communication", "child_name": "R.R.",
-        "parent_a_name": "Ada", "parent_a_email": ref["parent_a_email"],
-        "parent_b_name": "Bo", "parent_b_email": ref["parent_b_email"],
-        "court_referral_id": ref["id"]}).json()
+    d = court_case(API, pro, ref).json()
     rid = d["id"]
     complete_both(API, pro, rid, d["invitations"])
 

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv("/app/frontend/.env")
 
-from casekit import new_user, complete_both
+from casekit import new_user, complete_both, ref_parents, court_case
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -38,7 +38,7 @@ def flow():
     pro = new_user(API, "professional", "Iter56 Pro")
     me = pro.get(f"{API}/auth/me").json()
     # Judge referral
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "child_initials": "E.T.",
         "parent_a_name": "Robin", "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
@@ -49,12 +49,7 @@ def flow():
     acc = pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept")
     assert acc.status_code == 200, acc.text
     # Pro creates the case attached to the referral
-    r = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "communication", "child_name": "E.T.",
-        "parent_a_name": "Robin", "parent_a_email": ref["parent_a_email"],
-        "parent_b_name": "Jamie", "parent_b_email": ref["parent_b_email"],
-        "court_referral_id": ref["id"],
-    })
+    r = court_case(API, pro, ref)
     assert r.status_code == 200, r.text
     d = r.json()
     complete_both(API, pro, d["id"], d["invitations"])
@@ -190,16 +185,12 @@ def test_submit_before_finalize_400(flow):
     judge = flow["judge"]
     pro = new_user(API, "professional", "Iter56 Pro 2")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
         "parent_b_email": f"t_pb_{uuid.uuid4().hex[:6]}@example.com"}).json()
     pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept")
-    r = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "communication", "child_name": "K",
-        "parent_a_name": "A", "parent_a_email": ref["parent_a_email"],
-        "parent_b_name": "B", "parent_b_email": ref["parent_b_email"],
-        "court_referral_id": ref["id"]}).json()
+    r = court_case(API, pro, ref).json()
     rid = r["id"]
     complete_both(API, pro, rid, r["invitations"])
     # statement ready

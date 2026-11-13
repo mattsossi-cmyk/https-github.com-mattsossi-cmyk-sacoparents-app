@@ -35,6 +35,31 @@ def _approve(email: str) -> None:
     client.close()
 
 
+def ref_parents() -> dict:
+    """Court referrals now require both parents' names and emails (private links are created at submission)."""
+    return {"parent_a_name": "Ann Test", "parent_a_email": f"t_pa_{uuid.uuid4().hex[:8]}@example.com",
+            "parent_b_name": "Ben Test", "parent_b_email": f"t_pb_{uuid.uuid4().hex[:8]}@example.com"}
+
+
+class _Resp:
+    """Minimal response shim so legacy tests can keep `r.status_code` / `r.json()` after the court-opens-the-case change."""
+    def __init__(self, status: int, data: dict):
+        import json
+        self.status_code, self._data, self.text = status, data, json.dumps(data)
+
+    def json(self) -> dict:
+        return self._data
+
+
+def court_case(api: str, pro: requests.Session, ref: dict) -> _Resp:
+    """Court referrals open their case (and both private parent links) at submission; fetch it like the old create call did."""
+    r = pro.get(f"{api}/joint/reports/{ref['case_id']}")
+    if r.status_code != 200:
+        return _Resp(r.status_code, {"detail": r.text})
+    inv = pro.get(f"{api}/professional/court-referrals/{ref['id']}/invites").json()
+    return _Resp(200, {**r.json(), "invitations": inv["invitations"]})
+
+
 def new_user(api: str, role: str = "professional", name: str = "T", email: str | None = None,
              password: str | None = None, invite: str = "") -> requests.Session:
     s = requests.Session()

@@ -93,3 +93,10 @@ def test_removing_domain_blocks_new_addresses_only():
     assert admin.delete(f"{API}/admin/court-domains/{dom}").status_code == 404
     assert requests.post(f"{API}/auth/court/code/request", json={"email": f"new@{dom}"}, timeout=10).status_code == 403
     assert requests.post(f"{API}/auth/court/code/request", json={"email": email}, timeout=10).status_code == 200  # existing account keeps access
+
+
+def test_subdomain_of_approved_domain_is_eligible():
+    admin, dom = _admin(), f"sub{uuid.uuid4().hex[:6]}.example.org"
+    admin.post(f"{API}/admin/court-domains", json={"domain": dom})
+    assert requests.post(f"{API}/auth/court/code/request", json={"email": f"clerk@courts.{dom}"}, timeout=10).status_code == 200
+    assert requests.post(f"{API}/auth/court/code/request", json={"email": f"clerk@not{dom}"}, timeout=10).status_code == 403

@@ -1,0 +1,62 @@
+{
+  "summary": "Frontend-focused verification of the Judicial Portal batch (judge walkthrough video, court email-code sign-in, admin court domains, referral form order/safety lock/draft, professional-only parent links, video stats) plus backend spot-checks. Nearly everything works end to end. One HIGH bug: the 'Case sent' confirmation never shows, because CourtDashboard closes and unmounts ReferCaseForm in onCreated. One MEDIUM auth race: a fast login can be overwritten by the slower initial /auth/me call, which bounces the user back to /auth. I saw this twice in about 12 logins.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/court/code/verify", "issue": "Attempt counting is a separate find then $inc. Wrong-code guesses sent in parallel all read the same 'attempts' value, so a parallel brute force can go past MAX_ATTEMPTS=5. Use find_one_and_update with an {attempts: {$lt: MAX}} filter."},
+      {"endpoint": "POST /api/auth/court/code/verify", "issue": "For existing judge accounts the code is checked, but approved/declined/revoked status is not, so a revoked judge still gets session cookies. Confirm this matches what password login does."},
+      {"endpoint": "GET /api/video-stats", "issue": "The response says 'video':'align-overview' and the admin card is titled 'Overview video — plays and completion', yet the table now mixes in judge-walkthrough plays (court-dashboard row), and 'All pages' sums both videos. This is a labeling and aggregation inconsistency."},
+      {"endpoint": "court referral case_code", "issue": "A referral with requested_reports [family_violence, co_parenting] gets main case subject co_parenting and is_safety False, but the code is prefixed SA-26-SAF-… (safety). The professional's dashboard shows 'SA-26-SAF-8XTFP8 · Co-Parenting', which is confusing."},
+      {"endpoint": "court_domains matching", "issue": "Domains match exactly only, so 'bexar.org' does not cover 'courts.bexar.org'. Confirm this is intended."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CourtDashboard / ReferCaseForm 'Case sent' confirmation", "issue": "After a successful submit the referral is created (it appears in the sidebar as 'Awaiting acceptance' and the draft is cleared), but refer-case-sent / refer-case-sent-next / refer-another-btn never render. RCA: CourtDashboard.jsx line 158 passes onCreated={() => { setShowRefer(false); load(); }}. ReferCaseForm calls onCreated right after setSent(...), so the form unmounts and its 'sent' state is lost. The empty-state path (line 164, onCreated={load}) likely has the same problem because load() swaps the empty state for the grid. Fix: keep the form mounted until the judge dismisses the confirmation (e.g. call onCreated/setShowRefer(false) from 'Refer another'/'Close'), or move the 'sent' state up into CourtDashboard.", "selector": "[data-testid='refer-case-sent']", "priority": "HIGH"},
+      {"component": "AuthContext login race", "issue": "Two of about 12 automated logins landed on /court-dashboard or /dashboard and were then bounced back to /auth. RCA: AuthContext.jsx useEffect starts api.get('/auth/me') on mount, which 401s, then refreshes, then 401s again. If the user submits login before that chain finishes, login() calls setUser(data), and the late .catch(() => setUser(null)) then wipes the user. Autofill or fast users on slow networks can hit this. Fix: ignore the initial /me result once login/register has set the user (use a mounted/sequence ref), or disable the submit button while loading.", "selector": "Auth login form", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Refer case form", "issues": ["Step titles are 'Professional', 'Case', 'Assessments', 'Parents'. The spec wording was 'Choose the professional', 'Case information', 'Parent contact'. The order is correct.", "The referral professional list includes 'QA Preview Admin' (an admin account) and test accounts. Check that admins should be offered as referral targets."]},
+      {"screen": "Professional court referral inbox", "issue_note": "", "issues": ["Parent links and the 'Email both parents' button are shown and usable before Accept. The backend allows this. Decide whether sending should be gated on acceptance."]}
+    ]
+  },
+  "passed_flows": [
+    "/court-dashboard shows judge-walkthrough-video-card titled 'How to submit a case to your SA CoParents professional'. Video src is /judge-walkthrough.mp4 (200 video/mp4, 11.7MB), poster /judge-walkthrough-poster.jpg (200), length 1:49. The transcript toggle shows 6 numbered steps.",
+    "Video card render is gated by !active in code. Not checked in the UI because the stable judge has no packets.",
+    "/auth?court=1 shows court-code-form instead of the password form. 'Use a password instead' switches to the password form, and court-code-signin-btn switches back.",
+    "Code request for an unknown domain shows an inline court-code-error ('not set up for court access', 403). A professional's email is rejected with 'belongs to a professional or parent account'.",
+    "Admin judges tab: gmail.com is rejected (400, toast 'Public email providers cannot be approved court domains'). A synthetic domain was added with a note and appears as court-domain-<domain>. Removing it with court-domain-remove-<domain> (confirm dialog) takes it out of the list.",
+    "New email on an approved domain shows new-account fields (name/org prefilled from the domain note/role select/agreements). Submit stays disabled until name and terms are filled. A wrong code shows 'That code is not right. 4 attempts left.' The correct code signs in, redirects to /court-dashboard (then the privacy-notice gate for the new account), and /auth/me returns role judge, approved true, pro_role 'Associate judge', organization from the note.",
+    "After domain removal, a new address on that domain gets 403, while the existing code-created account still gets 200 (later 429 from the rate limit).",
+    "Referral form order is Professional, Case, Assessments, Parents, then Submit (checked by DOM position). Family Violence / Safety is first, checked, disabled, shows the 'Always first' badge, and a force-click does not uncheck it. The email-parents checkbox defaults OFF. Submit is disabled until ready. The same-email warning appears and blocks submit.",
+    "Draft: the hint appears while typing. After reload the fields and the chosen pro are restored with a 'Draft restored' hint. Clear draft resets the form. The draft key is removed after a successful send.",
+    "Submitted referral appears in the judge's Court Cases sidebar ('Awaiting acceptance') and in the pro's Court-Referred Cases inbox.",
+    "Pro inbox: links toggle shows the 'not yet sent' pending badge and both links (a/b) with copy-link and copy-code buttons. After Accept, 'Email both parents' shows the toast 'Private links emailed to 2 parents', the badge reads 'emailed … by the professional', and the button becomes 'Email both parents again'. ('Could not copy' toast is a headless clipboard permission limit, not a bug.)",
+    "A different professional gets 404 on /invites. Invite tokens do not appear in judge GET /court-dashboard/referrals, /court-dashboard/cases/{refId} or /court-dashboard/packets.",
+    "Admin VideoStatsCard (Acceptance Log tab) shows the row 'Judicial Portal (judge walkthrough)' with no error state. POST /api/video-stats/event judge-walkthrough/court-dashboard/play returns 200 ok. Note: the stats endpoint is GET /api/video-stats, not /api/video-stats/stats as the review request said.",
+    "Password login regression passes for the judge, the professional and the admin."
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter132_judicial_portal_spotcheck.py", "/app/backend/tests/test_iter130_court_code_signin.py", "/app/backend/tests/test_iter131_referral_links.py", "/app/test_reports/pytest/pytest_iter132.xml"],
+  "action_items": [
+    "HIGH: Fix the 'Case sent' confirmation never rendering. CourtDashboard.jsx onCreated must not unmount ReferCaseForm (setShowRefer(false)) before the judge dismisses the confirmation. Check the empty-state path too.",
+    "MEDIUM: Fix the AuthContext race where a late initial /auth/me failure sets the user to null after a successful login.",
+    "LOW: Make the court code attempt counter atomic (find_one_and_update with an attempts<MAX filter).",
+    "LOW: Separate video-stats per video (align-overview vs judge-walkthrough), or retitle the card and exclude the judge walkthrough from the overview totals.",
+    "LOW: Use a case_code prefix that matches the main case subject for court referrals (SAF is shown for a co-parenting case)."
+  ],
+  "critical_code_review_comments": [
+    "court_workflow.py is 1158 lines, over the 700-line guideline. Split it into referral, pro-inbox and judge-case modules.",
+    "court_auth.verify_code: the attempts read-then-$inc is not atomic. It also does not check approved or declined status for existing judges.",
+    "ReferCaseForm: the pros list fetch swallows errors (.catch(() => {})), so a failed load shows 'No approved professionals match' with no error state.",
+    "Backend tests conftest purges t_*@example.com users, their joint_reports and their invitations, but not court_referrals. Referrals made in tests are left orphaned (they point to deleted pros and cases) on judge accounts."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter132_judicial_portal_spotcheck.py"],
+  "success_rate": {"backend": "100% (7/7 new spot-checks plus 7/7 iter130/131 regression)", "frontend": "~92% (12 of 13 flows pass; 'Case sent' confirmation fails; intermittent login race)"},
+  "test_credentials": "judge.ui.preview@sacoparentsalign.com / testpass123 (judge); qa.admin.preview@bsossi.com / QaAdmin2026! (admin). Both work.",
+  "seed_data_creation": "Created and then cleaned up: domain testcourt-74246b.example.org (removed via UI), user judge.uiflow1@testcourt-74246b.example.org plus its court_login_codes (deleted by id/email), and referral 85e40f9d… on the stable judge (deleted by id). The UI pro t_ui_pro_fa1f87@example.com and its case were purged by the existing conftest at pytest session end. The leftover domain example-court.example.com comes from test_iter130 and was not created by me.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login automation: wait for networkidle and about 1.5s on /auth before filling, to avoid the AuthContext race. Dismiss judge-tour-skip, then judge-greeting-dismiss, in that order (the tour overlay is fixed inset-0 z-50). New pros and code-created judges hit /professional-notice (pro-notice-ack-checkbox + pro-notice-continue-btn) and /privacy-notice (privacy-ack-checkbox + privacy-continue-btn). The admin VideoStatsCard is under admin-tab-acceptance. Domain removal uses window.confirm. The Playwright runner has no pymongo; to get court codes, run a background watcher (/tmp/code_watch.py pattern) that writes the brute-forced code to /tmp/court_code_<email>.txt and read that file from the browser script. Code request rate limit is 3 per email per 10 minutes. Retest: submit a referral as the stable judge and assert refer-case-sent is visible.",
+  "rca of the issue": "Case sent: ReferCaseForm.send() does setSent(data) then onCreated(data). CourtDashboard's onCreated runs setShowRefer(false), which unmounts ReferCaseForm in the same render batch, so the 'sent' state is thrown away. Reproduction: log in as the judge, click Refer Case, fill every step, Submit. The form disappears, the case shows in the sidebar, and there is no 'Case sent' card. Login race: on Auth mount, AuthContext runs /auth/me (401), then /auth/refresh (401), then the catch calls setUser(null). If /auth/login resolves first, login's setUser(user) is overwritten and the route guard redirects to /auth. Observed in network logs: login 200, navigate to /dashboard, then me 401 and refresh 401, ending on /auth."
+}

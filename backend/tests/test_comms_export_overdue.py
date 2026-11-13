@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import pymongo
 import requests
 
-from casekit import new_user, new_case
+from casekit import new_user, new_case, ref_parents
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -42,8 +42,8 @@ def test_overdue_flag_within_7_days_not_submitted() -> None:
     me = pro.get(f"{API}/auth/me").json()
     soon = (date.today() + timedelta(days=3)).isoformat()
     far = (date.today() + timedelta(days=30)).isoformat()
-    a = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-O{uuid.uuid4().hex[:4]}", "hearing_date": soon}).json()
-    b = judge.post(f"{API}/court-dashboard/referrals", json={"professional_id": me["id"], "cause_number": f"2026-CI-O{uuid.uuid4().hex[:4]}", "hearing_date": far}).json()
+    a = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-O{uuid.uuid4().hex[:4]}", "hearing_date": soon}).json()
+    b = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-O{uuid.uuid4().hex[:4]}", "hearing_date": far}).json()
     assert a["overdue"] is True and b["overdue"] is False
     inbox = {x["id"]: x for x in pro.get(f"{API}/professional/court-referrals").json()}
     assert inbox[a["id"]]["overdue"] is True and inbox[b["id"]]["overdue"] is False
@@ -57,13 +57,13 @@ def test_requested_reports_on_referral() -> None:
     judge = _judge()
     pro = new_user(API, "professional", "Reports Pro")
     me = pro.get(f"{API}/auth/me").json()
-    body = {"professional_id": me["id"], "cause_number": f"2026-CI-R{uuid.uuid4().hex[:4]}", "requested_reports": ["education", "agreement", "family_violence"]}
+    body = {**ref_parents(), "professional_id": me["id"], "cause_number": f"2026-CI-R{uuid.uuid4().hex[:4]}", "requested_reports": ["education", "agreement", "family_violence"]}
     ref = judge.post(f"{API}/court-dashboard/referrals", json=body)
     assert ref.status_code == 200, ref.text
     reqs = ref.json()["requested_reports"]
-    assert [r["key"] for r in reqs] == ["education", "agreement", "family_violence"]
-    assert reqs[0]["subjects"] == ["education"] and reqs[1]["subjects"] == [] and "safety" in reqs[2]["subjects"]
+    assert [r["key"] for r in reqs] == ["family_violence", "education", "agreement"]  # safety always first
+    assert "safety" in reqs[0]["subjects"] and reqs[1]["subjects"] == ["education"] and reqs[2]["subjects"] == []
     inbox = pro.get(f"{API}/professional/court-referrals").json()[0]
-    assert [r["label"] for r in inbox["requested_reports"]][1] == "Co-Parenting Agreement"
+    assert [r["label"] for r in inbox["requested_reports"]][2] == "Co-Parenting Agreement"
     for bad in (["bogus"], ["complete"], ["mediation"], ["communication"]):
-        assert judge.post(f"{API}/court-dashboard/referrals", json={**body, "requested_reports": bad}).status_code == 400
+        assert judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), **body, "requested_reports": bad}).status_code == 400

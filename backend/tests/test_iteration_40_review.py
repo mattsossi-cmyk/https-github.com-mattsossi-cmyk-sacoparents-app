@@ -13,7 +13,7 @@ import pymongo
 import requests
 from dotenv import load_dotenv
 
-from casekit import new_user, new_case, CaseSpec, complete_both, fill
+from casekit import new_user, new_case, CaseSpec, complete_both, fill, ref_parents, court_case
 
 load_dotenv("/app/backend/.env")
 load_dotenv("/app/frontend/.env")
@@ -57,26 +57,19 @@ def test_statement_custody_language_blocked_400() -> None:
     pro = new_user(API, "professional", "Pro")
     pro_me = pro.get(f"{API}/auth/me").json()
 
-    r = judge.post(f"{API}/court-dashboard/referrals", json={
+    r = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": pro_me["id"],
         "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "child_initials": "E.T.",
     })
     assert r.status_code == 200, r.text
-    ref_id = r.json()["id"]
+    ref = r.json()
+    ref_id = ref["id"]
 
     r = pro.post(f"{API}/professional/court-referrals/{ref_id}/accept")
     assert r.status_code == 200, r.text
 
-    r = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "communication",
-        "child_name": "TEST_Kid",
-        "parent_a_name": "Parent A",
-        "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
-        "parent_b_name": "Parent B",
-        "parent_b_email": f"t_pb_{uuid.uuid4().hex[:6]}@example.com",
-        "court_referral_id": ref_id,
-    })
+    r = court_case(API, pro, ref)
     assert r.status_code == 200, r.text
     d = r.json()
     rid = d["id"]

@@ -18,7 +18,7 @@ from pypdf import PdfReader
 load_dotenv("/app/frontend/.env")
 load_dotenv("/app/backend/.env")
 
-from casekit import new_user, complete_both  # noqa: E402
+from casekit import new_user, complete_both, ref_parents, court_case# noqa: E402
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "").rstrip("/")
 assert BASE_URL, "REACT_APP_BACKEND_URL missing"
@@ -50,18 +50,14 @@ def flow():
     judge = _judge()
     pro = new_user(API, "professional", "Iter58 Pro")
     me = pro.get(f"{API}/auth/me").json()
-    ref = judge.post(f"{API}/court-dashboard/referrals", json={
+    ref = judge.post(f"{API}/court-dashboard/referrals", json={**ref_parents(), 
         "professional_id": me["id"], "cause_number": f"2026-CI-{uuid.uuid4().hex[:5]}",
         "child_initials": "T.T.",
         "parent_a_name": "Alex", "parent_a_email": f"t_pa_{uuid.uuid4().hex[:6]}@example.com",
         "parent_b_name": "Blake", "parent_b_email": f"t_pb_{uuid.uuid4().hex[:6]}@example.com",
         "note": "iter58"}).json()
     assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
-    d = pro.post(f"{API}/joint/reports/professional", json={
-        "subject": "communication", "child_name": "T.T.",
-        "parent_a_name": "Alex", "parent_a_email": ref["parent_a_email"],
-        "parent_b_name": "Blake", "parent_b_email": ref["parent_b_email"],
-        "court_referral_id": ref["id"]}).json()
+    d = court_case(API, pro, ref).json()
     complete_both(API, pro, d["id"], d["invitations"])
     return {"judge": judge, "pro": pro, "ref": ref, "rid": d["id"]}
 

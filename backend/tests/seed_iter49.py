@@ -9,7 +9,7 @@ import sys
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from casekit import complete_both, new_user  # noqa: E402
+from casekit import complete_both, new_user, court_case# noqa: E402
 import pymongo  # noqa: E402
 import requests  # noqa: E402
 
@@ -39,11 +39,7 @@ def scenario():
     ref = judge.post(f"{API}/court-dashboard/referrals",
                      json={"professional_id": me["id"], "cause_number": cause, "requested_reports": ["education"]}).json()
     assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
-    case = pro.post(f"{API}/joint/reports/professional",
-                    json={"subject": "education", "child_name": "Kai",
-                          "parent_a_name": "A", "parent_a_email": f"t_a{uuid.uuid4().hex[:6]}@example.com",
-                          "parent_b_name": "B", "parent_b_email": f"t_b{uuid.uuid4().hex[:6]}@example.com",
-                          "court_referral_id": ref["id"]}).json()
+    case = court_case(API, pro, ref).json()
     rid = case["id"]
     complete_both(API, pro, rid, case["invitations"])
 
