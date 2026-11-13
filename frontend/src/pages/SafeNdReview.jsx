@@ -36,12 +36,17 @@ const GREEN_LIGHT = '#ECF8F1';
 const GRAY = '#5F6B7A';
 const LINE = '#D5DCE4';
 
-async function api(path = '', options = {}) {
+async function api(path = '', options = {}, retried = false) {
   const res = await fetch(`${API}${path}`, {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
+  if (res.status === 401 && !retried) {
+    // access cookie expired mid-review: renew from the refresh cookie once, then replay
+    const ok = await fetch(`${API}/auth/refresh`, { method: 'POST', credentials: 'include' }).then((r) => r.ok).catch(() => false);
+    if (ok) return api(path, options, true);
+  }
   if (res.status === 401 || res.status === 403) throw new Error('auth');
   if (!res.ok) throw new Error(String(res.status));
   const text = await res.text();

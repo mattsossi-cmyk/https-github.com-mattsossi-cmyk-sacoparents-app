@@ -6,6 +6,29 @@ const api = axios.create({
   timeout: 45000,
 });
 
+// Access cookies last 30 minutes; the refresh cookie lasts 7 days. On a 401, refresh once (shared across
+// concurrent requests) and replay the original call, so a judge or professional who spent 40 minutes on a
+// form is not thrown out with "Not authenticated" when they finally press Send.
+const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/forgot", "/auth/reset"];
+let refreshing = null;
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const { config, response } = error;
+    const url = config?.url || "";
+    if (!response || response.status !== 401 || !config || config._retried || NO_REFRESH.some((p) => url.startsWith(p))) throw error;
+    config._retried = true;
+    try {
+      refreshing = refreshing || api.post("/auth/refresh").finally(() => { refreshing = null; });
+      await refreshing;
+    } catch {
+      throw error;
+    }
+    return api(config);
+  },
+);
+
 export function formatApiError(e) {
   const detail = e?.response?.data?.detail;
   if (detail == null) {

@@ -59,7 +59,9 @@ export const AlignAssistant = ({ userId, caseId, caseLabel, trigger, open, onOpe
     setInput(""); setChip(null); setBusy(true);
     setMsgs((m) => [...m, { role: "user", content: t }, { role: "assistant", content: "" }]);
     try {
-      const res = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/assistant/chat`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: session, message: t, case_id: caseId || null, model }) });
+      const send = () => fetch(`${process.env.REACT_APP_BACKEND_URL}/api/assistant/chat`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: session, message: t, case_id: caseId || null, model }) });
+      let res = await send();
+      if (res.status === 401 && await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/auth/refresh`, { method: "POST", credentials: "include" }).then((r) => r.ok).catch(() => false)) res = await send();
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
       const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
       for (;;) {
