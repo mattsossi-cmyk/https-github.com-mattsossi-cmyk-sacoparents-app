@@ -41,10 +41,11 @@ def new_user(api: str, role: str = "professional", name: str = "T", email: str |
     email = email or f"t_{uuid.uuid4().hex[:8]}@example.com"
     r = s.post(f"{api}/auth/register", json={
         "name": name, "email": email, "password": password or TEST_PASSWORD, "role": role,
-        "invite": invite, "agreements_accepted": role == "professional",
+        "invite": invite, "agreements_accepted": role in ("professional", "judge"),
+        **({"organization": "Test District Court", "pro_role": "Judge"} if role == "judge" else {}),
     })
     assert r.status_code == 200, f"register {role} failed: {r.status_code} {r.text}"
-    if role == "professional":
+    if role in ("professional", "judge"):
         _approve(email)
     s.email = email
     s.name = name

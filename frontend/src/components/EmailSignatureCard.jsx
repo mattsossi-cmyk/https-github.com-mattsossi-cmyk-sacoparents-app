@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Check, Code, Copy, Mail } from "lucide-react";
 import { toast } from "sonner";
+import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/context/AuthContext";
 
 const ORIGIN = window.location.origin;
 const SHARE_URL = `${process.env.REACT_APP_BACKEND_URL}/api/share/align-overview`;
@@ -13,8 +16,9 @@ const signatureHtml = (u) => {
   const p = u?.profile || {};
   const line2 = [p.pro_role, p.organization].filter(Boolean).join(" · ");
   const line3 = [p.phone, u?.email].filter(Boolean).map(esc).join(" · ");
+  const photo = p.signature_photo_token ? `<td style="padding-right:12px;vertical-align:top"><img src="${process.env.REACT_APP_BACKEND_URL}/api/public/signature-photo/${p.signature_photo_token}" width="64" height="64" alt="" style="display:block;border:0;border-radius:32px"></td>` : "";
   return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1F2A44;line-height:1.45"><tr>
-<td style="padding-right:14px;vertical-align:top"><a href="${SHARE_URL}" target="_blank" rel="noopener"><img src="${THUMB}" width="160" height="90" alt="Watch: How SA CoParents Align works" style="display:block;border:0;border-radius:6px"></a></td>
+${photo}<td style="padding-right:14px;vertical-align:top"><a href="${SHARE_URL}" target="_blank" rel="noopener"><img src="${THUMB}" width="160" height="90" alt="Watch: How SA CoParents Align works" style="display:block;border:0;border-radius:6px"></a></td>
 <td style="vertical-align:top;border-left:3px solid #5B2A86;padding-left:14px">
 <div style="font-size:15px;font-weight:bold;color:#5B2A86">${esc(u?.name)}</div>
 ${line2 ? `<div>${esc(line2)}</div>` : ""}
@@ -30,8 +34,12 @@ const signatureText = (u) => {
 };
 
 export const EmailSignatureCard = ({ user }) => {
+  const { refresh } = useAuth();
   const [done, setDone] = useState("");
+  const [toggling, setToggling] = useState(false);
   const html = signatureHtml(user);
+  const hasHeadshot = Boolean(user?.profile?.images?.headshot);
+  const photoOn = Boolean(user?.profile?.signature_photo_token);
   const flash = (k, msg) => { setDone(k); toast.success(msg); setTimeout(() => setDone(""), 2000); };
   const copyRich = async () => {
     try {
@@ -45,6 +53,15 @@ export const EmailSignatureCard = ({ user }) => {
   };
   const copyHtml = async () => {
     try { await navigator.clipboard.writeText(html); flash("html", "HTML copied."); } catch { toast.error("Could not copy."); }
+  };
+  const togglePhoto = async (enabled) => {
+    setToggling(true);
+    try {
+      await api.put("/me/profile/signature-photo", { enabled });
+      await refresh();
+      toast.success(enabled ? "Headshot added to your signature. Copy it again to update your email." : "Headshot removed — the image link no longer works.");
+    } catch (e) { toast.error(formatApiError(e)); }
+    setToggling(false);
   };
   return (
     <section className="rounded-lg border border-border bg-white p-5 mb-6" data-testid="email-signature-card">
@@ -60,6 +77,17 @@ export const EmailSignatureCard = ({ user }) => {
         </div>
       </div>
       <div className="mt-4 overflow-x-auto rounded-md border border-dashed border-border bg-[#faf9fc] p-4 [&_table]:min-w-[440px]" data-testid="email-signature-preview" dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-3 py-2" data-testid="email-signature-photo-row">
+        <div className="text-sm">
+          <label htmlFor="signature-photo-switch" className="font-medium text-[#1F2A44]">Show my headshot in the signature</label>
+          <p className="text-xs text-muted-foreground" data-testid="email-signature-photo-hint">
+            {hasHeadshot
+              ? photoOn ? "On — your headshot is published at a private, unguessable image link so email clients can show it. Turn off to disable the link." : "Off — uses the headshot you uploaded under Report Cover Contact. Nothing is published until you turn this on."
+              : "Upload a headshot under Report Cover Contact first."}
+          </p>
+        </div>
+        <Switch id="signature-photo-switch" checked={photoOn} disabled={!hasHeadshot || toggling} onCheckedChange={togglePhoto} data-testid="email-signature-photo-switch" />
+      </div>
       <p className="mt-2 text-xs text-muted-foreground">Missing a title, firm or phone? Add them under Report Cover Contact and the signature updates automatically.</p>
     </section>
   );

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { JudgeWelcomeChat } from "@/components/JudgeWelcomeChat";
 import { startGoogleSignIn } from "@/components/GoogleAuth";
+import { CourtCodeSignIn } from "@/components/CourtCodeSignIn";
 
 export default function Auth() {
   const search = new URLSearchParams(window.location.search);
@@ -20,6 +21,7 @@ export default function Auth() {
   const role = isParentFlow ? "parent" : isCourt ? "judge" : "professional";
   const resetToken = search.get("rt") || "";
   const [mode, setMode] = useState(search.get("mode") === "register" ? "register" : resetToken ? "reset" : "login");
+  const [courtCode, setCourtCode] = useState(search.get("court") === "1" && search.get("mode") !== "register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState(search.get("email") || "");
   const [password, setPassword] = useState("");
@@ -140,6 +142,9 @@ export default function Auth() {
             </div>
           )}
 
+          {mode === "login" && !isParentFlow && courtCode ? (
+            <CourtCodeSignIn initialEmail={email} onUsePassword={() => setCourtCode(false)} />
+          ) : (
           <form onSubmit={submit} className="space-y-5" data-testid="auth-form">
             {mode === "register" && (
               <div className="space-y-2">
@@ -274,6 +279,9 @@ export default function Auth() {
             {mode === "login" && !isParentFlow && (
               <div className="space-y-2" data-testid="google-signin-block">
                 <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
+                <Button type="button" variant="outline" className="w-full h-12 gap-2" onClick={() => setCourtCode(true)} data-testid="court-code-signin-btn">
+                  <span aria-hidden="true">⚖</span> Judge or court staff? Sign in with an emailed code
+                </Button>
                 <Button type="button" variant="outline" className="w-full h-12 gap-2" onClick={startGoogleSignIn} data-testid="google-signin-btn">
                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.9l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
                   Continue with Google
@@ -287,6 +295,13 @@ export default function Auth() {
               </button>
             )}
           </form>
+          )}
+          {mode === "register" && isCourt && (
+            <p className="mt-4 text-center text-xs text-muted-foreground" data-testid="court-register-code-hint">
+              Court staff on an approved court domain can skip the password:{" "}
+              <button type="button" onClick={() => { setMode("login"); setCourtCode(true); }} className="text-primary underline" data-testid="court-register-code-link">sign in with an emailed code</button>.
+            </p>
+          )}
           {(mode === "login" || mode === "register") && !isParentFlow && (
             <div className="mt-6 bg-secondary/50 border border-border rounded-md p-4 text-sm" data-testid="parent-notice">
               <p className="font-semibold">Are you a parent?</p>

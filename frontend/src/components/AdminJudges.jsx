@@ -8,13 +8,26 @@ import { Input } from "@/components/ui/input";
 export function AdminJudges() {
   const [judges, setJudges] = useState([]);
   const [invites, setInvites] = useState([]);
+  const [domains, setDomains] = useState([]);
+  const [dom, setDom] = useState({ domain: "", note: "" });
   const [inv, setInv] = useState({ name: "", email: "", court_name: "" });
   const [sending, setSending] = useState(false);
   const load = () => {
     api.get("/admin/judges").then((r) => setJudges(r.data)).catch(() => {});
     api.get("/admin/judges/invites").then((r) => setInvites(r.data)).catch(() => {});
+    api.get("/admin/court-domains").then((r) => setDomains(r.data)).catch(() => {});
   };
   useEffect(() => { load(); }, []);
+
+  const addDomain = async () => {
+    try { await api.post("/admin/court-domains", dom); toast.success(`${dom.domain.trim().toLowerCase()} approved — court staff on that domain can sign in with an emailed code`); setDom({ domain: "", note: "" }); load(); }
+    catch (e) { toast.error(formatApiError(e)); }
+  };
+  const removeDomain = async (d) => {
+    if (!window.confirm(`Remove ${d.domain}? Existing court accounts keep working; new addresses on this domain will need an invitation.`)) return;
+    try { await api.delete(`/admin/court-domains/${encodeURIComponent(d.domain)}`); toast.success("Domain removed"); load(); }
+    catch (e) { toast.error(formatApiError(e)); }
+  };
 
   const invite = async () => {
     setSending(true);
@@ -41,6 +54,25 @@ export function AdminJudges() {
     <section className="bg-white border border-border rounded-lg p-6 mb-6" data-testid="admin-judges-section">
       <h2 className="text-lg font-semibold flex items-center gap-2"><Gavel className="h-4 w-4" /> Court Accounts <span className="text-sm text-muted-foreground font-normal">({pending.length} pending · {approved.length} approved)</span></h2>
       <p className="text-sm text-muted-foreground mt-1">Judges and court staff who registered. Approve only after confirming the court email and role. Approved accounts see every Court Packet addressed to their email.</p>
+      <div className="mt-4 rounded-md border border-align-green/50 bg-align-green/10 p-4" data-testid="admin-court-domains-box">
+        <p className="text-sm font-medium">Approved court email domains</p>
+        <p className="text-xs text-muted-foreground">Anyone with an address on these domains can sign in to the Judicial Portal with a 6-digit emailed code — no password, no manual approval. Use the court's own domain (e.g. bexar.org), never a public mail provider.</p>
+        <div className="mt-2 grid sm:grid-cols-[1fr_1.5fr_auto] gap-2">
+          <Input placeholder="bexar.org" value={dom.domain} onChange={(e) => setDom({ ...dom, domain: e.target.value })} className="h-9" data-testid="court-domain-input" />
+          <Input placeholder="Court / note (e.g. Bexar County District Courts)" value={dom.note} onChange={(e) => setDom({ ...dom, note: e.target.value })} className="h-9" data-testid="court-domain-note-input" />
+          <Button size="sm" onClick={addDomain} disabled={!dom.domain.trim()} data-testid="court-domain-add-btn">Approve domain</Button>
+        </div>
+        {domains.length === 0 ? <p className="mt-2 text-xs text-muted-foreground" data-testid="court-domains-empty">No approved domains yet — judges need an invitation or manual approval.</p> : (
+          <ul className="mt-3 space-y-1 text-xs" data-testid="court-domains-list">
+            {domains.map((d) => (
+              <li key={d.domain} className="flex items-center justify-between gap-2" data-testid={`court-domain-${d.domain}`}>
+                <span><span className="font-mono font-semibold">@{d.domain}</span>{d.note ? ` · ${d.note}` : ""} <span className="text-muted-foreground">· added {d.added_at?.slice(0, 10)}{d.added_by_name ? ` by ${d.added_by_name}` : ""}</span></span>
+                <button type="button" onClick={() => removeDomain(d)} className="text-red-700 hover:underline" data-testid={`court-domain-remove-${d.domain}`}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="mt-4 rounded-md border border-brand-purple/30 bg-brand-purple/5 p-4" data-testid="admin-judge-invite-box">
         <p className="text-sm font-medium">Invite a judge or court coordinator</p>
         <p className="text-xs text-muted-foreground">They receive an email link; registering with that address activates the account immediately.</p>

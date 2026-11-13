@@ -16,6 +16,16 @@ import { UrgentMessages } from "@/components/UrgentMessages";
 import { CourtDirectory } from "@/components/CourtDirectory";
 import { SampleTour, useSampleTour, TourButton, JUDGE_TOUR } from "@/components/SampleTour";
 import { JudgeWelcomeChat } from "@/components/JudgeWelcomeChat";
+import { OverviewVideoCard } from "@/components/OverviewVideoCard";
+
+const JUDGE_WALKTHROUGH_STEPS = [
+  "1. Sign in with your court email (password or one-time code).",
+  "2. Choose the professional who will receive the case.",
+  "3. Enter the cause number, court and the parents' names and emails.",
+  "4. Pick the assessments — Family violence & safety is always included and runs first.",
+  "5. Submit to the professional. Both parents receive private links from the professional, never from the court.",
+  "6. “Case sent” confirms the referral; it appears under My cases, and the professional's reports arrive here when complete.",
+];
 
 const STATUS = {
   sent: ["New", "bg-align-yellow/30 text-yellow-900"],
@@ -122,6 +132,14 @@ export default function CourtDashboard() {
             <JudgeWelcomeChat kind="judge" name={user?.name} note={hearingNote} className="" onTour={tour.start} onEnter={() => { hideGreet(); document.querySelector('[data-testid="refer-case-toggle-btn"], [data-testid="court-empty-state"]')?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />
             <button type="button" onClick={hideGreet} className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-white" aria-label="Dismiss greeting" data-testid="judge-greeting-dismiss"><X className="h-4 w-4" /></button>
           </div>
+        )}
+        {!active && (
+          <OverviewVideoCard
+            video="judge-walkthrough" page="court-dashboard" testIdPrefix="judge-walkthrough"
+            src="/judge-walkthrough.mp4" poster="/judge-walkthrough-poster.jpg" captions={null} transcript={JUDGE_WALKTHROUGH_STEPS}
+            title="How to submit a case to your SA CoParents professional"
+            blurb="A narrated walkthrough of the Judicial Portal: sign in, choose the professional, enter the case, pick the assessments, add the parents and send. Under two minutes."
+          />
         )}
         <div className="mb-6" data-testid="judge-workflow-guide"><WorkflowGuide kind="judge" /></div>
         <UrgentMessages onOpen={(refId) => { setActive(null); setSelected(refId); window.location.hash = "thread"; }} />

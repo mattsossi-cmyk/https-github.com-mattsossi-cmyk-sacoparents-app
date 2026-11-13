@@ -1,8 +1,12 @@
-"""Professional profile: report-cover contact details and cover images (headshot / firm logo) in Emergent Object Storage."""
+"""Professional profile: report-cover contact details and cover images (headshot / firm logo) in Emergent Object Storage,
+plus an opt-in public (unguessable-URL) copy of the headshot for the email signature."""
+import io
+import secrets
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+from PIL import Image
 from pydantic import BaseModel
 
 from core import db
@@ -28,6 +32,19 @@ class ContactIn(BaseModel):
 CONTACT_KEYS = tuple(ContactIn.model_fields)
 
 
+class SignaturePhotoIn(BaseModel):
+    enabled: bool
+
+
+def _square_jpeg(data: bytes, size: int = 160) -> bytes:
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    side = min(im.size)
+    left, top = (im.width - side) // 2, (im.height - side) // 2
+    out = io.BytesIO()
+    im.crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS).save(out, "JPEG", quality=86, optimize=True)
+    return out.getvalue()
+
+
 def _pro(user):
     if user.get("role") not in ("professional", "admin"):
         raise HTTPException(status_code=403, detail="Professional access required.")
@@ -40,15 +57,16 @@ def _slot(slot: str) -> str:
 
 
 def build_router(get_current_user) -> APIRouter:
-    r = APIRouter(prefix="/me/profile")
+    r = APIRouter()
+    me = APIRouter(prefix="/me/profile")
 
-    @r.get("/contact")
+    @me.get("/contact")
     async def get_contact(user=Depends(get_current_user)):
         _pro(user)
         p = user.get("profile") or {}
         return {k: p.get(k, "") for k in CONTACT_KEYS} | {"images": {k: bool(v) for k, v in (p.get("images") or {}).items()}}
 
-    @r.put("/contact")
+    @me.put("/contact")
     async def set_contact(body: ContactIn, user=Depends(get_current_user)):
         _pro(user)
         upd = {f"profile.{k}": (v or "").strip()[:200] for k, v in body.model_dump().items()}
@@ -56,7 +74,7 @@ def build_router(get_current_user) -> APIRouter:
         await db.users.update_one({"_id": user["_id"]}, {"$set": upd})
         return {k.split(".", 1)[1]: v for k, v in upd.items()}
 
-    @r.post("/image/{slot}")
+    @me.post("/image/{slot}")
     async def upload_image(slot: str, file: UploadFile = File(...), user=Depends(get_current_user)):
         _pro(user)
         slot = _slot(slot)
@@ -71,13 +89,16 @@ def build_router(get_current_user) -> APIRouter:
         await db.users.update_one({"_id": user["_id"]}, {"$set": {f"profile.images.{slot}": ref}})
         return {"slot": slot, "uploaded_at": ref["uploaded_at"]}
 
-    @r.delete("/image/{slot}")
+    @me.delete("/image/{slot}")
     async def remove_image(slot: str, user=Depends(get_current_user)):
         _pro(user)
-        await db.users.update_one({"_id": user["_id"]}, {"$unset": {f"profile.images.{_slot(slot)}": ""}})
+        unset = {f"profile.images.{_slot(slot)}": ""}
+        if slot == "headshot":
+            unset["profile.signature_photo_token"] = ""  # no headshot, nothing to publish
+        await db.users.update_one({"_id": user["_id"]}, {"$unset": unset})
         return {"ok": True}
 
-    @r.get("/image/{slot}")
+    @me.get("/image/{slot}")
     async def get_image(slot: str, user=Depends(get_current_user)):
         ref = ((user.get("profile") or {}).get("images") or {}).get(_slot(slot))
         if not ref:
@@ -85,4 +106,31 @@ def build_router(get_current_user) -> APIRouter:
         data, ct = get_object(ref["path"])
         return Response(content=data, media_type=ref.get("content_type") or ct, headers={"Cache-Control": "private, max-age=300"})
 
+    @me.put("/signature-photo")
+    async def set_signature_photo(body: SignaturePhotoIn, user=Depends(get_current_user)):
+        """Opt-in: publish the headshot at an unguessable URL so email clients can show it in the signature."""
+        _pro(user)
+        p = user.get("profile") or {}
+        if not body.enabled:
+            await db.users.update_one({"_id": user["_id"]}, {"$unset": {"profile.signature_photo_token": ""}})
+            return {"enabled": False, "token": None}
+        if not (p.get("images") or {}).get("headshot"):
+            raise HTTPException(status_code=400, detail="Upload a headshot under Report Cover Contact first")
+        token = p.get("signature_photo_token") or secrets.token_urlsafe(24)
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"profile.signature_photo_token": token}})
+        return {"enabled": True, "token": token}
+
+    @r.get("/public/signature-photo/{token}")
+    async def public_signature_photo(token: str):
+        """Square 160px JPEG of the headshot; exists only while the professional keeps the switch on."""
+        if not (20 <= len(token) <= 64):
+            raise HTTPException(status_code=404, detail="Not found")
+        u = await db.users.find_one({"profile.signature_photo_token": token}, {"profile.images.headshot": 1})
+        ref = (((u or {}).get("profile") or {}).get("images") or {}).get("headshot")
+        if not ref:
+            raise HTTPException(status_code=404, detail="Not found")
+        data, _ct = get_object(ref["path"])
+        return Response(content=_square_jpeg(data), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
+    r.include_router(me)
     return r

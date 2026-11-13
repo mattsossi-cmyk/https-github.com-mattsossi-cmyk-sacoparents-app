@@ -1,26 +1,52 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Send } from "lucide-react";
+import { CheckCircle2, Lock, Send, Trash2 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
 
-const EMPTY = { professional_id: "", cause_number: "", court_name: "", child_initials: "", parent_a_name: "", parent_a_email: "", parent_b_name: "", parent_b_email: "", note: "", subject: "co_parenting", hearing_date: "", requested_reports: ["co_parenting"], parties_zip: "" };
+const EMPTY = { professional_id: "", cause_number: "", court_name: "", child_initials: "", parent_a_name: "", parent_a_email: "", parent_b_name: "", parent_b_email: "", note: "", subject: "co_parenting", hearing_date: "", requested_reports: ["family_violence", "co_parenting"], parties_zip: "", email_parents: false };
+
+// Half-filled referrals are kept on the judge's own device (localStorage, per account) so a reload or session timeout never loses them.
+const draftKey = (uid) => `align-refer-draft:${uid || "anon"}`;
+const readDraft = (key) => { try { const d = JSON.parse(localStorage.getItem(key) || "null"); return d && typeof d === "object" ? d : null; } catch { return null; } };
 
 const MATCH_BADGE = { nearby: ["Nearby", "bg-emerald-100 text-emerald-800"], same_area: ["Same area", "bg-amber-100 text-amber-800"], within_radius: ["Within radius", "bg-sky-100 text-sky-800"] };
 const RADII = [[0, "Same area only"], [10, "Within 10 mi"], [25, "Within 25 mi"], [50, "Within 50 mi"], [100, "Within 100 mi"]];
 
+// The safety screen is always first and cannot be removed; the rest are the court's choice.
 const REPORT_TYPES = [
-  ["co_parenting", "Co-Parenting Joint Report"], ["education", "Educational Joint Report"], ["medical", "Medical Joint Report"],
-  ["psychological", "Psychological Joint Report"], ["agreement", "Co-Parenting Agreement"], ["family_violence", "Family Violence / Safety Assessment"],
+  ["family_violence", "Family Violence / Safety Assessment", true], ["co_parenting", "Co-Parenting Joint Report"], ["education", "Educational Joint Report"],
+  ["medical", "Medical Joint Report"], ["psychological", "Psychological Joint Report"], ["agreement", "Co-Parenting Agreement"],
 ];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const Step = ({ n, title, hint, children, testId }) => (
+  <section className="mt-5" data-testid={testId}>
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-[#1F2A44]"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-purple text-xs font-bold text-white">{n}</span>{title}</h3>
+    {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    <div className="mt-2">{children}</div>
+  </section>
+);
 
 export function ReferCaseForm({ defaultCourt, onCreated }) {
+  const { user } = useAuth();
+  const key = draftKey(user?.id);
+  const blank = { ...EMPTY, court_name: defaultCourt || "" };
   const [pros, setPros] = useState([]);
-  const [form, setForm] = useState({ ...EMPTY, court_name: defaultCourt || "" });
+  const [form, setForm] = useState(() => { const d = readDraft(key); return d ? { ...blank, ...d, requested_reports: ["family_violence", ...(d.requested_reports || []).filter((k) => k !== "family_violence")] } : blank; });
+  const [restored, setRestored] = useState(() => Boolean(readDraft(key)));
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(null);
   const [q, setQ] = useState("");
+  const dirty = JSON.stringify(form) !== JSON.stringify(blank);
+  useEffect(() => {
+    if (dirty) localStorage.setItem(key, JSON.stringify(form));
+    else localStorage.removeItem(key);
+  }, [form, dirty, key]);
+  const clearDraft = () => { localStorage.removeItem(key); setForm(blank); setRestored(false); };
 
   const [radius, setRadius] = useState(0);
   const zip = form.parties_zip.trim();
@@ -34,55 +60,62 @@ export function ReferCaseForm({ defaultCourt, onCreated }) {
     try {
       const { data } = await api.post("/court-dashboard/referrals", form);
       toast.success(`Referred Cause No. ${data.cause_number} to ${data.professional_name}`);
-      setForm({ ...EMPTY, court_name: defaultCourt || "" }); onCreated?.(data);
+      localStorage.removeItem(key); setRestored(false);
+      setSent({ ...data, email_parents: form.email_parents });
+      setForm(blank); onCreated?.(data);
     } catch (e) { toast.error(formatApiError(e)); }
     finally { setBusy(false); }
   };
 
   const shown = pros.filter((p) => !q || `${p.name} ${p.pro_role} ${p.organization} ${p.city}`.toLowerCase().includes(q.toLowerCase()));
+  const chosen = pros.find((p) => p.id === form.professional_id);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const toggleReport = (k) => setForm((f) => {
-    const next = f.requested_reports.includes(k) ? f.requested_reports.filter((x) => x !== k) : [...f.requested_reports, k];
-    const first = next.find((x) => !["agreement", "family_violence"].includes(x)) || (next.includes("family_violence") ? "safety" : "co_parenting");
+    if (k === "family_violence") return f;
+    const rest = f.requested_reports.includes(k) ? f.requested_reports.filter((x) => x !== k) : [...f.requested_reports, k];
+    const next = ["family_violence", ...rest.filter((x) => x !== "family_violence")];
+    const first = next.find((x) => !["agreement", "family_violence"].includes(x)) || "safety";
     return { ...f, requested_reports: next, subject: first };
   });
+  const parentsOk = form.parent_a_name.trim() && form.parent_b_name.trim() && EMAIL_RE.test(form.parent_a_email.trim()) && EMAIL_RE.test(form.parent_b_email.trim()) && form.parent_a_email.trim().toLowerCase() !== form.parent_b_email.trim().toLowerCase();
+  const ready = form.professional_id && form.cause_number.trim() && form.requested_reports.length > 0 && parentsOk;
+
+  if (sent) {
+    return (
+      <section className="bg-white border-2 border-align-green/60 rounded-xl p-6" data-testid="refer-case-sent">
+        <h2 className="text-lg font-semibold flex items-center gap-2 text-green-900"><CheckCircle2 className="h-5 w-5" /> Case sent</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Cause No. <strong>{sent.cause_number}</strong> was referred to <strong>{sent.professional_name}</strong>{sent.case_code ? <> · Case ID <span className="font-mono">{sent.case_code}</span></> : null}.</p>
+        <ol className="mt-4 space-y-1.5 text-sm list-decimal pl-5" data-testid="refer-case-sent-next">
+          <li>{sent.professional_name} has been notified and will accept or decline in their dashboard; you are emailed either way.</li>
+          <li>Both parents' private links are already prepared. {sent.email_parents ? "Align emailed each parent their own link in the court's name." : `${sent.professional_name} sends each parent their own link after accepting.`}</li>
+          <li>Each parent completes a private safety check-in first, then their assessment. Raw answers are never shown to the court or the other parent.</li>
+          <li>The Joint Report and Professional Statement return to this portal; track status under Court cases.</li>
+        </ol>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => setSent(null)} data-testid="refer-another-btn">Refer another case</Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-white border-2 border-brand-purple/30 rounded-xl p-6" data-testid="refer-case-form">
       <h2 className="text-lg font-semibold flex items-center gap-2"><Send className="h-4 w-4 text-brand-purple" /> Refer Case to Professional</h2>
-      <p className="text-sm text-muted-foreground mt-1">The professional invites both parents, guides the process, and submits the Joint Report with a Professional Statement back to you. The court never contacts parents through Align.</p>
-      <div className="mt-5 grid sm:grid-cols-2 gap-3">
-        <Input placeholder="Cause number *" value={form.cause_number} onChange={set("cause_number")} data-testid="refer-cause-number" />
-        <Input placeholder="Court" value={form.court_name} onChange={set("court_name")} data-testid="refer-court-name" />
-        <Input placeholder="Child initials (e.g. E.T.)" value={form.child_initials} onChange={set("child_initials")} data-testid="refer-child-initials" />
-        <fieldset className="sm:col-span-2 rounded-md border border-input bg-white p-3" data-testid="refer-report-types">
-          <legend className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">Reports requested from the professional</legend>
-          <div className="grid gap-1.5 sm:grid-cols-3">
-            {REPORT_TYPES.map(([k, l]) => (
-              <label key={k} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.requested_reports.includes(k)} onChange={() => toggleReport(k)} data-testid={`refer-report-${k}`} />
-                {l}
-              </label>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">The professional sends the matching assessments to both parents and returns each Joint Report with a Professional Statement.</p>
-        </fieldset>
-        <Input placeholder="Parent A name (optional)" value={form.parent_a_name} onChange={set("parent_a_name")} data-testid="refer-parent-a-name" />
-        <Input placeholder="Parent A email (optional)" value={form.parent_a_email} onChange={set("parent_a_email")} data-testid="refer-parent-a-email" />
-        <Input placeholder="Parent B name (optional)" value={form.parent_b_name} onChange={set("parent_b_name")} data-testid="refer-parent-b-name" />
-        <Input placeholder="Parent B email (optional)" value={form.parent_b_email} onChange={set("parent_b_email")} data-testid="refer-parent-b-email" />
-        <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:col-span-2"><span className="min-w-0 flex-1 basis-[240px]">Hearing date (optional — reminders go out one week before if not yet submitted)</span><Input type="date" value={form.hearing_date} onChange={set("hearing_date")} className="h-10 w-full max-w-[200px]" data-testid="refer-hearing-date" /></label>
-      </div>
-      <Textarea placeholder="Note to the professional (scope, deadlines)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
-      <div className="mt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-medium">Choose an approved professional *</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input placeholder="Parties' ZIP" value={form.parties_zip} onChange={set("parties_zip")} inputMode="numeric" maxLength={10} className="h-8 w-[120px] text-xs" data-testid="refer-parties-zip" />
-            {zip && <select value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="h-8 rounded-md border border-input bg-white px-2 text-xs" data-testid="refer-radius-select">{RADII.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
-            <Input placeholder="Search name, role, city…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 max-w-[220px] text-xs" data-testid="refer-pro-search" />
-          </div>
+      <p className="text-sm text-muted-foreground mt-1">Choose the professional, describe the case, pick the assessments, add both parents, then submit. The professional guides the process and submits the Joint Report with a Professional Statement back to you.</p>
+      {(dirty || restored) && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-align-yellow/60 bg-align-yellow/10 px-3 py-2 text-xs" data-testid="refer-draft-hint">
+          <span>{restored ? "Draft restored from this device — your earlier entries are back." : "Draft saved on this device as you type; it survives a reload or session timeout."}</span>
+          <button type="button" onClick={clearDraft} className="inline-flex items-center gap-1 font-medium text-brand-purple hover:underline" data-testid="refer-draft-clear-btn"><Trash2 className="h-3.5 w-3.5" /> Clear draft</button>
         </div>
-        {zip && <p className="mt-1 text-xs text-muted-foreground" data-testid="refer-zip-hint">Sorted by proximity to ZIP {zip}: exact match first, then the same 3-digit area{radius ? `, then anyone within ${radius} miles (straight-line)` : ""}. You may still choose anyone.</p>}
+      )}
+
+      <Step n={1} title="Professional" hint="Approved professionals only. Enter the parties' ZIP to sort by proximity; you may still choose anyone." testId="refer-step-professional">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input placeholder="Parties' ZIP" value={form.parties_zip} onChange={set("parties_zip")} inputMode="numeric" maxLength={10} className="h-8 w-[120px] text-xs" data-testid="refer-parties-zip" />
+          {zip && <select value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="h-8 rounded-md border border-input bg-white px-2 text-xs" data-testid="refer-radius-select">{RADII.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+          <Input placeholder="Search name, role, city…" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 max-w-[220px] text-xs" data-testid="refer-pro-search" />
+        </div>
+        {zip && <p className="mt-1 text-xs text-muted-foreground" data-testid="refer-zip-hint">Sorted by proximity to ZIP {zip}: exact match first, then the same 3-digit area{radius ? `, then anyone within ${radius} miles (straight-line)` : ""}.</p>}
         <ul className="mt-2 max-h-56 overflow-y-auto divide-y divide-border rounded-md border border-border" data-testid="refer-pro-list">
           {shown.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">No approved professionals match.</li>}
           {shown.map((p) => (
@@ -97,8 +130,50 @@ export function ReferCaseForm({ defaultCourt, onCreated }) {
             </li>
           ))}
         </ul>
-      </div>
-      <Button onClick={send} disabled={busy || !form.professional_id || !form.cause_number.trim() || form.requested_reports.length === 0} className="mt-4 bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid="refer-submit-btn">{busy ? "Sending…" : "Send referral"}</Button>
+        {chosen && <p className="mt-1.5 text-xs text-brand-purple font-medium" data-testid="refer-pro-chosen">Selected: {chosen.name}{chosen.organization ? ` · ${chosen.organization}` : ""}</p>}
+      </Step>
+
+      <Step n={2} title="Case" testId="refer-step-case">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Input placeholder="Cause number *" value={form.cause_number} onChange={set("cause_number")} data-testid="refer-cause-number" />
+          <Input placeholder="Court" value={form.court_name} onChange={set("court_name")} data-testid="refer-court-name" />
+          <Input placeholder="Child initials (e.g. E.T.)" value={form.child_initials} onChange={set("child_initials")} data-testid="refer-child-initials" />
+          <label className="flex items-center gap-2 text-sm text-muted-foreground"><span className="shrink-0">Hearing date</span><Input type="date" value={form.hearing_date} onChange={set("hearing_date")} className="h-10" data-testid="refer-hearing-date" /></label>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Hearing date is optional — reminders go to you and the professional one week before if nothing has been submitted.</p>
+      </Step>
+
+      <Step n={3} title="Assessments" hint="The Family Violence / Safety screen is always first and cannot be removed. Add the reports the court needs." testId="refer-step-assessments">
+        <fieldset className="rounded-md border border-input bg-white p-3" data-testid="refer-report-types">
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {REPORT_TYPES.map(([k, l, locked]) => (
+              <label key={k} className={`flex items-center gap-2 text-sm ${locked ? "font-medium text-brand-purple" : ""}`}>
+                <input type="checkbox" checked={form.requested_reports.includes(k)} onChange={() => toggleReport(k)} disabled={locked} data-testid={`refer-report-${k}`} />
+                {l}{locked && <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider" data-testid="refer-report-safety-locked"><Lock className="h-3 w-3" /> Always first</span>}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Each parent starts with a private safety check-in. The professional then runs the assessments you selected and returns each Joint Report with a Professional Statement.</p>
+        </fieldset>
+      </Step>
+
+      <Step n={4} title="Parents" hint="Both parents are required — each receives their own private link and code. Nothing one parent enters is shown to the other." testId="refer-step-parents">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Input placeholder="Parent A name *" value={form.parent_a_name} onChange={set("parent_a_name")} data-testid="refer-parent-a-name" />
+          <Input placeholder="Parent A email *" type="email" value={form.parent_a_email} onChange={set("parent_a_email")} data-testid="refer-parent-a-email" />
+          <Input placeholder="Parent B name *" value={form.parent_b_name} onChange={set("parent_b_name")} data-testid="refer-parent-b-name" />
+          <Input placeholder="Parent B email *" type="email" value={form.parent_b_email} onChange={set("parent_b_email")} data-testid="refer-parent-b-email" />
+        </div>
+        {form.parent_a_email && form.parent_b_email && form.parent_a_email.trim().toLowerCase() === form.parent_b_email.trim().toLowerCase() && <p className="mt-1 text-xs text-red-700" data-testid="refer-parents-same-email">Each parent needs a different email address.</p>}
+        <Textarea placeholder="Note to the professional (scope, deadlines)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
+        <label className="mt-3 flex items-start gap-2.5 rounded-md border border-border bg-secondary/40 p-3 text-sm" data-testid="refer-email-parents-row">
+          <input type="checkbox" className="mt-1" checked={form.email_parents} onChange={(e) => setForm({ ...form, email_parents: e.target.checked })} data-testid="refer-email-parents-checkbox" />
+          <span><span className="font-medium">Email both parents their private links now, from the court.</span> <span className="text-muted-foreground">Off: the professional sends the links after accepting (the court never contacts parents). On: Align emails each parent today, naming the court and the professional; replies go to the professional.</span></span>
+        </label>
+      </Step>
+
+      <Button onClick={send} disabled={busy || !ready} className="mt-5 bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid="refer-submit-btn">{busy ? "Sending…" : "Submit to professional"}</Button>
+      {!ready && <p className="mt-1.5 text-xs text-muted-foreground" data-testid="refer-ready-hint">Needed: {[!form.professional_id && "a professional", !form.cause_number.trim() && "cause number", !parentsOk && "both parents' names and different emails"].filter(Boolean).join(", ")}.</p>}
     </section>
   );
 }

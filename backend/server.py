@@ -1972,6 +1972,8 @@ from assistant import build_router as _build_assistant_router  # noqa: E402
 app.include_router(_build_assistant_router(get_current_user), prefix="/api")
 from pro_profile import build_router as _build_pro_profile_router  # noqa: E402
 app.include_router(_build_pro_profile_router(get_current_user), prefix="/api")
+from court_auth import build_router as _build_court_auth_router  # noqa: E402
+app.include_router(_build_court_auth_router(get_current_user), prefix="/api")
 
 from research import build_router as _build_research_router  # noqa: E402
 app.include_router(_build_research_router(db, get_current_user), prefix="/api")

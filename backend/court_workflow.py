@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import AliasChoices, BaseModel, Field
 
 from joint_data import new_case_code
+from core import invite_link
 from joint_ai import effective_joint_report as generate_joint_report
 from geo import zip_distance_miles
 from coparenting_tiers import TIERS, clean_library, framework_block, joint_findings, level_history, suggested_score, tier_for
@@ -70,6 +71,7 @@ class ReferralIn(BaseModel):
     hearing_date: str = ""
     requested_reports: list[str] = []
     parties_zip: str = ""
+    email_parents: bool = False  # True: Align emails both parents their private links now, in the court's name
 
 
 def _zip_match(pro_zip: str, target: str, distance: float | None, radius: int) -> str:
@@ -472,7 +474,7 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
 
     def referral_public(x: dict) -> dict:
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
-                                     "parent_b_name", "parent_b_email", "note", "professional_id", "professional_name", "status", "decline_reason", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles")}
+                                     "parent_b_name", "parent_b_email", "note", "professional_id", "professional_name", "status", "decline_reason", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
         out["overdue"] = hearing_overdue(x)
         out["requested_reports"] = [{"key": k, "label": REPORT_TYPES[k][0], "subjects": REPORT_TYPES[k][1]} for k in (x.get("requested_reports") or []) if k in REPORT_TYPES]
         return out
@@ -525,7 +527,19 @@ def _judge_routes(c: Ctx) -> APIRouter:
             raise HTTPException(status_code=404, detail="Professional not found or not approved")
         if not body.cause_number.strip():
             raise HTTPException(status_code=400, detail="Cause number is required")
+        for k, label in (("parent_a_name", "Parent A name"), ("parent_a_email", "Parent A email"), ("parent_b_name", "Parent B name"), ("parent_b_email", "Parent B email")):
+            if not getattr(body, k).strip():
+                raise HTTPException(status_code=400, detail=f"{label} is required so each parent receives their own private link")
+        if body.parent_a_email.strip().lower() == body.parent_b_email.strip().lower():
+            raise HTTPException(status_code=400, detail="Each parent needs a different email address")
+        body.requested_reports = ["family_violence"] + [k for k in body.requested_reports if k != "family_violence"]  # safety screen is always included, and first
         ref = _new_referral(body, user, pro)
+        case, invites = await _open_case_for_referral(db, ref, pro)
+        ref["case_id"] = case["id"]
+        ref["invites_emailed"] = False
+        if body.email_parents:
+            await _email_parents_for_court(ref, pro, invites, send_email, logger)
+            ref["invites_emailed"], ref["invites_emailed_at"], ref["invites_emailed_by"] = True, _iso(_now()), "court"
         await db.court_referrals.insert_one(ref)
         try:
             await send_email(to=pro["email"], case_id=ref["id"], kind="court_referral", to_role="Professional", subject=f"Court referral from {user.get('name', 'the court')} - Cause No. {ref['cause_number']}",
@@ -535,6 +549,57 @@ def _judge_routes(c: Ctx) -> APIRouter:
         return referral_public(ref)
 
     return r
+
+
+async def _open_case_for_referral(db, ref: dict, pro: dict) -> tuple[dict, list]:
+    """Open the case and both private parent invitations the moment the court submits. Tokens are created but not emailed
+    (the professional sends them after accepting, unless the court chose to email the parents itself)."""
+    from joint_data import SAFETY_SUBJECT_KEYS
+    from joint_helpers import InviteSpec, create_invitation
+    from server import resolve_subjects
+    main = next((k for k in ref["requested_reports"] if REPORT_TYPES[k][1] and k != "family_violence"), None) or next((k for k in ref["requested_reports"] if REPORT_TYPES[k][1]), "co_parenting")
+    keys = REPORT_TYPES[main][1]
+    subject, subject_keys, label = resolve_subjects(keys[0], keys if len(keys) > 1 else [], "")
+    rid, now = str(uuid.uuid4()), _iso(_now())
+    doc = {"id": rid, "subject": subject, "subjects": subject_keys, "subject_label": label, "is_safety": all(k in SAFETY_SUBJECT_KEYS for k in subject_keys), "kind": "joint_report",
+           "case_code": ref["case_code"], "case_reference": f"Cause No. {ref['cause_number']}", "child_name": ref.get("child_initials") or "Child",
+           "created_by": pro["_id"], "creator_role": "professional", "professional_id": pro["_id"], "professional_name": pro.get("name", ""), "shared_with": [],
+           "participants": {"a": {"user_id": None, "name": ref["parent_a_name"], "email": ref["parent_a_email"], "gender": ""},
+                            "b": {"user_id": None, "name": ref["parent_b_name"], "email": ref["parent_b_email"], "gender": ""}},
+           "responses": {}, "status": "pending_invite", "created_at": now, "court_referral_id": ref["id"], "opened_by_court": True,
+           "court": {k: ref.get(k, "") for k in ("judge_id", "judge_name", "judge_email", "court_name", "cause_number")}}
+    await db.joint_reports.insert_one(doc)
+    invites = []
+    for role in ("a", "b"):
+        invites.append(await create_invitation(InviteSpec(report_id=rid, role=role, invitee_name=ref[f"parent_{role}_name"], invitee_email=ref[f"parent_{role}_email"],
+                                                          inviter_name=pro.get("name", "A professional"), child_name=doc["child_name"], subject_label=label, code=ref["case_code"], via_professional=True, notify=False)))
+    return doc, invites
+
+
+def _court_invite_html(ref: dict, pro: dict, inv: dict, email_from_name: str) -> str:
+    from core import invite_link
+    link = invite_link(inv["token"])
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
+            f"<p>Hi {escape(inv.get('invitee_name') or 'there')},</p>"
+            f"<p>The <strong>{escape(ref.get('court_name') or 'court')}</strong> (Cause No. {escape(ref['cause_number'])}) has referred your family to SA CoParents Align and asked "
+            f"<strong>{escape(pro.get('name', 'an approved professional'))}</strong> to guide the process. It begins with a short private check-in, then your own assessment, each completed on your own and in your own time. "
+            "Nothing you enter is shown to the other parent.</p>"
+            "<p>Please complete it on a device only you can access.</p>"
+            f'<p>Your private participation code is:</p><p><strong style="font-size:18px;letter-spacing:2px">{escape(inv["code"])}</strong></p>'
+            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px">Get started privately</a></p>'
+            f"<p>Questions about this invitation? Reply to this email and it goes to {escape(pro.get('name', 'the professional'))}, not to the court.</p>"
+            "<p>Please do not forward this invitation.</p>"
+            f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)} on behalf of the court. If the button does not work, sign in and enter your participation code instead.</p></td></tr></table>')
+
+
+async def _email_parents_for_court(ref: dict, pro: dict, invites: list, send_email, logger) -> None:
+    from email_utils import EMAIL_FROM_NAME
+    for inv in invites:
+        try:
+            await send_email(to=inv["invitee_email"], subject=f"An invitation from SA CoParents - referred by the {ref.get('court_name') or 'court'}", html=_court_invite_html(ref, pro, inv, EMAIL_FROM_NAME),
+                             reply_to=pro.get("email"), case_id=inv["report_id"], kind="invitation", to_role=f"Parent {inv['role'].upper()}")
+        except Exception as exc:
+            logger.warning("court parent invite email failed: %s", exc)
 
 
 def _new_referral(body: ReferralIn, user: dict, pro: dict) -> dict:
@@ -556,7 +621,9 @@ def _referral_email_html(ref: dict, pro: dict, app_url, email_from_name: str) ->
         zip_line = f"<p>Parties' ZIP: <strong>{escape(ref['parties_zip'])}</strong>" + (f" — about {dist} miles from your practice ZIP {escape(ref.get('professional_zip') or '')}." if dist is not None else ".") + "</p>"
     return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
             f"<p>Hi {escape(pro.get('name', ''))},</p><p><strong>{escape(ref['judge_name'])}</strong> ({escape(ref['court_name'] or 'court')}) has referred a co-parenting matter to you "
-            f"(Cause No. {escape(ref['cause_number'])}). Accept it in your dashboard to invite both parents; the Joint Report and your Professional Statement return to the court through Align.</p>{zip_line}"
+            f"(Cause No. {escape(ref['cause_number'])}). Both parents' private links are already prepared. "
+            + ("The court has emailed each parent their link; accept the referral to open the case." if ref.get("invites_emailed") else "Accept it in your dashboard, then send each parent their private link with one click.")
+            + f" The Joint Report and your Professional Statement return to the court through Align.</p>{zip_line}"
             f'<p><a href="{app_url()}/dashboard" style="color:#5B2A86">Open Court Referrals</a></p>'
             f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)}.</p></td></tr></table>')
 
@@ -664,7 +731,40 @@ def _pro_routes(c: Ctx) -> APIRouter:
         if not x:
             raise HTTPException(status_code=404, detail="Pending referral not found")
         await db.court_referrals.update_one({"id": ref_id}, {"$set": {"status": "accepted", "responded_at": _iso(_now())}})
-        return {**referral_public(x), "status": "accepted", "next": f"/joint/new?referral={ref_id}"}
+        nxt = f"/joint/{x['case_id']}" if x.get("case_id") else f"/joint/new?referral={ref_id}"
+        return {**referral_public(x), "status": "accepted", "next": nxt}
+
+    @r.get("/professional/court-referrals/{ref_id}/invites")
+    async def referral_invites(ref_id: str, user=Depends(get_current_user)):
+        """Both parents' private links and codes for a court-opened case (professional on the referral only)."""
+        require_pro(user)
+        x = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"]}, {"_id": 0})
+        if not x or not x.get("case_id"):
+            raise HTTPException(status_code=404, detail="No court-opened case on this referral")
+        invs = await db.invitations.find({"report_id": x["case_id"]}, {"_id": 0}).sort("role", 1).to_list(4)
+        return {"case_id": x["case_id"], "invites_emailed": bool(x.get("invites_emailed")), "invites_emailed_at": x.get("invites_emailed_at"), "invites_emailed_by": x.get("invites_emailed_by"),
+                "invitations": [{"id": i["id"], "role": i["role"], "invitee_name": i["invitee_name"], "invitee_email": i["invitee_email"], "code": i["code"], "link": invite_link(i["token"]), "status": i["status"]} for i in invs]}
+
+    @r.post("/professional/court-referrals/{ref_id}/send-invites")
+    async def send_referral_invites(ref_id: str, user=Depends(get_current_user)):
+        """Email both parents their private links (professional-branded template)."""
+        require_pro(user)
+        from joint_helpers import InviteSpec, send_invite_email
+        x = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"], "status": {"$in": ["pending", "accepted"]}}, {"_id": 0})
+        if not x or not x.get("case_id"):
+            raise HTTPException(status_code=404, detail="No court-opened case on this referral")
+        case = await db.joint_reports.find_one({"id": x["case_id"]}, {"_id": 0, "child_name": 1, "subject_label": 1}) or {}
+        sent = 0
+        async for inv in db.invitations.find({"report_id": x["case_id"], "status": "pending"}, {"_id": 0}):
+            try:
+                await send_invite_email(InviteSpec(report_id=inv["report_id"], role=inv["role"], invitee_name=inv["invitee_name"], invitee_email=inv["invitee_email"], inviter_name=user.get("name", ""),
+                                                   child_name=case.get("child_name", ""), subject_label=case.get("subject_label", ""), code=inv["code"]), inv["token"])
+                sent += 1
+            except Exception as exc:
+                logger.warning("referral invite email failed: %s", exc)
+        now = _iso(_now())
+        await db.court_referrals.update_one({"id": ref_id}, {"$set": {"invites_emailed": True, "invites_emailed_at": now, "invites_emailed_by": "professional", "status": "accepted", "responded_at": x.get("responded_at") or now}})
+        return {"ok": True, "sent": sent}
 
     @r.post("/professional/court-referrals/{ref_id}/decline")
     async def decline_referral(ref_id: str, body: DeclineIn, user=Depends(get_current_user)):
@@ -676,6 +776,9 @@ def _pro_routes(c: Ctx) -> APIRouter:
         if not reason:
             raise HTTPException(status_code=400, detail="Please give the court a brief reason")
         await db.court_referrals.update_one({"id": ref_id}, {"$set": {"status": "declined", "decline_reason": reason, "responded_at": _iso(_now())}})
+        if x.get("case_id"):  # court-opened case never started: close it and void both parent links (soft)
+            await db.joint_reports.update_one({"id": x["case_id"], "status": "pending_invite"}, {"$set": {"status": "cancelled", "archived": True, "cancelled_reason": "referral_declined", "cancelled_at": _iso(_now())}})
+            await db.invitations.update_many({"report_id": x["case_id"], "status": "pending"}, {"$set": {"status": "cancelled"}})
         try:
             await send_email(to=x["judge_email"], case_id=x["id"], kind="court_referral_declined", to_role="Court", subject=f"Referral declined - Cause No. {x['cause_number']}",
                              html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'

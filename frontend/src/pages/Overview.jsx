@@ -53,6 +53,7 @@ export default function Overview() {
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="text-muted-foreground w-36 shrink-0">Downloads:</span>
             <a href="/align-overview.mp4" download="SA-CoParents-Align-Overview.mp4" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid="overview-download-mp4-link"><Download className="h-4 w-4" /> Download landscape MP4 <span className="hidden sm:inline text-muted-foreground">· 16:9, 4 MB</span></a>
+            <a href="/facebook-cover.jpg" download="SA-CoParents-Align-Facebook-Cover.jpg" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 h-8 text-xs font-medium hover:bg-secondary" data-testid="overview-download-fb-cover-link"><Download className="h-4 w-4" /> Facebook Page cover <span className="hidden sm:inline text-muted-foreground">· 1640×624 JPG</span></a>
             <Link to="/samples" className="text-brand-purple underline" data-testid="overview-samples-link">See sample reports</Link>
           </div>
         </div>

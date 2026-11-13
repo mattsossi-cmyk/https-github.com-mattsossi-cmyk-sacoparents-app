@@ -38,7 +38,7 @@ def test_stats_admin_only_and_aggregated():
     for window in ("all_time", "last_30_days"):
         t = d[window]
         assert t["overview"]["play"] >= 2 and t["overview"]["q25"] >= 1 and t["overview"]["complete"] >= 1
-        assert t["total"]["play"] == t["landing"]["play"] + t["dashboard"]["play"] + t["overview"]["play"]
+        assert t["total"]["play"] == sum(t[p]["play"] for p in t if p not in ("total", "share"))
 
 
 def test_share_page_has_og_tags_and_forwards():

@@ -160,6 +160,7 @@ class InviteSpec:
     subject_label: str
     code: str = ""
     via_professional: bool = False
+    notify: bool = True  # False: create the token/code only (court-opened cases email parents later or by the court)
 
 
 def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:
@@ -226,6 +227,8 @@ async def create_invitation(spec: InviteSpec):
     if (await db.joint_reports.find_one({"id": spec.report_id}, {"joint_paused": 1}) or {}).get("joint_paused"):
         raise HTTPException(status_code=423, detail="This step isn't available right now. Your professional will follow up.")
     await db.invitations.insert_one(doc)
+    if not spec.notify:
+        return doc
     try:
         await send_invite_email(spec, token)
     except Exception:

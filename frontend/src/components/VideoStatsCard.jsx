@@ -5,7 +5,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 const LABEL = { play: "Played", q25: "Reached 25%", q50: "Reached 50%", q75: "Reached 75%", complete: "Watched to the end" };
-const PAGE = { landing: "Landing page", dashboard: "Dashboard", overview: "/overview page", total: "All pages" };
+const PAGE = { landing: "Landing page", dashboard: "Dashboard", overview: "/overview page", "court-dashboard": "Judicial Portal (judge walkthrough)", total: "All pages" };
 const WINDOWS = [["last_7_days", "Last 7 days"], ["last_30_days", "Last 30 days"], ["all_time", "All time"]];
 
 export const VideoStatsCard = () => {
@@ -39,7 +39,7 @@ export const VideoStatsCard = () => {
         <table className="w-full text-sm" data-testid="video-stats-table">
           <thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="py-2 pr-3">Page</th>{data.events.map((e) => <th key={e} className="py-2 pr-3 text-right">{LABEL[e]}</th>)}<th className="py-2 text-right">Completion</th></tr></thead>
           <tbody>
-            {["landing", "dashboard", "overview", "total"].map((p) => (
+            {["landing", "dashboard", "overview", "court-dashboard", "total"].map((p) => (
               <tr key={p} className={`border-t border-border ${p === "total" ? "font-semibold" : ""}`} data-testid={`video-stats-row-${p}`}>
                 <td className="py-2 pr-3">{PAGE[p]}</td>
                 {data.events.map((e) => <td key={e} className="py-2 pr-3 text-right tabular-nums">{table[p][e]}</td>)}
