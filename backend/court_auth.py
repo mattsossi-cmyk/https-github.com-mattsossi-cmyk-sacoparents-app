@@ -23,6 +23,19 @@ CODE_TTL_MIN, MAX_ATTEMPTS, MAX_REQUESTS_PER_10_MIN = 10, 5, 3
 DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 PUBLIC_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "icloud.com", "me.com", "aol.com", "protonmail.com", "proton.me", "msn.com", "comcast.net", "att.net", "sbcglobal.net"}
 COURT_ROLES = ("Judge", "Associate judge", "Court coordinator", "Staff attorney / briefing attorney", "Other court staff")
+DEFAULT_COURT_DOMAINS = {"bexar.org": "Bexar County, Texas — courts"}
+
+
+async def seed_court_domains() -> None:
+    """One-time seed of the approved court domains (runs at startup; an admin removal is never re-applied)."""
+    for domain, note in DEFAULT_COURT_DOMAINS.items():
+        if await db.court_domain_seeds.find_one({"domain": domain}):
+            continue
+        now = _now().isoformat()
+        if not await db.court_domains.find_one({"domain": domain}):
+            await db.court_domains.insert_one({"domain": domain, "note": note, "added_by": "system", "added_by_name": "SA CoParents Align", "added_at": now})
+            logger.info("approved court domain seeded: %s", domain)
+        await db.court_domain_seeds.insert_one({"domain": domain, "seeded_at": now})
 
 
 class CodeRequestIn(BaseModel):
@@ -137,6 +150,8 @@ def build_router(get_current_user) -> APIRouter:
             await db.users.insert_one(user)
             if invite:
                 await db.court_invites.update_one({"email": email}, {"$set": {"status": "registered", "registered_at": now}})
+            from judge_alerts import send_judge_welcome
+            await send_judge_welcome(user)
             try:
                 await send_email(to=os.environ["ADMIN_EMAIL"], subject=f"New court account via approved domain - {EMAIL_FROM_NAME}", kind="admin_alert", to_role="Admin",
                                  html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'

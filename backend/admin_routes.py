@@ -258,7 +258,7 @@ async def admin_list_judges(user=Depends(get_current_user)):
     if user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin only")
     docs = await db.users.find({"role": "judge", "declined": {"$ne": True}}, {"password_hash": 0}).sort("created_at", -1).to_list(300)
-    return [{**public_user(d), "created_at": d.get("created_at"), "declined": False} for d in docs]
+    return [{**public_user(d), "created_at": d.get("created_at"), "welcome_email_sent_at": d.get("welcome_email_sent_at"), "declined": False} for d in docs]
 
 
 @router.post("/admin/judges/{user_id}/approve")
@@ -269,15 +269,24 @@ async def admin_approve_judge(user_id: str, user=Depends(get_current_user)):
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Court account not found")
     j = await db.users.find_one({"_id": user_id}, {"password_hash": 0})
-    if not FIXTURE_EMAIL_RE.search(j["email"]):
-        try:
-            await send_email(to=j["email"], subject=f"Your court account is approved - {EMAIL_FROM_NAME}",
-                             html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
-                                   f"<p>Hi {escape(j.get('name', ''))},</p><p>Your SA CoParents Align court account has been approved. Court Packets addressed to {escape(j['email'])} now appear in your Court Dashboard.</p>"
-                                   f'<p><a href="{app_url()}/court-dashboard" style="color:#5B2A86">Open the Court Dashboard</a></p></td></tr></table>'))
-        except Exception:
-            logger.warning("judge approval email not sent")
+    from judge_alerts import send_judge_welcome
+    await send_judge_welcome(j)
     return public_user(j)
+
+
+@router.post("/admin/judges/{user_id}/welcome")
+async def admin_resend_judge_welcome(user_id: str, user=Depends(get_current_user)):
+    """Re-send the one-page Judicial Portal welcome (portal link, walkthrough thumbnail, sign-in options) to an approved court account."""
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin only")
+    j = await db.users.find_one({"_id": user_id, "role": "judge", "approved": True}, {"password_hash": 0})
+    if not j:
+        raise HTTPException(status_code=404, detail="Approved court account not found")
+    from judge_alerts import send_judge_welcome
+    sent_at = await send_judge_welcome(j)
+    if not sent_at:
+        raise HTTPException(status_code=502, detail="The welcome email could not be sent right now. Please try again.")
+    return {"ok": True, "welcome_email_sent_at": sent_at}
 
 
 @router.post("/admin/judges/{user_id}/decline")

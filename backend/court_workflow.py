@@ -752,6 +752,8 @@ def _pro_routes(c: Ctx) -> APIRouter:
         if not x:
             raise HTTPException(status_code=404, detail="Pending referral not found")
         await db.court_referrals.update_one({"id": ref_id}, {"$set": {"status": "accepted", "responded_at": _iso(_now())}})
+        from judge_alerts import notify_judge
+        await notify_judge({**x, "professional_name": user.get("name") or x.get("professional_name")}, "accepted")
         nxt = f"/joint/{x['case_id']}" if x.get("case_id") else f"/joint/new?referral={ref_id}"
         return {**referral_public(x), "status": "accepted", "next": nxt}
 

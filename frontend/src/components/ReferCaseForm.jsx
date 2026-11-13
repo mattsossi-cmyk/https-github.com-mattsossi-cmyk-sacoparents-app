@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Lock, Send, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Lock, Send, Trash2 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,15 +146,22 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
 
       <Step n={3} title="Assessments" hint="The Family Violence / Safety screen is always first and cannot be removed. Add the reports the court needs." testId="refer-step-assessments">
         <fieldset className="rounded-md border border-input bg-white p-3" data-testid="refer-report-types">
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {REPORT_TYPES.map(([k, l, locked]) => (
-              <label key={k} className={`flex items-center gap-2 text-sm ${locked ? "font-medium text-brand-purple" : ""}`}>
-                <input type="checkbox" checked={form.requested_reports.includes(k)} onChange={() => toggleReport(k)} disabled={locked} data-testid={`refer-report-${k}`} />
-                {l}{locked && <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider" data-testid="refer-report-safety-locked"><Lock className="h-3 w-3" /> Always first</span>}
-              </label>
-            ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {REPORT_TYPES.map(([k, l, locked]) => {
+              const on = form.requested_reports.includes(k);
+              return (
+                <label key={k} className={`group relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-lg border-2 px-4 py-3 text-base transition-colors ${locked ? "cursor-default border-brand-purple bg-brand-purple/5 font-semibold text-brand-purple" : on ? "border-brand-purple bg-brand-purple/5 font-medium text-[#1F2A44]" : "border-input bg-white text-[#1F2A44] hover:border-brand-purple/60 hover:bg-brand-purple/5"}`} data-testid={`refer-report-tile-${k}`}>
+                  <input type="checkbox" className="peer h-7 w-7 shrink-0 cursor-pointer appearance-none rounded-md border-2 border-input bg-white checked:border-brand-purple checked:bg-brand-purple disabled:cursor-default disabled:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple/40 focus-visible:ring-offset-2" checked={on} onChange={() => toggleReport(k)} disabled={locked} data-testid={`refer-report-${k}`} />
+                  <Check className="pointer-events-none absolute left-[22px] top-1/2 h-5 w-5 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100" aria-hidden="true" strokeWidth={3} />
+                  <span className="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 leading-snug">
+                    {l}
+                    {locked && <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider" data-testid="refer-report-safety-locked"><Lock className="h-3 w-3" /> Always first</span>}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Each parent starts with a private safety check-in. The professional then runs the assessments you selected and returns each Joint Report with a Professional Statement.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Tap anywhere on a tile to add or remove it. Each parent starts with a private safety check-in. The professional then runs the assessments you selected and returns each Joint Report with a Professional Statement.</p>
         </fieldset>
       </Step>
 
@@ -167,8 +174,8 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
         </div>
         {form.parent_a_email && form.parent_b_email && form.parent_a_email.trim().toLowerCase() === form.parent_b_email.trim().toLowerCase() && <p className="mt-1 text-xs text-red-700" data-testid="refer-parents-same-email">Each parent needs a different email address.</p>}
         <Textarea placeholder="Note to the professional (scope, deadlines)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
-        <label className="mt-3 flex items-start gap-2.5 rounded-md border border-border bg-secondary/40 p-3 text-sm" data-testid="refer-email-parents-row">
-          <input type="checkbox" className="mt-1" checked={form.email_parents} onChange={(e) => setForm({ ...form, email_parents: e.target.checked })} data-testid="refer-email-parents-checkbox" />
+        <label className="mt-3 flex items-start gap-3 rounded-md border border-border bg-secondary/40 p-3 text-sm" data-testid="refer-email-parents-row">
+          <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-brand-purple" checked={form.email_parents} onChange={(e) => setForm({ ...form, email_parents: e.target.checked })} data-testid="refer-email-parents-checkbox" />
           <span><span className="font-medium">Email both parents their private links now, from the court.</span> <span className="text-muted-foreground">Off: the professional sends the links after accepting (the court never contacts parents). On: Align emails each parent today, naming the court and the professional; replies go to the professional.</span></span>
         </label>
       </Step>

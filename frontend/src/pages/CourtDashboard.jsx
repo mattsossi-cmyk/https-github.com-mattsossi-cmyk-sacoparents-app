@@ -17,15 +17,7 @@ import { CourtDirectory } from "@/components/CourtDirectory";
 import { SampleTour, useSampleTour, TourButton, JUDGE_TOUR } from "@/components/SampleTour";
 import { JudgeWelcomeChat } from "@/components/JudgeWelcomeChat";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
-
-const JUDGE_WALKTHROUGH_STEPS = [
-  "1. Sign in with your court email (password or one-time code).",
-  "2. Choose the professional who will receive the case.",
-  "3. Enter the cause number, court and the parents' names and emails.",
-  "4. Pick the assessments — Family violence & safety is always included and runs first.",
-  "5. Submit to the professional. Both parents receive private links from the professional, never from the court.",
-  "6. “Case sent” confirms the referral; it appears under My cases, and the professional's reports arrive here when complete.",
-];
+import { JUDGE_WALKTHROUGH_TRANSCRIPT } from "@/data/judgeWalkthroughTranscript";
 
 const STATUS = {
   sent: ["New", "bg-align-yellow/30 text-yellow-900"],
@@ -121,9 +113,9 @@ export default function CourtDashboard() {
   return (
     <div className="min-h-screen bg-background" data-testid="court-dashboard">
       <header className="border-b border-border bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div><BrandLogo size="text-xl" /><p className="mt-1 text-xs font-semibold uppercase tracking-widest text-accent flex items-center gap-1.5"><Gavel className="h-3.5 w-3.5" /> Judicial Case Review Portal</p></div>
-          <div className="flex items-center gap-3 text-sm">{data?.approved && !active && <TourButton onClick={tour.start} testId="judge-tour-start-btn" />}<span className="text-muted-foreground hidden sm:inline" data-testid="court-dashboard-user">{user?.name}</span><Button size="sm" variant="outline" onClick={logout} data-testid="court-logout-btn">Sign out</Button></div>
+          <div className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">{data?.approved && !active && <TourButton onClick={tour.start} testId="judge-tour-start-btn" />}<span className="text-muted-foreground hidden sm:inline" data-testid="court-dashboard-user">{user?.name}</span><Button size="sm" variant="outline" onClick={logout} data-testid="court-logout-btn">Sign out</Button></div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-8">
@@ -137,9 +129,9 @@ export default function CourtDashboard() {
         {!active && (
           <OverviewVideoCard
             video="judge-walkthrough" page="court-dashboard" testIdPrefix="judge-walkthrough"
-            src="/judge-walkthrough.mp4" poster="/judge-walkthrough-poster.jpg" captions={null} transcript={JUDGE_WALKTHROUGH_STEPS}
+            src="/judge-walkthrough.mp4" poster="/judge-walkthrough-poster.jpg" captions="/judge-walkthrough.vtt" transcript={JUDGE_WALKTHROUGH_TRANSCRIPT}
             title="How to submit a case to your SA CoParents professional"
-            blurb="A narrated walkthrough of the Judicial Portal: sign in, choose the professional, enter the case, pick the assessments, add the parents and send. Under two minutes."
+            blurb="A narrated, captioned walkthrough of the Judicial Portal: sign in, choose the professional, enter the case, pick the assessments, add the parents and send. Under two minutes."
           />
         )}
         <div className="mb-6" data-testid="judge-workflow-guide"><WorkflowGuide kind="judge" /></div>

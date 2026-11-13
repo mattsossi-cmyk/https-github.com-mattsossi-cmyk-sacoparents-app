@@ -324,6 +324,8 @@ async def startup():
     await seed_providers(db)
     await seed_auto_approvals()
     await seed_professionals()
+    from court_auth import seed_court_domains
+    await seed_court_domains()
     try:
         from storage import init_storage
         init_storage()
@@ -747,6 +749,8 @@ async def _notify_both_complete(doc: dict) -> None:
         )
     except Exception:
         logger.warning(f"Both-complete notification not sent for case {doc['id']}")
+    from judge_alerts import notify_judge_for_case
+    await notify_judge_for_case(doc, "parents_complete")
 
 
 
@@ -757,7 +761,10 @@ async def _log_report_access(doc: dict, user: dict, action: str, kind: str) -> N
         "by": user["_id"], "by_name": user.get("name", ""), "by_role": _actor_label(doc, user),
     })
     if not doc.get("report_generated_at"):
-        await db.joint_reports.update_one({"id": doc["id"], "report_generated_at": {"$exists": False}}, {"$set": {"report_generated_at": now}})
+        res = await db.joint_reports.update_one({"id": doc["id"], "report_generated_at": {"$exists": False}}, {"$set": {"report_generated_at": now}})
+        if res.modified_count:
+            from judge_alerts import notify_judge_for_case
+            await notify_judge_for_case(doc, "report_ready")
 
 
 @api.get("/joint/reports/{rid}/report")
@@ -1364,7 +1371,7 @@ async def search_professional_notes(q: str = "", user=Depends(get_current_user))
     return out
 
 
-COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message")
+COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message")
 
 
 def _comm_public(c: dict) -> dict:
@@ -1394,7 +1401,7 @@ async def court_referral_communications(ref_id: str, user=Depends(get_current_us
 
 COMM_KIND_LABELS = {
     "invitation": "Parent invitation", "completion_nudge": "Completion nudge", "report_ready": "Report ready notice", "follow_up_reminder": "Follow-up reminder",
-    "court_referral": "Court referral", "court_referral_declined": "Referral declined", "court_submission": "Submission to court", "hearing_date": "Hearing date notice",
+    "court_referral": "Court referral", "court_referral_declined": "Referral declined", "court_referral_accepted": "Referral accepted", "court_parents_complete": "Both parents completed", "court_report_ready": "Joint Report ready (professional review)", "court_submission": "Submission to court", "hearing_date": "Hearing date notice",
     "hearing_reminder": "Hearing reminder", "court_packet": "Court Packet sent", "court_packet_code": "Court Packet access code", "court_response": "Court response", "court_message": "Court–professional message",
 }
 

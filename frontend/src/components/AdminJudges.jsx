@@ -47,6 +47,10 @@ export function AdminJudges() {
     try { await api.post(`/admin/judges/${j.id}/decline`, { reason }); toast.success("Court account declined"); load(); }
     catch (e) { toast.error(formatApiError(e)); }
   };
+  const welcome = async (j) => {
+    try { await api.post(`/admin/judges/${j.id}/welcome`); toast.success(`Welcome email sent to ${j.name} — portal link, walkthrough video and sign-in options`); load(); }
+    catch (e) { toast.error(formatApiError(e)); }
+  };
 
   const pending = judges.filter((j) => !j.approved);
   const approved = judges.filter((j) => j.approved);
@@ -96,9 +100,11 @@ export function AdminJudges() {
               <p className="text-sm font-medium">{j.name} {j.approved ? <span className="ml-1 rounded-full bg-align-green/15 px-2 py-0.5 text-[11px] font-semibold text-green-900">Approved</span> : <span className="ml-1 rounded-full bg-align-yellow/30 px-2 py-0.5 text-[11px] font-semibold text-yellow-900">Pending</span>}</p>
               <p className="text-xs text-muted-foreground">{j.email}</p>
               <p className="text-xs text-muted-foreground mt-1">{[j.profile?.pro_role, j.profile?.organization, [j.profile?.city, j.profile?.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "No court details provided"}</p>
+              {j.approved && <p className="text-[11px] text-muted-foreground mt-1" data-testid={`judge-welcome-status-${j.id}`}>{j.welcome_email_sent_at ? `Welcome email sent ${j.welcome_email_sent_at.slice(0, 10)}` : "Welcome email not sent yet"}</p>}
             </div>
             <div className="flex flex-col sm:flex-row gap-2 shrink-0">
               {!j.approved && <Button size="sm" onClick={() => approve(j)} data-testid={`approve-judge-btn-${j.id}`}>Approve</Button>}
+              {j.approved && <Button size="sm" variant="outline" onClick={() => welcome(j)} data-testid={`welcome-judge-btn-${j.id}`}>{j.welcome_email_sent_at ? "Resend welcome" : "Send welcome"}</Button>}
               <Button size="sm" variant={j.approved ? "destructive" : "outline"} onClick={() => decline(j)} data-testid={`decline-judge-btn-${j.id}`}>{j.approved ? "Revoke" : "Decline"}</Button>
             </div>
           </li>
