@@ -15,14 +15,15 @@ export default function Acknowledge() {
   const [error, setError] = useState(null);
   const [ticked, setTicked] = useState({});
   const [name, setName] = useState("");
+  const [attorney, setAttorney] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get(`/invitations/${token}/notice`).then((r) => setInfo(r.data)).catch((e) => setError(formatApiError(e))); }, [token]);
 
   const sign = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(`/invitations/${token}/notice-ack`, { signature_name: name, accepted: noticeIds(info) });
-      setInfo((s) => ({ ...s, acknowledged: data.acknowledged })); toast.success("Thank you — your acknowledgment is recorded");
+      const { data } = await api.post(`/invitations/${token}/notice-ack`, { signature_name: name, accepted: noticeIds(info), attorney_email: attorney });
+      setInfo((s) => ({ ...s, acknowledged: data.acknowledged })); toast.success(attorney ? "Thank you — your acknowledgment is recorded and a copy is on its way to your attorney" : "Thank you — your acknowledgment is recorded");
     } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
 
@@ -36,7 +37,7 @@ export default function Acknowledge() {
         {info?.required && info.acknowledged && (
           <div className="mt-8 rounded-lg border border-green-200 bg-green-50 p-5 text-green-900" data-testid="acknowledge-done">
             <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-5 w-5" /> Thank you{info.first_name ? `, ${info.first_name}` : ""} — all three Important Notices are signed.</p>
-            <p className="mt-1 text-sm">Signed {info.acknowledged.at.slice(0, 10)}{info.acknowledged.signature_name ? ` as "${info.acknowledged.signature_name}"` : ""}. It is recorded with your case, and a signed PDF copy for your attorney has been emailed to you — it is also available on your case page once you sign in.</p>
+            <p className="mt-1 text-sm">Signed {info.acknowledged.at.slice(0, 10)}{info.acknowledged.signature_name ? ` as "${info.acknowledged.signature_name}"` : ""}. It is recorded with your case, and a signed PDF copy for your attorney has been emailed to you{info.acknowledged.attorney_email ? ` and to ${info.acknowledged.attorney_email}` : ""} — it is also available on your case page once you sign in.</p>
             <Button asChild className="mt-4 h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90"><a href={info.join_link} data-testid="acknowledge-continue-link">{info.joined ? "Go to your case" : "Continue — create your account with your private link"}</a></Button>
           </div>
         )}
@@ -55,7 +56,11 @@ export default function Acknowledge() {
               </div>
               <Button onClick={sign} disabled={!allTicked(info, ticked) || name.trim().length < 2 || busy} className="h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90" data-testid="acknowledge-sign-btn">{busy ? "Saving…" : "I understand — sign"}</Button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Only your typed name, the date and the notice version are recorded. No case information is shown on this page.</p>
+            <div className="mt-3">
+              <label htmlFor="ack-attorney" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Also send a signed copy to my attorney (optional)</label>
+              <Input id="ack-attorney" type="email" value={attorney} onChange={(e) => setAttorney(e.target.value)} placeholder="attorney@lawfirm.com" className="mt-1 h-11 sm:max-w-sm" autoComplete="email" data-testid="acknowledge-attorney-input" />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Only your typed name, the date and the notice version are recorded. No case information is shown on this page. Your attorney receives the signed PDF only — never your private link.</p>
           </div>
         )}
       </div>

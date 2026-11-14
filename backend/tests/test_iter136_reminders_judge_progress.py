@@ -106,6 +106,8 @@ def test_welcome_template_has_video_placeholder():
 
 
 def test_court_notice_acknowledgement_flow():
+    sys.path.insert(0, "/app/backend")
+    import court_notices as cn_mod
     pub = requests.get(f"{API}/court-notices", timeout=20).json()
     assert [x["id"] for x in pub["notices"]] == ["confidentiality", "professional", "ai"]
     n, p, ai = pub["notices"]
@@ -130,8 +132,21 @@ def test_court_notice_acknowledgement_flow():
     # nothing can be finalized before signing: the assessment submit is refused with a clear code
     blocked = pa.put(f"{API}/joint/reports/{cid}/responses", json={"answers": {}, "foundation": []})
     assert blocked.status_code == 409 and blocked.json()["detail"]["code"] == "notice_ack_required"
-    r = pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Ann Example Test", **both})
+    r = pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Ann Example Test", "attorney_email": "counsel@example.org", **both})
     assert r.status_code == 200 and r.json()["acknowledged"]["version"] == pub["version"] and r.json()["acknowledged"]["signature_name"] == "Ann Example Test" and r.json()["acknowledged"]["notices"] == ["confidentiality", "professional", "ai"]
+    assert r.json()["acknowledged"]["attorney_email"] == "counsel@example.org" and r.json()["acknowledged"]["attorney_sent_at"]
+    # attorney copy: logged as its own communication to counsel, attachment only (no private link in the body); the address is remembered on the parent's profile
+    comm = MONGO.communications.find_one({"case_id": cid, "kind": "notice_ack_attorney_copy"})
+    assert comm and comm["to_role"] == "Attorney for Parent A" and comm["to"] == "counsel@example.org"
+    assert "/acknowledge/" not in cn_mod._attorney_html("Ann", "SA-1", r.json()["acknowledged"]) and "invitations/" not in cn_mod._attorney_html("Ann", "SA-1", r.json()["acknowledged"])
+    assert MONGO.communications.count_documents({"case_id": cid, "kind": "notice_ack_receipt"}) == 1
+    assert pa.get(f"{API}/joint/reports/{cid}/court-notice").json()["attorney_email"] == "counsel@example.org"
+    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 429  # same address within 10 min
+    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "not-an-email"}).status_code == 400
+    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "other.counsel@example.org"}).status_code == 200
+    assert pb.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 400  # B has not signed
+    assert pro.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 403
+    assert MONGO.communications.count_documents({"case_id": cid, "kind": "notice_ack_attorney_copy"}) == 2
     assert pa.get(f"{API}/joint/reports/{cid}/court-notice").json()["acknowledged"]["at"]
     assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Other", **both}).json()["acknowledged"]["at"] == r.json()["acknowledged"]["at"]  # idempotent
     pdf = pa.get(f"{API}/joint/reports/{cid}/court-notice-receipt.pdf")
@@ -148,6 +163,15 @@ def test_court_notice_acknowledgement_flow():
     assert pro.get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 200
     assert pro.get(f"{API}/professional/orders/{ref['id']}/notice-ack/b.pdf").status_code == 404
     assert judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf").status_code == 200
+    # court file: one PDF with every signed parent (only A so far); other judges 404; before anyone signs 404
+    from io import BytesIO
+    from pypdf import PdfReader
+    combined = judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf")
+    single = judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf")
+    assert combined.status_code == 200 and len(PdfReader(BytesIO(combined.content)).pages) == len(PdfReader(BytesIO(single.content)).pages) >= 4
+    assert "important-notices-acknowledgments-" in combined.headers["content-disposition"]
+    assert new_user(API, "judge", "Other J2").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf").status_code == 404
+    assert pro.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf").status_code == 403
     assert new_user(API, "professional", "Other").get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 404
     assert new_user(API, "judge", "Other J").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf").status_code == 404
     assert pa.get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 403
@@ -233,6 +257,12 @@ def test_notice_nudges_and_court_submission_gate():
     from casekit import fill
     fill(API, pa, cid, "alpha")
     fill(API, pb, cid, "beta")  # fill signs for B as part of the fixture
+    # both signed → the court's combined PDF has both parents' documents (twice the pages of one)
+    from io import BytesIO
+    from pypdf import PdfReader
+    one = len(PdfReader(BytesIO(judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf").content)).pages)
+    assert len(PdfReader(BytesIO(judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf").content)).pages) == 2 * one
+    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "Court downloaded the signed Important Notices acknowledgments \\(Parent A and Parent B\\)"}}) == 1
     MONGO.joint_reports.update_one({"id": cid}, {"$unset": {"court_notice_ack.b": ""}})
     r = pro.post(f"{API}/joint/reports/{cid}/submit-to-court", json={"attest": True})
     assert r.status_code == 400 and "Parent B must acknowledge the three Important Notices" in r.json()["detail"]

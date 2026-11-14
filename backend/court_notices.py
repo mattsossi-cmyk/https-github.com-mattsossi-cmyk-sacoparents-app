@@ -15,6 +15,21 @@ from joint_helpers import get_joint_report_doc, report_role
 class AckIn(BaseModel):
     signature_name: str = ""
     accepted: list[str] = []
+    attorney_email: str = ""
+
+
+class AttorneyIn(BaseModel):
+    email: str = ""
+
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def clean_attorney_email(value: str | None) -> str:
+    v = (value or "").strip().lower()[:200]
+    if v and not EMAIL_RE.match(v):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address for your attorney")
+    return v
 
 
 COURT_NOTICE_VERSION = "2026-11-14.4"
@@ -139,10 +154,14 @@ def parents_missing_ack(doc: dict) -> list[str]:
     return [r for r in ("a", "b") if (doc.get("responses") or {}).get(r) and not current_ack(doc, r)]
 
 
-async def record_ack(doc_id: str, role: str, user_id: str | None, name: str, typed: str, via: str, email_receipt: bool = True) -> dict:
+async def record_ack(doc_id: str, role: str, user_id: str | None, name: str, typed: str, via: str, email_receipt: bool = True, attorney_email: str = "") -> dict:
     from datetime import datetime, timezone
     ack = {"version": COURT_NOTICE_VERSION, "at": datetime.now(timezone.utc).isoformat(), "name": name, "signature_name": typed, "via": via, "notices": list(NOTICE_IDS)}
+    if attorney_email:
+        ack["attorney_email"] = attorney_email
     await db.joint_reports.update_one({"id": doc_id}, {"$set": {f"court_notice_ack.{role}": ack}})
+    if attorney_email and user_id:
+        await db.users.update_one({"_id": user_id}, {"$set": {"attorney_email": attorney_email}})
     await db.access_events.insert_one({"report_id": doc_id, "kind": "lifecycle", "action": f"Parent {role.upper()} signed the three Important Notices — confidentiality, professional relationships and AI-generated materials (v{COURT_NOTICE_VERSION}, signed '{typed}', via {via})",
                                        "at": ack["at"], "by": user_id, "by_name": name, "by_role": "Parent"})
     if email_receipt:
@@ -150,6 +169,36 @@ async def record_ack(doc_id: str, role: str, user_id: str | None, name: str, typ
             await send_receipt_email(doc_id, role, ack)
         except Exception as exc:
             logger.warning("signed-receipt email failed for case %s parent %s: %s", doc_id, role, exc)
+    if attorney_email:
+        try:
+            doc = await db.joint_reports.find_one({"id": doc_id}, {"_id": 0})
+            ack = await send_attorney_copy(doc, role, ack, attorney_email)
+        except Exception as exc:
+            logger.warning("attorney copy failed for case %s parent %s: %s", doc_id, role, exc)
+    return ack
+
+
+def _attorney_html(parent_name: str, case_code: str, ack: dict) -> str:
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            f"<p>At the request of your client, {escape(parent_name or 'a parent')}, SA CoParents Align is sending you a copy of their signed acknowledgment of the three Important Notices "
+            f"for their court-referred case{(' (Case ID ' + escape(case_code) + ')') if case_code else ''}: confidentiality and protection of information; no attorney-client or therapeutic relationship; "
+            f"and AI-generated materials. Signed {escape(ack.get('at', '')[:10])}, notice version {escape(ack.get('version', ''))}.</p>"
+            "<p>The PDF is attached. It contains only the notices, your client's typed name, the date and the version — no assessment answers, messages or other case content.</p>"
+            '<p style="font-size:12px;color:#888">SA CoParents Align does not provide legal advice and this message does not create any professional relationship. If you did not expect this email, please disregard it.</p></td></tr></table>')
+
+
+async def send_attorney_copy(doc: dict, role: str, ack: dict, to: str) -> dict:
+    """The parent asked for their signed PDF to go to counsel: attachment only — never a private link."""
+    from datetime import datetime, timezone
+    from email_utils import send_email
+    code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or doc["id"][:8])
+    await send_email(to=to, case_id=doc["id"], kind="notice_ack_attorney_copy", to_role=f"Attorney for Parent {role.upper()}", subject="Signed SA CoParents Align acknowledgment from your client",
+                     html=_attorney_html(ack.get("signature_name") or ack.get("name") or "", doc.get("case_code") or "", ack),
+                     attachments=[{"filename": f"important-notices-acknowledgment-{code}.pdf", "content": build_receipt_pdf(doc, role, ack)}])
+    ack = {**ack, "attorney_email": to, "attorney_sent_at": datetime.now(timezone.utc).isoformat()}
+    await db.joint_reports.update_one({"id": doc["id"]}, {"$set": {f"court_notice_ack.{role}.attorney_email": to, f"court_notice_ack.{role}.attorney_sent_at": ack["attorney_sent_at"]}})
+    await db.access_events.insert_one({"report_id": doc["id"], "kind": "lifecycle", "action": f"Parent {role.upper()}'s signed Important Notices acknowledgment was emailed to their attorney at the parent's request",
+                                       "at": ack["attorney_sent_at"], "by": None, "by_name": ack.get("name", ""), "by_role": "Parent"})
     return ack
 
 
@@ -336,11 +385,12 @@ def build_router(get_current_user) -> APIRouter:
         if existing:
             return {"acknowledged": existing}
         typed = validate_ack(body)
+        attorney = clean_attorney_email(body.attorney_email)
         from datetime import datetime, timezone
         pre = {"version": COURT_NOTICE_VERSION, "at": datetime.now(timezone.utc).isoformat(), "signature_name": typed, "via": "invitation email", "notices": list(NOTICE_IDS)}
         await db.invitations.update_one({"id": inv["id"]}, {"$set": {"notice_ack": pre}})
         uid = ((doc.get("participants") or {}).get(inv["role"]) or {}).get("user_id")
-        ack = await record_ack(doc["id"], inv["role"], uid, inv.get("invitee_name", ""), typed, "invitation email")  # on the case at once, so portals, PDFs and nudges see it before the parent joins
+        ack = await record_ack(doc["id"], inv["role"], uid, inv.get("invitee_name", ""), typed, "invitation email", attorney_email=attorney)  # on the case at once, so portals, PDFs and nudges see it before the parent joins
         return {"acknowledged": ack}
 
     @r.get("/joint/reports/{rid}/court-notice")
@@ -352,7 +402,27 @@ def build_router(get_current_user) -> APIRouter:
         ack = ((doc.get("court_notice_ack") or {}).get(role) or None) if role else None
         if ack and ack.get("version") != COURT_NOTICE_VERSION:
             ack = None  # wording changed → confirm the current notice again
-        return {"required": required, "acknowledged": ack, **notices_payload()}
+        return {"required": required, "acknowledged": ack, "attorney_email": (ack or {}).get("attorney_email") or user.get("attorney_email", "") if role else "", **notices_payload()}
+
+    @r.post("/joint/reports/{rid}/court-notice-receipt/attorney")
+    async def court_notice_attorney_copy(rid: str, body: AttorneyIn, user=Depends(get_current_user)):
+        """Parent sends (or re-sends) their own signed PDF to their attorney. Once every 10 minutes; the address is remembered for next time."""
+        doc = await get_joint_report_doc(rid, user)
+        role = report_role(doc, user["_id"])
+        if not role:
+            raise HTTPException(status_code=403, detail="Only a parent on this case can send their acknowledgment")
+        ack = current_ack(doc, role)
+        if not ack:
+            raise HTTPException(status_code=400, detail="Please sign the three Important Notices first")
+        to = clean_attorney_email(body.email)
+        if not to:
+            raise HTTPException(status_code=400, detail="Please enter your attorney's email address")
+        from datetime import datetime, timedelta, timezone
+        if (ack.get("attorney_sent_at") or "") > (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat() and ack.get("attorney_email") == to:
+            raise HTTPException(status_code=429, detail="A copy went to this address in the last few minutes — please wait a little before sending it again")
+        ack = await send_attorney_copy(doc, role, ack, to)
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"attorney_email": to}})
+        return {"attorney_email": to, "attorney_sent_at": ack["attorney_sent_at"]}
 
     @r.post("/joint/reports/{rid}/court-notice-ack")
     async def court_notice_ack(rid: str, body: AckIn | None = None, user=Depends(get_current_user)):
@@ -366,7 +436,7 @@ def build_router(get_current_user) -> APIRouter:
         if existing and existing.get("version") == COURT_NOTICE_VERSION:
             return {"acknowledged": existing}
         typed = validate_ack(body)
-        ack = await record_ack(rid, role, user["_id"], user.get("name", ""), typed, "case page")
+        ack = await record_ack(rid, role, user["_id"], user.get("name", ""), typed, "case page", attorney_email=clean_attorney_email(body.attorney_email))
         logger.info("important notice acknowledged on case %s by parent %s", rid, role)
         return {"acknowledged": ack}
 
@@ -419,6 +489,32 @@ def build_router(get_current_user) -> APIRouter:
         if not doc:
             raise HTTPException(status_code=404, detail="Referral not found")
         return await _ack_pdf_for(doc, role, user, "Court")
+
+    @r.get("/court-dashboard/cases/{ref_id}/notice-acks.pdf")
+    async def judge_acks_pdf(ref_id: str, user=Depends(get_current_user)):
+        """One PDF for the court file: every parent's signed acknowledgment on this case (A then B)."""
+        if user.get("role") != "judge":
+            raise HTTPException(status_code=403, detail="Court users only")
+        ref = await db.court_referrals.find_one({"id": ref_id, "judge_id": user["_id"]}, {"_id": 0, "case_id": 1})
+        doc = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref and ref.get("case_id") else None
+        if not doc:
+            raise HTTPException(status_code=404, detail="Referral not found")
+        signed = [(role, ack) for role in ("a", "b") if (ack := (doc.get("court_notice_ack") or {}).get(role))]
+        if not signed:
+            raise HTTPException(status_code=404, detail="Neither parent has signed the Important Notices yet")
+        from io import BytesIO
+        from pypdf import PdfReader, PdfWriter
+        writer = PdfWriter()
+        for role, ack in signed:
+            writer.append(PdfReader(BytesIO(build_receipt_pdf(doc, role, ack))))
+        out = BytesIO()
+        writer.write(out)
+        from datetime import datetime, timezone
+        who = " and ".join(f"Parent {r.upper()}" for r, _ in signed)
+        await db.access_events.insert_one({"report_id": doc["id"], "kind": "download", "action": f"Court downloaded the signed Important Notices acknowledgments ({who}) for the court file",
+                                           "at": datetime.now(timezone.utc).isoformat(), "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Court"})
+        code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or doc["id"][:8])
+        return Response(content=out.getvalue(), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="important-notices-acknowledgments-{code}.pdf"'})
 
     @r.post("/professional/orders/{ref_id}/notice-nudge/{role}")
     async def pro_notice_nudge(ref_id: str, role: str, user=Depends(get_current_user)):

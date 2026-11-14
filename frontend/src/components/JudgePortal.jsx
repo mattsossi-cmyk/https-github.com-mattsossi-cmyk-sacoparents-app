@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const BADGE = {
@@ -91,8 +92,14 @@ export function ParentStatus({ x, d }) {
   const done = (label) => d?.checklist?.find((c) => c.label === label)?.done;
   const progress = d?.parents_progress || x.parents_progress;
   const parents = [["Parent A", x.parent_a_name, done("Parent A completed assessment"), "a"], ["Parent B", x.parent_b_name, done("Parent B completed assessment"), "b"]];
+  const signedRoles = ["a", "b"].filter((r) => progress?.[r]?.notice_ack_at);
+  const acksAction = x.case_id && signedRoles.length > 0 && (
+    <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/cases/${x.id}/notice-acks.pdf`} download className="inline-flex items-center gap-1 rounded-full border border-brand-purple/40 bg-white px-3 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/5" data-testid="court-notice-acks-download">
+      <FileDown className="h-3.5 w-3.5" /> {signedRoles.length === 2 ? "Download both signed acknowledgments" : `Download signed acknowledgment (Parent ${signedRoles[0].toUpperCase()} only so far)`}
+    </a>
+  );
   return (
-    <PortalCard title="Parent Assessment Status" testId="court-parent-status">
+    <PortalCard title="Parent Assessment Status" testId="court-parent-status" action={acksAction || undefined}>
       <div className="grid gap-4 md:grid-cols-2">
         {parents.map(([label, name, ok, role], i) => (
           <div key={label} className="rounded-xl border border-border p-4" data-testid={`court-parent-${i ? "b" : "a"}`}>
