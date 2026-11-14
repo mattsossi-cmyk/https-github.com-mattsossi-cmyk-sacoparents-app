@@ -173,10 +173,10 @@ COURT_PROFESSIONAL_NOTICE = (
 )
 
 
-def court_professional_notice_html() -> str:
-    """Email block for court-referred parents: the professional notice, the privacy notice and the acknowledgement box (court_notices.py)."""
+def court_professional_notice_html(token: str = "") -> str:
+    """Email block for court-referred parents: the Important Notice + acknowledge button (court_notices.py)."""
     from court_notices import court_notices_email_html
-    return court_notices_email_html()
+    return court_notices_email_html(token)
 
 
 
@@ -207,7 +207,7 @@ def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:
         "<p>Your private participation code is:</p>"
         f'<p><strong style="font-size:18px;letter-spacing:2px">{escape(spec.code)}</strong></p>'
         "<p>This invitation includes a private check-in before the assessment. Please complete it on a device only you can access.</p>"
-        + (court_ordered_video_html() + court_professional_notice_html() if spec.court_ordered else "") +
+        + (court_ordered_video_html() + court_professional_notice_html(token) if spec.court_ordered else "") +
         "<p>Please use the link below to complete your individual SA CoParents assessment.</p>"
         "<p>Your individual responses are completed privately. Your co-parent will complete their own "
         "assessment separately. The Joint Alignment process is designed to identify areas of shared "

@@ -93,7 +93,7 @@ export function ParentStatus({ x, d }) {
               <div className="mt-2 space-y-2" data-testid={`court-parent-progress-${role}`}>
                 <ProgressBar label={progress[role].assessment_label || "Assessment"} pct={progress[role].assessment} testId={`court-parent-progress-${role}-assessment`} />
                 <ProgressBar label={progress[role].foundation_shared ? "Foundation Statement · included" : "Foundation Statement"} pct={progress[role].foundation} testId={`court-parent-progress-${role}-foundation`} />
-                <p className="text-[11px] text-muted-foreground" data-testid={`court-parent-notice-${role}`}>{progress[role].notice_ack_at ? `Court-referred notices confirmed ${progress[role].notice_ack_at.slice(0, 10)}` : "Court-referred notices not yet confirmed"}</p>
+                <p className="text-[11px] text-muted-foreground" data-testid={`court-parent-notice-${role}`}>{progress[role].notice_ack_at ? <>Important Notice signed {progress[role].notice_ack_at.slice(0, 10)} · <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/cases/${x.id}/notice-ack/${role}.pdf`} download className="font-semibold text-brand-purple underline" data-testid={`court-parent-notice-pdf-${role}`}>Signed PDF</a></> : "Important Notice not yet signed — nothing can be finalized until it is"}</p>
               </div>
             )}
             {focused.length > 0 && <div className="mt-3"><div className="text-xs uppercase tracking-wide text-muted-foreground">Focused Assessments</div>

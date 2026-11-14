@@ -72,6 +72,7 @@ import CourtPacket from "@/pages/CourtPacket";
 import CourtDashboard from "@/pages/CourtDashboard";
 import Orders from "@/pages/Orders";
 import CourtOrdered from "@/pages/CourtOrdered";
+import Acknowledge from "@/pages/Acknowledge";
 import CourtCase from "@/pages/CourtCase";
 
 function Protected({ children }) {
@@ -119,6 +120,7 @@ function AppRoutes() {
             <Route path="/court/sample" element={<CourtCase sample />} />
             <Route path="/report/:id" element={<Protected><ReportView /></Protected>} />
             <Route path="/join/:token" element={<Join />} />
+            <Route path="/acknowledge/:token" element={<Acknowledge />} />
             <Route path="/joint/new" element={<Protected><JointNew /></Protected>} />
             <Route path="/joint/:id/assess" element={<Protected><JointAssessment /></Protected>} />
             <Route path="/joint/:id/safety" element={<Protected><SafetyHub /></Protected>} />

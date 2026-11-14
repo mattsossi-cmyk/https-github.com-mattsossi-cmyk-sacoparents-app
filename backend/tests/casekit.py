@@ -116,6 +116,8 @@ def fill(api: str, session: requests.Session, rid: str, theme: str) -> dict:
     }
     r = session.post(f"{api}/joint/reports/{rid}/safety-screening/decline")  # Start-with-Safety step is required; answers are not
     assert r.status_code == 200, f"safety step failed: {r.status_code} {r.text}"
+    if session.get(f"{api}/joint/reports/{rid}/court-notice").json().get("required"):  # court-referred: both Important Notices must be signed first
+        session.post(f"{api}/joint/reports/{rid}/court-notice-ack", json={"signature_name": "Test Parent", "accepted": ["important", "ai"]})
     r = session.put(f"{api}/joint/reports/{rid}/responses", json={"answers": answers})
     assert r.status_code == 200, f"fill failed: {r.status_code} {r.text}"
     return r.json()

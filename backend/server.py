@@ -718,6 +718,8 @@ async def save_joint_responses(rid: str, body: JointResponsesIn, user=Depends(ge
     role = report_role(doc, user["_id"])
     if role is None:
         raise HTTPException(status_code=403, detail="Only invited parents can submit responses")
+    from court_notices import require_notice_ack
+    require_notice_ack(doc, role)
     from safety_screening import safety_step_satisfied
     if not safety_step_satisfied(doc, role):
         raise HTTPException(status_code=403, detail="Please go through the Start with Safety step before answering the assessment.")
@@ -1167,6 +1169,7 @@ async def accept_invitation(body: AcceptIn, user=Depends(get_current_user)):
         {"$set": {
             f"participants.{role}.user_id": user["_id"],
             f"participants.{role}.name": user.get("name") or inv["invitee_name"],
+            f"participants.{role}.joined_at": datetime.now(timezone.utc).isoformat(),
             "status": "in_progress",
         }},
     )
@@ -1174,6 +1177,8 @@ async def accept_invitation(body: AcceptIn, user=Depends(get_current_user)):
         {"id": inv["id"]},
         {"$set": {"status": "accepted", "accepted_by": user["_id"], "accepted_at": datetime.now(timezone.utc).isoformat()}},
     )
+    from court_notices import adopt_invitation_ack
+    await adopt_invitation_ack(inv, report, user)
     other_role = "b" if role == "a" else "a"
     other = report["participants"][other_role]
     if other.get("user_id"):

@@ -42,8 +42,8 @@ export default function CourtOrdered() {
         <p className="mt-3 max-w-2xl text-base text-muted-foreground">The court has appointed a neutral professional to work with your family. Watch the walkthrough, then start with step one — you complete everything on your own, privately, and nothing you enter is shown to the other parent.</p>
         <div className="mt-8"><CourtOrderedVideoCard page="court-ordered" /></div>
         <section className="mt-8" data-testid="court-ordered-professional-notice">
-          <h2 className="text-base font-semibold text-[#1F2A44] md:text-lg">Two notices every court-referred parent receives</h2>
-          <p className="mt-1 text-sm text-muted-foreground">They are included in your invitation email, and you confirm you have read them when you open your case.</p>
+          <h2 className="text-base font-semibold text-[#1F2A44] md:text-lg">The two Important Notices every court-referred parent acknowledges</h2>
+          <p className="mt-1 text-sm text-muted-foreground">It is included in your invitation email, and you confirm you have read it — with a checkbox and your typed name — when you open your case. A signed copy is yours to download for your attorney.</p>
           <div className="mt-4"><CourtNoticesText notices={notices} /></div>
         </section>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2" data-testid="court-ordered-steps">

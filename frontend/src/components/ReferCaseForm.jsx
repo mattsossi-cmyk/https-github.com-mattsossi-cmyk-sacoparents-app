@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 
-const EMPTY = { professional_id: "", cause_number: "", court_name: "", child_initials: "", parent_a_name: "", parent_a_email: "", parent_b_name: "", parent_b_email: "", note: "", subject: "co_parenting", hearing_date: "", requested_reports: ["family_violence", "co_parenting"], parties_zip: "", email_parents: false };
+const EMPTY = { professional_id: "", cause_number: "", court_name: "", child_initials: "", parent_a_name: "", parent_a_email: "", parent_b_name: "", parent_b_email: "", parent_a_phone: "", parent_b_phone: "", parent_a_text_mode: "neutral", parent_b_text_mode: "neutral", note: "", subject: "co_parenting", hearing_date: "", requested_reports: ["family_violence", "co_parenting"], parties_zip: "", email_parents: false };
 
 // Half-filled referrals are kept on the judge's own device (localStorage, per account) so a reload or session timeout never loses them.
 const draftKey = (uid) => `align-refer-draft:${uid || "anon"}`;
@@ -173,6 +173,21 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
           <Input placeholder="Parent B email *" type="email" value={form.parent_b_email} onChange={set("parent_b_email")} data-testid="refer-parent-b-email" />
         </div>
         {form.parent_a_email && form.parent_b_email && form.parent_a_email.trim().toLowerCase() === form.parent_b_email.trim().toLowerCase() && <p className="mt-1 text-xs text-red-700" data-testid="refer-parents-same-email">Each parent needs a different email address.</p>}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="refer-parent-phones">
+          {["a", "b"].map((r) => (
+            <div key={r} className="rounded-md border border-border bg-secondary/30 p-3" data-testid={`refer-parent-${r}-text-box`}>
+              <Input placeholder={`Parent ${r.toUpperCase()} mobile (optional)`} type="tel" value={form[`parent_${r}_phone`]} onChange={set(`parent_${r}_phone`)} data-testid={`refer-parent-${r}-phone`} />
+              <p className="mt-2 text-xs font-medium text-[#1F2A44]">If a mobile number is given, the professional's text to this parent:</p>
+              <div className="mt-1.5 space-y-1.5 text-xs">
+                {[["neutral", "Neutral — no link; points to the email (safest)"], ["link", "Include their private link"], ["none", "Do not text this parent"]].map(([v, label]) => (
+                  <label key={v} className="flex cursor-pointer items-center gap-2" data-testid={`refer-parent-${r}-text-${v}`}>
+                    <input type="radio" name={`text_mode_${r}`} className="h-5 w-5 accent-brand-purple" checked={form[`parent_${r}_text_mode`] === v} onChange={() => setForm({ ...form, [`parent_${r}_text_mode`]: v })} /> {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
         <Textarea placeholder="Note to the professional (scope, deadlines)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
         <label className="mt-3 flex items-start gap-3 rounded-md border border-border bg-secondary/40 p-3 text-sm" data-testid="refer-email-parents-row">
           <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-brand-purple" checked={form.email_parents} onChange={(e) => setForm({ ...form, email_parents: e.target.checked })} data-testid="refer-email-parents-checkbox" />

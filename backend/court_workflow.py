@@ -83,6 +83,10 @@ class ReferralIn(BaseModel):
     parent_a_email: str = ""
     parent_b_name: str = ""
     parent_b_email: str = ""
+    parent_a_phone: str = ""
+    parent_b_phone: str = ""
+    parent_a_text_mode: str = "neutral"  # none | neutral (no link) | link (private link in the text) — judge's choice per parent
+    parent_b_text_mode: str = "neutral"
     note: str = ""
     hearing_date: str = ""
     requested_reports: list[str] = []
@@ -150,6 +154,13 @@ def _valid_date(s: str) -> str:
         return date.fromisoformat(s).isoformat()
     except ValueError:
         raise HTTPException(status_code=400, detail="Hearing date must be YYYY-MM-DD")
+
+
+class ParentContactIn(BaseModel):
+    role: str
+    phone: str = ""
+    text_mode: str = "neutral"
+
 
 
 class DeclineIn(BaseModel):
@@ -371,6 +382,10 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
         raise HTTPException(status_code=400, detail="This case was not referred by a court. Use Court Packets to send it to a judge directly.")
     if not (doc.get("responses", {}).get("a") and doc.get("responses", {}).get("b")):
         raise HTTPException(status_code=400, detail="Both parents must complete their assessments first")
+    from court_notices import parents_missing_ack
+    missing = parents_missing_ack(doc)
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge both Important Notices before anything is finalized for the court")
     if (doc.get("professional_statement") or {}).get("status") != "ready":
         raise HTTPException(status_code=400, detail="Mark the Professional Statement ready before submitting")
     if not body.attest:
@@ -492,7 +507,8 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
 
     def referral_public(x: dict) -> dict:
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
-                                     "parent_b_name", "parent_b_email", "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
+                                     "parent_b_name", "parent_b_email", "parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode", "texts_sent_at",
+                                     "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
         out["overdue"] = hearing_overdue(x)
         out["requested_reports"] = [{"key": k, "label": REPORT_TYPES[k][0], "subjects": REPORT_TYPES[k][1]} for k in (x.get("requested_reports") or []) if k in REPORT_TYPES]
         return out
@@ -604,7 +620,7 @@ def _court_invite_html(ref: dict, pro: dict, inv: dict, email_from_name: str) ->
             f"<p>The <strong>{escape(ref.get('court_name') or 'court')}</strong> (Cause No. {escape(ref['cause_number'])}) has referred your family to SA CoParents Align and asked "
             f"<strong>{escape(pro.get('name', 'an approved professional'))}</strong> to guide the process. It begins with a short private check-in, then your own assessment, each completed on your own and in your own time. "
             "Nothing you enter is shown to the other parent.</p>"
-            + court_ordered_video_html() + court_professional_notice_html() +
+            + court_ordered_video_html() + court_professional_notice_html(inv["token"]) +
             "<p>Please complete it on a device only you can access.</p>"
             f'<p>Your private participation code is:</p><p><strong style="font-size:18px;letter-spacing:2px">{escape(inv["code"])}</strong></p>'
             f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px">Get started privately</a></p>'
@@ -632,7 +648,48 @@ def _new_referral(body: ReferralIn, user: dict, pro: dict) -> dict:
             "subject": body.subject or "communication", "child_initials": body.child_initials.strip()[:10], "parent_a_name": body.parent_a_name.strip()[:120],
             "parent_a_email": body.parent_a_email.strip().lower()[:200], "parent_b_name": body.parent_b_name.strip()[:120], "parent_b_email": body.parent_b_email.strip().lower()[:200],
             "note": body.note.strip()[:2000], "hearing_date": _valid_date(body.hearing_date), "requested_reports": reports, "parties_zip": parties_zip, "professional_id": pro["_id"], "professional_name": pro.get("name", ""),
+            "parent_a_phone": _phone(body.parent_a_phone), "parent_b_phone": _phone(body.parent_b_phone),
+            "parent_a_text_mode": _text_mode(body.parent_a_text_mode), "parent_b_text_mode": _text_mode(body.parent_b_text_mode),
             "status": "pending", "created_at": _iso(_now()), "case_code": new_case_code(_main_report_subject(reports))}
+
+
+def _phone(raw: str) -> str:
+    from sms import normalize_phone
+    return normalize_phone(raw) if (raw or "").strip() else ""
+
+
+def _text_mode(raw: str) -> str:
+    return raw if raw in ("none", "neutral", "link") else "neutral"
+
+
+async def text_parents_for_referral(db, ref: dict, pro: dict, invites: list) -> dict:
+    """Text each parent who has a mobile number and a text mode other than 'none'. Returns {sent, skipped:[{role, reason}]}."""
+    from core import invite_link
+    from sms import parent_text_body, send_sms, sms_configured
+    out = {"sent": 0, "skipped": []}
+    if not sms_configured():
+        out["skipped"] = [{"role": r, "reason": "texting not configured"} for r in ("a", "b")]
+        return out
+    for inv in invites:
+        role = inv["role"]
+        phone, mode = ref.get(f"parent_{role}_phone") or "", ref.get(f"parent_{role}_text_mode") or "neutral"
+        if not phone:
+            out["skipped"].append({"role": role, "reason": "no mobile number"})
+            continue
+        if mode == "none":
+            out["skipped"].append({"role": role, "reason": "judge chose no text"})
+            continue
+        res = await send_sms(phone, parent_text_body(mode, pro.get("name", "your professional"), invite_link(inv["token"]), inv["code"]), case_id=inv["report_id"], kind="invitation_sms", to_role=f"Parent {role.upper()}")
+        if res.get("ok"):
+            out["sent"] += 1
+        else:
+            out["skipped"].append({"role": role, "reason": res.get("error", "failed")})
+    if out["sent"]:
+        now = _iso(_now())
+        await db.court_referrals.update_one({"id": ref["id"]}, {"$set": {"texts_sent_at": now}})
+        await db.access_events.insert_one({"report_id": ref.get("case_id"), "kind": "lifecycle", "action": f"Invitation text sent to {out['sent']} parent(s) by the professional", "at": now,
+                                           "by": pro["_id"], "by_name": pro.get("name", ""), "by_role": "Professional"})
+    return out
 
 
 def _main_report_subject(reports: list[str]) -> str:
@@ -777,6 +834,7 @@ def _pro_routes(c: Ctx) -> APIRouter:
             raise HTTPException(status_code=404, detail="No court-opened case on this referral")
         invs = await db.invitations.find({"report_id": x["case_id"]}, {"_id": 0}).sort("role", 1).to_list(4)
         return {"case_id": x["case_id"], "invites_emailed": bool(x.get("invites_emailed")), "invites_emailed_at": x.get("invites_emailed_at"), "invites_emailed_by": x.get("invites_emailed_by"),
+                "texts_sent_at": x.get("texts_sent_at"), **{k: x.get(k) for k in ("parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode")},
                 "invitations": [{"id": i["id"], "role": i["role"], "invitee_name": i["invitee_name"], "invitee_email": i["invitee_email"], "code": i["code"], "link": invite_link(i["token"]), "status": i["status"]} for i in invs]}
 
     @r.post("/professional/court-referrals/{ref_id}/send-invites")
@@ -801,7 +859,37 @@ def _pro_routes(c: Ctx) -> APIRouter:
         now = _iso(_now())
         await db.joint_reports.update_one({"id": x["case_id"]}, {"$set": {"invites_sent_at": now}})
         await db.court_referrals.update_one({"id": ref_id}, {"$set": {"invites_emailed": True, "invites_emailed_at": now, "invites_emailed_by": "professional", "status": "accepted", "responded_at": x.get("responded_at") or now}})
-        return {"ok": True, "sent": sent}
+        invites = await db.invitations.find({"report_id": x["case_id"], "status": "pending"}, {"_id": 0}).to_list(2)
+        texts = await text_parents_for_referral(db, x, user, invites)
+        return {"ok": True, "sent": sent, "texts": texts}
+
+    @r.post("/professional/court-referrals/{ref_id}/text-parents")
+    async def text_referral_parents(ref_id: str, user=Depends(get_current_user)):
+        """Text (again) each parent who has a mobile number — same content rule the judge chose per parent."""
+        require_pro(user)
+        x = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"], "status": "accepted"}, {"_id": 0})
+        if not x or not x.get("case_id"):
+            raise HTTPException(status_code=404, detail="Accepted order with an open case not found")
+        invites = await db.invitations.find({"report_id": x["case_id"], "status": "pending"}, {"_id": 0}).to_list(2)
+        if not invites:
+            raise HTTPException(status_code=400, detail="Both parents have already joined — nothing to text")
+        return await text_parents_for_referral(db, x, user, invites)
+
+    @r.patch("/professional/court-referrals/{ref_id}/parent-contact")
+    async def update_parent_contact(ref_id: str, body: ParentContactIn, user=Depends(get_current_user)):
+        """Professional adds or corrects a parent's mobile number / text rule on an order the judge sent them."""
+        require_pro(user)
+        if body.role not in ("a", "b"):
+            raise HTTPException(status_code=400, detail="role must be a or b")
+        x = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"], "status": {"$in": ["pending", "accepted"]}}, {"_id": 0, "id": 1})
+        if not x:
+            raise HTTPException(status_code=404, detail="Order not found")
+        phone = _phone(body.phone)
+        if body.phone.strip() and not phone:
+            raise HTTPException(status_code=400, detail="Enter a valid mobile number (10 digits for US, or +country code)")
+        upd = {f"parent_{body.role}_phone": phone, f"parent_{body.role}_text_mode": _text_mode(body.text_mode)}
+        await db.court_referrals.update_one({"id": ref_id}, {"$set": upd})
+        return {"ok": True, **upd}
 
     @r.post("/professional/court-referrals/{ref_id}/decline")
     async def decline_referral(ref_id: str, body: DeclineIn, user=Depends(get_current_user)):

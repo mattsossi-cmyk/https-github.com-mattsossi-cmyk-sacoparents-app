@@ -23,7 +23,7 @@ crons:
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
   - name: follow-up-reminder
-    description: "Daily 8am Central: professional follow-up/reassessment dates, a 7-day nudge to parents whose private safety screening is not yet received, and one reminder for professional notes unopened 3 days"
+    description: "Daily 8am Central: professional follow-up/reassessment dates, 7-day safety-screening nudge, 3-day unopened-note reminder, and Important Notice sign-off nudges for court-referred parents"
     cron: "0 8 * * *"
     timezone: "America/Chicago"
     endpoint: "{{BASE_URL}}/api/cron/follow-up-reminder"

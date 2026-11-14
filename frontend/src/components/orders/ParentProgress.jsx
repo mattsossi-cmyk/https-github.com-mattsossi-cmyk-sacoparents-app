@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { FileDown } from "lucide-react";
+import api, { formatApiError } from "@/lib/api";
+
 // Per-parent progress for the professional: assessment / agreement percent and Foundation Statement percent (counts only, never content).
 const Bar = ({ pct, label, testId, done }) => (
   <div data-testid={testId}>
@@ -7,6 +12,31 @@ const Bar = ({ pct, label, testId, done }) => (
     </div>
   </div>
 );
+
+// Signed Important Notice: download the parent's signed PDF, or send one neutral reminder (at most once a day).
+function NoticeRow({ orderId, role, ackAt }) {
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const remind = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/professional/orders/${orderId}/notice-nudge/${role}`);
+      if (data.ok) { setSent(true); toast.success("Reminder sent"); } else toast.info(data.reason || "No reminder was needed");
+    } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
+  };
+  if (ackAt) {
+    return (
+      <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-green-800" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notice signed · {ackAt.slice(0, 10)}
+        <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${orderId}/notice-ack/${role}.pdf`} download className="inline-flex items-center gap-1 rounded-full border border-green-700/40 bg-white px-2 py-0.5 font-semibold hover:bg-green-50" data-testid={`order-parent-notice-pdf-${orderId}-${role}`}><FileDown className="h-3 w-3" /> Signed PDF</a>
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-yellow-900" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notice not yet signed — nothing can be finalized until it is
+      <button type="button" onClick={remind} disabled={busy || sent} className="rounded-full border border-yellow-700/40 bg-white px-2 py-0.5 font-semibold hover:bg-yellow-50 disabled:opacity-60" data-testid={`order-parent-notice-remind-${orderId}-${role}`}>{sent ? "Reminder sent" : busy ? "Sending…" : "Send reminder"}</button>
+    </p>
+  );
+}
 
 export function ParentProgress({ orderId, role, participant, seen }) {
   const p = participant.progress || { assessment: 0, foundation: 0 };
@@ -21,9 +51,7 @@ export function ParentProgress({ orderId, role, participant, seen }) {
       {seen && seen.sent > 0 && (
         <p className="mt-2 text-[11px]" data-testid={`order-parent-seen-${orderId}-${role}`}>{seen.last_seen_at ? <span className="text-green-800">Opened your messages · {seen.last_seen_at.slice(0, 16).replace("T", " ")}{seen.unseen ? ` · ${seen.unseen} not yet seen` : ""}</span> : <span className="text-yellow-900">Has not opened your messages yet</span>}</p>
       )}
-      {participant.joined && (
-        <p className="mt-1 text-[11px]" data-testid={`order-parent-notice-${orderId}-${role}`}>{p.notice_ack_at ? <span className="text-green-800">Confirmed the court-referred notices · {p.notice_ack_at.slice(0, 10)}</span> : <span className="text-yellow-900">Has not yet confirmed the court-referred notices</span>}</p>
-      )}
+      {"notice_ack_at" in p && <NoticeRow orderId={orderId} role={role} ackAt={p.notice_ack_at} />}
     </div>
   );
 }
