@@ -107,7 +107,7 @@ def test_file_report_with_court_moves_order_to_processed_and_notifies_judge():
     assert pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={}).status_code == 400  # no PDF yet
     done = _upload(pro, f"{API}/professional/orders/{ref['id']}/report/chunk", name="Final Report.pdf")
     assert done["done"] and done["report_draft"]["filename"] == "Final Report.pdf"
-    r = pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={"note": "Filed per order"})
+    r = pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={"note": "Filed per order", "no_parent_participation": True})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "submitted" and r.json()["filed_report"]["filed_at"]
     o = next(x for x in _orders(pro) if x["id"] == ref["id"])

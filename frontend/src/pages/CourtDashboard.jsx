@@ -72,6 +72,7 @@ function CaseDetail({ x, onHearingSaved, onRefresh }) {
           <span className="font-semibold">Final report filed by {x.professional_name} on {x.filed_report.filed_at?.slice(0, 10)}:</span>
           <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${x.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`court-filed-report-link-${x.id}`}>{x.filed_report.filename}</a>
           <span className="text-xs text-muted-foreground">· {x.filed_report.size < 1024 ? "<1" : (x.filed_report.size / 1024).toFixed(0)} KB</span>
+          {x.filed_report.receipt && <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${x.id}/filing-receipt`} target="_blank" rel="noreferrer" className="rounded-full border border-align-green/60 bg-white px-3 py-0.5 text-xs font-semibold text-green-900 hover:bg-align-green/20" data-testid={`court-filing-receipt-${x.id}`}>Filing receipt (PDF)</a>}
         </div>
       )}
       <PortalCard title="Signed Court Order & Instructions" testId={`court-order-card-${x.id}`}>
@@ -126,7 +127,10 @@ export default function CourtDashboard() {
   })();
   const tourSteps = JUDGE_TOUR.filter((s) => s.id !== "court-case-search" || (refs || []).length > 0);
   const notifications = useJudgeNotifications(Boolean(data?.approved));
-  const openCaseFromNotification = (rid) => { setActive(null); setPacket(null); setSelected(rid); load(); };
+  const openCaseFromNotification = (rid) => {
+    setActive(null); setPacket(null); setSelected(rid); load();
+    setTimeout(() => (document.querySelector(`[data-testid="court-case-detail-${rid}"]`) || document.querySelector('[data-testid="court-portal-grid"]'))?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+  };
 
   return (
     <div className="min-h-screen bg-background" data-testid="court-dashboard">

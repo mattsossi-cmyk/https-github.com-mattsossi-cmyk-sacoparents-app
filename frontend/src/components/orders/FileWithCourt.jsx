@@ -15,7 +15,9 @@ export function FileWithCourt({ order: o, onFiled }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [noParents, setNoParents] = useState(false);
   const fileRef = useRef(null);
+  const nobody = Boolean(o.case) && !o.case.participants?.a?.joined && !o.case.participants?.b?.joined;
 
   const upload = async (file) => {
     if (!file) return;
@@ -39,7 +41,7 @@ export function FileWithCourt({ order: o, onFiled }) {
 
   const file = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/professional/orders/${o.id}/file-with-court`, { note }); toast.success(data.filed_report?.receipt ? "Filed with the court — the judge has been notified; your stamped filing receipt is ready" : "Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
+    try { const { data } = await api.post(`/professional/orders/${o.id}/file-with-court`, { note, no_parent_participation: noParents }); toast.success(data.filed_report?.receipt ? "Filed with the court — the judge has been notified; your stamped filing receipt is ready" : "Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
 
@@ -63,6 +65,12 @@ export function FileWithCourt({ order: o, onFiled }) {
             <Button size="sm" className="bg-brand-purple text-white hover:bg-brand-purple/90" onClick={file} disabled={busy} data-testid={`file-with-court-confirm-btn-${o.id}`}>{busy ? "Filing…" : "Yes, file with court"}</Button>
             <Button size="sm" variant="ghost" onClick={() => setConfirm(false)} disabled={busy} data-testid={`file-with-court-cancel-${o.id}`}>Cancel</Button>
           </div>
+          {nobody && (
+            <label className="mt-3 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid={`file-with-court-nobody-${o.id}`}>
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-amber-700" checked={noParents} onChange={(e) => setNoParents(e.target.checked)} data-testid={`file-with-court-nobody-checkbox-${o.id}`} />
+              <span>Neither parent has joined this case. I confirm this is a report of non-participation and the court should receive it now.</span>
+            </label>
+          )}
         </div>
       )}
     </section>

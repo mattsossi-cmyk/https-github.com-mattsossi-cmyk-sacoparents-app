@@ -1,0 +1,43 @@
+{
+  "summary": "Tested the Filing Receipt, the Judge Notification Bell and the Awaiting Parent Nudge (resend link), plus a quick regression of iteration_138. Backend: 9/9 pass (iter139 5 + iter140 2 + new iter141 2). In the UI, every requested flow works on desktop: the pro tour closes on Esc and on a click outside the card and does not reopen after a reload; the Invite Parents tile opens the panel without opening the Align Assistant; the resend button shows a toast, then 'Sent to A' and is disabled; Open case, Order & links, Open a new case and close all work; the filing receipt link appears on Finished orders and serves application/pdf (149 KB) starting with %PDF; filing an order end to end from the UI works and the toast mentions the stamped filing receipt; the judge bell updated live with no reload (filed at 18:00:58, count went from 2 to 3 at 18:01:05); Open case and X both mark a notification read and the strip stays in sync; read items are dimmed with '· read'; clicking outside closes the menu. Two problems found: (1) HIGH, on mobile 390px the judge bell dropdown opens off-screen to the left (x=-300), so its items cannot be clicked; (2) MEDIUM, Open case from the bell or strip selects the case but does not scroll to it (the detail is at y≈2719, scrollY stays 0), so nothing seems to happen. One gap: the judge UI has no link to the filing receipt (the API exists and returns 200).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/joint/reports/{rid}/parents/{role}/resend-link", "issue": "The throttle reads link_resent_at, sends the email, then writes. Two concurrent requests can both get past the check and send two emails. Fix: do an atomic conditional update first (filter on link_resent_at.role missing or older than 10 minutes), then send."},
+      {"endpoint": "POST /api/professional/orders/{id}/file-with-court", "issue": "Filing is allowed when neither parent has joined: the notice check only applies to parents who have a user_id. The final report can reach the court with no parent participation. Possibly intended; please confirm."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "JudgeBell (JudgeNotifications.jsx)", "issue": "On mobile (390x844) the header wraps and the bell sits at the left edge. The menu uses 'absolute right-0 w-[min(92vw,22rem)]', so it renders at x=-300, mostly off-screen. Open case and X cannot be clicked (Playwright: 'element is outside of the viewport'). Fix: on small screens anchor it left-0 (e.g. 'left-0 sm:left-auto sm:right-0') or use fixed inset-x-2 positioning.", "selector": "[data-testid='judge-bell-menu']", "priority": "HIGH"},
+      {"component": "CourtDashboard openCaseFromNotification", "issue": "Open case (from the bell or the strip) calls setSelected(rid) but does not scroll. The CaseDetail renders far below the fold (y≈2719), so the judge sees nothing happen. Scroll [data-testid='court-portal-grid'] or the case detail into view after selecting.", "selector": "[data-testid^='judge-bell-open-'], [data-testid^='judge-notification-open-']", "priority": "MEDIUM"},
+      {"component": "JudgeBell", "issue": "Esc does not close the dropdown; only a click outside does (accessibility).", "selector": "[data-testid='judge-bell-menu']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Judge downloads the filing receipt", "issue": "GET /api/court-dashboard/referrals/{id}/filing-receipt works (200 for the referring judge, 403 for others), but CaseDetail / CourtCaseCard only link the filed report. The judge UI has no 'Filing receipt (PDF)' link (0 links with href*=filing-receipt).", "affected_selectors": ["[data-testid^='court-filed-report-']"]}
+    ],
+    "design_issues": [
+      {"screen": "/orders Finished order (filed with parents not joined)", "issues": ["The status stepper shows every step checked ('Parents complete', 'Report in review') while the line below says 'Parent A not joined · Parent B not joined'. This is misleading."]},
+      {"screen": "AwaitingParentsPanel", "issues": ["The 'Sent to A' cooldown only re-checks on re-render. The button stays disabled past 10 minutes until something re-renders. Minor."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter141_receipt_bell_resend_extra.py", "/app/backend/tests/test_iter140_receipt_bell_resend.py", "/app/backend/tests/test_iter139_orders_court_files.py", "/app/test_reports/pytest/iter141.xml"],
+  "action_items": [
+    "Fix the judge bell dropdown position on mobile so it stays inside the viewport (HIGH)",
+    "Scroll the selected case detail into view after Open case from the bell or the strip",
+    "Add a 'Filing receipt (PDF)' link for the judge in CaseDetail / CourtCaseCard when filed_report.receipt is true",
+    "Optional: close the bell menu on Esc; make the resend throttle atomic; stop the order stepper showing 'Parents complete' when no parent has joined"
+  ],
+  "critical_code_review_comments": [
+    "resend_parent_link: there is a race between reading the throttle and writing it. Use find_one_and_update with a time condition before sending.",
+    "file_with_court: a failure to build the receipt is only logged, and filed_report.receipt is simply left out. Consider showing that in the UI ('Receipt unavailable — retry') or adding a regenerate endpoint.",
+    "useJudgeNotifications: the 'unread' name holds an array, not a count (the backend's 'unread' is a number). Rename it to avoid confusion.",
+    "No storage_path leaks were found in the orders list, the file-with-court response or the judge dashboard."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter141_receipt_bell_resend_extra.py"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "~88% (all desktop flows pass; mobile bell dropdown broken; Open case gives no visible feedback)"},
+  "seed_data_creation": "Created two TEST orders on the smoke139 accounts (judge referral → pro accept): TEST-2026-T141-39F3 (ad45e8b8…, filed through the UI) and TEST-2026-T141-93F4 (4d5a803d…, filed through the API for the live-bell test). Both are now Finished with receipts; there is no delete endpoint, so they remain. Judge notifications for the smoke judge are now all read. Resend links were used on case dee13196 (Parent A, through the UI). Pytest-created users are on example.com.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Smoke pro smoke139.pro@qa-smoke-sacp.com and judge smoke139.judge@qa-smoke-sacp.com (testpass123). The judge tour auto-opens in every fresh browser context: wait for [data-testid=judge-tour-overlay] for up to 7s, then press Esc or click outside. To test the live bell: refer and accept an order via the API, open the judge dashboard, then upload a chunk and call file-with-court from a background script. The bell updates within 30s. Resend is throttled for 10 minutes per parent; check the panel for buttons that are not disabled. Mobile check: judge-bell-menu bounding box x must be >= 0."
+}

@@ -36,8 +36,10 @@ def test_filing_creates_stamped_receipt_for_pro_and_judge_only():
     assert r.status_code == 200 and r.json()["done"]
     assert pro.get(f"{API}/professional/orders/{ref['id']}/filing-receipt").status_code == 404  # nothing filed yet
     r = pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={"note": "Per order of the court"})
+    assert r.status_code == 409  # nobody joined → must confirm non-participation explicitly
+    r = pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={"note": "Per order of the court", "no_parent_participation": True})
     assert r.status_code == 200, r.text
-    assert r.json()["filed_report"]["receipt"] is True and r.json()["filed_report"]["sha256"]
+    assert r.json()["filed_report"]["receipt"] is True and r.json()["filed_report"]["sha256"] and r.json()["filed_report"]["no_parent_participation"] is True
     rec = pro.get(f"{API}/professional/orders/{ref['id']}/filing-receipt")
     assert rec.status_code == 200 and rec.headers["content-type"].startswith("application/pdf") and rec.content.startswith(b"%PDF") and len(rec.content) > 3000
     assert judge.get(f"{API}/court-dashboard/referrals/{ref['id']}/filing-receipt").status_code == 200

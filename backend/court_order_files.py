@@ -28,6 +28,7 @@ class InstructionsIn(BaseModel):
 
 class FileIn(BaseModel):
     note: str = ""
+    no_parent_participation: bool = False  # explicit confirmation when filing before any parent has joined
 
 
 def _now() -> str:
@@ -222,11 +223,14 @@ def build_router(get_current_user) -> APIRouter:
         case = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref.get("case_id") else None
         if case:
             from court_notices import current_ack
-            missing = [r for r in ("a", "b") if ((case.get("participants") or {}).get(r) or {}).get("user_id") and not current_ack(case, r)]
+            joined = [r for r in ("a", "b") if ((case.get("participants") or {}).get(r) or {}).get("user_id")]
+            if not joined and not body.no_parent_participation:
+                raise HTTPException(status_code=409, detail="Neither parent has joined this case yet. Confirm you are filing a report of non-participation, or wait for the parents.")
+            missing = [r for r in joined if not current_ack(case, r)]
             if missing:
                 raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(m.upper() for m in missing)} must sign the Important Notices before anything can be filed with the court")
         now = _now()
-        filed = {**draft, "filed_at": now, "filed_by": user["_id"], "note": body.note.strip()[:1000]}
+        filed = {**draft, "filed_at": now, "filed_by": user["_id"], "note": body.note.strip()[:1000], "no_parent_participation": bool(case) and not any(((case.get("participants") or {}).get(r) or {}).get("user_id") for r in ("a", "b"))}
         # Stamped receipt for the professional's records — generated now, stored privately, served through our backend only.
         try:
             from filing_receipt_pdf import build_filing_receipt_pdf

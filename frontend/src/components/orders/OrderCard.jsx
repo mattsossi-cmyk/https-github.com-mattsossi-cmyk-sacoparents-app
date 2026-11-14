@@ -25,7 +25,7 @@ const PIPELINE = ["Court order received", "Accepted", "Parent links sent", "Pare
 
 function pipelineIndex(o) {
   if (o.stage === "new" || o.stage === "declined") return 0;
-  if (o.stage === "finished") return 5;
+  if (o.stage === "finished") return o.filed_report?.no_parent_participation || (o.case && !o.case.participants?.a?.completed && !o.case.participants?.b?.completed) ? 2 : 5;
   return { links_not_sent: 1, awaiting_parents: 2, parents_complete: 3, report_in_review: 4 }[o.step] ?? 1;
 }
 
@@ -120,12 +120,15 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             <div className="rounded-md border border-border p-4" data-testid={`order-status-${o.id}`}>
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Status</p>
               <ol className="mt-2 space-y-1.5 text-sm">
-                {pipeline.map((s, i) => (
-                  <li key={s} className={`flex items-center gap-2 ${i <= idx && o.stage !== "declined" ? "text-[#1F2A44]" : "text-muted-foreground"}`} data-testid={`order-step-${o.id}-${i}`}>
-                    {i <= idx && o.stage !== "declined" ? <CheckCircle2 className="h-4 w-4 text-align-green" /> : <Circle className="h-4 w-4" />}
-                    <span className={i === idx && o.stage === "in_progress" ? "font-semibold" : ""}>{s}</span>
+                {pipeline.map((s, i) => {
+                  const done = (i <= idx || (i === 5 && Boolean(o.filed_report))) && o.stage !== "declined";
+                  return (
+                  <li key={s} className={`flex items-center gap-2 ${done ? "text-[#1F2A44]" : "text-muted-foreground"}`} data-testid={`order-step-${o.id}-${i}`}>
+                    {done ? <CheckCircle2 className="h-4 w-4 text-align-green" /> : <Circle className="h-4 w-4" />}
+                    <span className={i === idx && o.stage === "in_progress" ? "font-semibold" : ""}>{s}{i === 5 && o.filed_report?.no_parent_participation && <span className="ml-1 text-[10px] font-semibold uppercase text-amber-700">non-participation report</span>}</span>
                   </li>
-                ))}
+                  );
+                })}
               </ol>
               {o.closed && <p className="mt-2 text-xs text-[#1F2A44]" data-testid={`order-closing-note-${o.id}`}><span className="font-semibold">Closed {o.closed_at?.slice(0, 10)}:</span> {o.closing_note}</p>}
               {o.case && !o.closed && <p className="mt-2 text-xs text-muted-foreground">Parent A {o.case.participants.a.completed ? "complete" : o.case.participants.a.joined ? "in progress" : "not joined"} · Parent B {o.case.participants.b.completed ? "complete" : o.case.participants.b.joined ? "in progress" : "not joined"}</p>}

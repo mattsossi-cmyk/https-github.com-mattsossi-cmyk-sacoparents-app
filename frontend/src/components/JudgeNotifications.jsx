@@ -29,8 +29,10 @@ export function JudgeBell({ notifications, onOpenCase }) {
   useEffect(() => {
     if (!open) return undefined;
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
   }, [open]);
   return (
     <div className="relative" ref={ref} data-testid="judge-bell">
@@ -40,7 +42,7 @@ export function JudgeBell({ notifications, onOpenCase }) {
         {unread.length > 0 && <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white" data-testid="judge-bell-count">{unread.length > 9 ? "9+" : unread.length}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[min(92vw,22rem)] rounded-lg border border-border bg-white p-2 shadow-xl" data-testid="judge-bell-menu">
+        <div className="fixed inset-x-2 top-16 z-40 rounded-lg border border-border bg-white p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem]" data-testid="judge-bell-menu">
           <p className="px-2 py-1 text-xs font-bold uppercase tracking-widest text-brand-purple">Notifications</p>
           {items.length === 0 ? <p className="px-2 py-3 text-sm text-muted-foreground" data-testid="judge-bell-empty">Nothing yet. New filings from your professionals appear here.</p> : (
             <ul className="max-h-80 divide-y divide-border overflow-y-auto">

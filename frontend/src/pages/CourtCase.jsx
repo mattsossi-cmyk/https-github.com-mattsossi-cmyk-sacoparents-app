@@ -181,6 +181,7 @@ export default function CourtCase({ sample = false }) {
                   <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid="court-case-filed-report">
                     <span className="font-semibold">Final report filed by {ref.professional_name} on {ref.filed_report.filed_at?.slice(0, 10)}:</span>
                     <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${ref.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid="court-case-filed-report-link">{ref.filed_report.filename}</a>
+                    {ref.filed_report.receipt && <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${ref.id}/filing-receipt`} target="_blank" rel="noreferrer" className="rounded-full border border-align-green/60 bg-white px-3 py-0.5 text-xs font-semibold text-green-900 hover:bg-align-green/20" data-testid="court-case-filing-receipt">Filing receipt (PDF)</a>}
                   </div>
                 )}
                 <div className="mt-4"><OrderTimeline baseUrl={`/court-dashboard/cases/${ref.id}`} testId="court-case-timeline" refreshKey={`${ref.status}|${ref.filed_report?.filed_at}|${ref.court_order_pdf?.uploaded_at}|${ref.instructions_updated_at}`} /></div>
