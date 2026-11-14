@@ -385,7 +385,7 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
     from court_notices import parents_missing_ack
     missing = parents_missing_ack(doc)
     if missing:
-        raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge both Important Notices before anything is finalized for the court")
+        raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge the three Important Notices before anything is finalized for the court")
     if (doc.get("professional_statement") or {}).get("status") != "ready":
         raise HTTPException(status_code=400, detail="Mark the Professional Statement ready before submitting")
     if not body.attest:

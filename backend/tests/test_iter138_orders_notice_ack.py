@@ -21,7 +21,7 @@ def test_orders_list_shows_notice_ack_from_email():
     inv = pro.get(f"{API}/professional/court-referrals/{ref['id']}/invites").json()["invitations"]
     tok = [i for i in inv if i["role"] == "a"][0]["link"].split("invite=")[-1]
     import requests
-    r = requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Ann Test", "accepted": ["important", "ai"]})
+    r = requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Ann Test", "accepted": ["confidentiality", "professional", "ai"]})
     assert r.status_code == 200, r.text
     # Join parent A (email-signed ack carries over to the case on accept)
     inv_a = [i for i in inv if i["role"] == "a"][0]

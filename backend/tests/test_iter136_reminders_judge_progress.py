@@ -107,31 +107,31 @@ def test_welcome_template_has_video_placeholder():
 
 def test_court_notice_acknowledgement_flow():
     pub = requests.get(f"{API}/court-notices", timeout=20).json()
-    assert [x["id"] for x in pub["notices"]] == ["important", "ai"]
-    n, ai = pub["notices"]
-    assert n["kicker"] == "IMPORTANT NOTICE" and len(n["sections"]) == 5 and n["sections"][4]["heading"] == "5. Your Acknowledgment" and len(n["sections"][4]["bullets"]) == 4
-    assert "No Attorney-Client or Therapeutic Relationship" in n["sections"][2]["heading"] and "not legal advice" in n["ack_statement"]
+    assert [x["id"] for x in pub["notices"]] == ["confidentiality", "professional", "ai"]
+    n, p, ai = pub["notices"]
+    assert n["kicker"] == "IMPORTANT NOTICE" and len(n["sections"]) == 4 and n["sections"][3]["heading"] == "4. Your Acknowledgment" and len(n["sections"][3]["bullets"]) == 3
+    assert p["title"] == "No Attorney-Client or Therapeutic Relationship" and "not legal advice" in p["ack_statement"] and "does not create an attorney-client relationship or a therapeutic relationship" in p["sections"][0]["lines"][0]
     assert ai["title"].startswith("Artificial Intelligence") and "will not be included in the SA CoParents professional report" in " ".join(ai["sections"][0]["bullets"]) and ai["closing"][0] == "My Voice. My Words. My Perspective."
-    both = {"accepted": ["important", "ai"]}
+    both = {"accepted": ["confidentiality", "professional", "ai"]}
     judge, pro = new_user(API, "judge", "J"), new_user(API, "professional", "P")
     ref = _order(judge, pro)
     assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
     pa, pb, case = _join(pro, ref)
     cid = case["id"]
     st = pa.get(f"{API}/joint/reports/{cid}/court-notice").json()
-    assert st["required"] is True and st["acknowledged"] is None and len(st["notices"]) == 2
+    assert st["required"] is True and st["acknowledged"] is None and len(st["notices"]) == 3
     assert pro.get(f"{API}/joint/reports/{cid}/court-notice").json()["required"] is False
     assert pro.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Pro", **both}).status_code == 403
     o = pro.get(f"{API}/professional/orders/{ref['id']}").json()
     assert o["case"]["participants"]["a"]["progress"]["notice_ack_at"] is None
     assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "A", **both}).status_code == 400  # typed name required
-    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Ann Example Test", "accepted": ["important"]}).status_code == 400  # both boxes required
+    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Ann Example Test", "accepted": ["confidentiality", "ai"]}).status_code == 400  # all three boxes required
     assert pa.get(f"{API}/joint/reports/{cid}/court-notice-receipt.pdf").status_code == 404  # nothing to download yet
     # nothing can be finalized before signing: the assessment submit is refused with a clear code
     blocked = pa.put(f"{API}/joint/reports/{cid}/responses", json={"answers": {}, "foundation": []})
     assert blocked.status_code == 409 and blocked.json()["detail"]["code"] == "notice_ack_required"
     r = pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Ann Example Test", **both})
-    assert r.status_code == 200 and r.json()["acknowledged"]["version"] == pub["version"] and r.json()["acknowledged"]["signature_name"] == "Ann Example Test" and r.json()["acknowledged"]["notices"] == ["important", "ai"]
+    assert r.status_code == 200 and r.json()["acknowledged"]["version"] == pub["version"] and r.json()["acknowledged"]["signature_name"] == "Ann Example Test" and r.json()["acknowledged"]["notices"] == ["confidentiality", "professional", "ai"]
     assert pa.get(f"{API}/joint/reports/{cid}/court-notice").json()["acknowledged"]["at"]
     assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Other", **both}).json()["acknowledged"]["at"] == r.json()["acknowledged"]["at"]  # idempotent
     pdf = pa.get(f"{API}/joint/reports/{cid}/court-notice-receipt.pdf")
@@ -143,7 +143,7 @@ def test_court_notice_acknowledgement_flow():
     assert o["case"]["participants"]["a"]["progress"]["notice_ack_at"] and o["case"]["participants"]["b"]["progress"]["notice_ack_at"] is None
     row = next(x for x in judge.get(f"{API}/court-dashboard/referrals").json() if x["id"] == ref["id"])
     assert row["parents_progress"]["a"]["notice_ack_at"] and row["parents_progress"]["b"]["notice_ack_at"] is None
-    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "Parent A signed both Important Notices"}}) == 1
+    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "Parent A signed the three Important Notices"}}) == 1
     # the signed document is in both portals — assigned professional and the referring judge — but only for the parent who signed
     assert pro.get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 200
     assert pro.get(f"{API}/professional/orders/{ref['id']}/notice-ack/b.pdf").status_code == 404
@@ -157,6 +157,21 @@ def test_court_notice_acknowledgement_flow():
     assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-nudge/b").status_code == 429
     nudged = MONGO.joint_reports.find_one({"id": cid}, {"notice_nudges": 1})["notice_nudges"]["b"]
     assert nudged["count"] == 1 and nudged["manual"] is True and nudged["last_at"]
+    # one-tap "resend sign link": tokenised /acknowledge link, once an hour, never for a parent who signed; another pro gets 404
+    assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-link/a").status_code == 400
+    assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-link/b").json()["ok"] is True
+    assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-link/b").status_code == 429
+    assert MONGO.joint_reports.find_one({"id": cid}, {"notice_link_sent": 1})["notice_link_sent"]["b"]
+    assert new_user(API, "professional", "Other2").post(f"{API}/professional/orders/{ref['id']}/notice-link/b").status_code == 404
+    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "re-sent Parent B the link"}}) == 1
+    # the signed receipt went to Parent A the moment they signed (logged as a communication; fixture address so not actually delivered)
+    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "Parent A signed the three Important Notices"}}) == 1
+    tok_a = next(i["link"].split("invite=")[-1] for i in case["invitations"] if i["role"] == "a")
+    tok_b = next(i["link"].split("invite=")[-1] for i in case["invitations"] if i["role"] == "b")
+    rp = requests.get(f"{API}/invitations/{tok_a}/notice-receipt.pdf", timeout=20)
+    assert rp.status_code == 200 and rp.content[:4] == b"%PDF" and "important-notices-acknowledgment" in rp.headers["content-disposition"]
+    assert requests.get(f"{API}/invitations/{tok_b}/notice-receipt.pdf", timeout=20).status_code == 404  # B has not signed
+    assert requests.get(f"{API}/invitations/not-a-token/notice-receipt.pdf", timeout=20).status_code == 404
     # a private (non-court) case never requires it
     from casekit import CaseSpec, new_case
     _, qa, _, d = new_case(API, CaseSpec(subject="education"))
@@ -171,10 +186,10 @@ def test_sign_from_invitation_email_carries_over_on_join():
     case = court_case(API, pro, ref).json()
     tok = next(i["link"].split("invite=")[-1] for i in case["invitations"] if i["role"] == "a")
     pub = requests.get(f"{API}/invitations/{tok}/notice", timeout=20).json()
-    assert pub["required"] is True and pub["acknowledged"] is None and pub["joined"] is False and pub["join_link"].endswith(tok) and len(pub["notices"]) == 2
+    assert pub["required"] is True and pub["acknowledged"] is None and pub["joined"] is False and pub["join_link"].endswith(tok) and len(pub["notices"]) == 3
     assert "answers" not in pub and "responses" not in pub
     assert requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Pre Join", "accepted": ["ai"]}, timeout=20).status_code == 400
-    r = requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Pre Join", "accepted": ["important", "ai"]}, timeout=20)
+    r = requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Pre Join", "accepted": ["confidentiality", "professional", "ai"]}, timeout=20)
     assert r.status_code == 200 and r.json()["acknowledged"]["via"] == "invitation email"
     assert requests.get(f"{API}/invitations/{tok}/notice", timeout=20).json()["acknowledged"]["signature_name"] == "Pre Join"
     assert requests.get(f"{API}/invitations/not-a-token/notice", timeout=20).status_code == 404
@@ -201,7 +216,7 @@ def test_notice_nudges_and_court_submission_gate():
     cid = case["id"]
     three_days = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
     MONGO.joint_reports.update_one({"id": cid}, {"$set": {"invites_sent_at": three_days, "participants.a.joined_at": three_days, "participants.b.joined_at": three_days}})
-    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Signed Parent", "accepted": ["important", "ai"]}).status_code == 200
+    assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Signed Parent", "accepted": ["confidentiality", "professional", "ai"]}).status_code == 200
 
     async def go():
         db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
@@ -217,4 +232,4 @@ def test_notice_nudges_and_court_submission_gate():
     fill(API, pb, cid, "beta")  # fill signs for B as part of the fixture
     MONGO.joint_reports.update_one({"id": cid}, {"$unset": {"court_notice_ack.b": ""}})
     r = pro.post(f"{API}/joint/reports/{cid}/submit-to-court", json={"attest": True})
-    assert r.status_code == 400 and "Parent B must acknowledge both Important Notices" in r.json()["detail"]
+    assert r.status_code == 400 and "Parent B must acknowledge the three Important Notices" in r.json()["detail"]

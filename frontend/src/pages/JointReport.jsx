@@ -169,7 +169,7 @@ export default function JointReport() {
           <div className="mt-5 flex flex-wrap gap-2 items-center">
             {detail.my_role && !detail.participants[detail.my_role].completed && detail.participants[detail.my_role].accepted && (
               noticeOpen
-                ? <Button size="sm" disabled title="Sign both Important Notices above first" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"} · sign the notices first</Button>
+                ? <Button size="sm" disabled title="Sign the three Important Notices above first" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"} · sign the notices first</Button>
                 : <Link to={detail.kind === "foundation" ? "/foundation" : `/joint/${id}/assess`}><Button size="sm" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"}</Button></Link>
             )}
             {detail.is_creator && detail.invitation && detail.invitation.status === "pending" && (

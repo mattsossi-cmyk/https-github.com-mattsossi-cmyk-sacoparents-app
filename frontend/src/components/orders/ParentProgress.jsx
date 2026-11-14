@@ -13,27 +13,29 @@ const Bar = ({ pct, label, testId, done }) => (
   </div>
 );
 
-// Signed Important Notice: download the parent's signed PDF, or send one neutral reminder (at most once a day).
+// Signed Important Notices: download the parent's signed PDF, or send one neutral reminder (once a day) / re-send the sign link (once an hour).
 function NoticeRow({ orderId, role, ackAt }) {
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const remind = async () => {
-    setBusy(true);
+  const [sent, setSent] = useState({});
+  const [busy, setBusy] = useState("");
+  const send = async (kind) => {
+    setBusy(kind);
     try {
-      const { data } = await api.post(`/professional/orders/${orderId}/notice-nudge/${role}`);
-      if (data.ok) { setSent(true); toast.success("Reminder sent"); } else toast.info(data.reason || "No reminder was needed");
-    } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
+      const { data } = await api.post(`/professional/orders/${orderId}/${kind === "link" ? "notice-link" : "notice-nudge"}/${role}`);
+      if (data.ok) { setSent((s) => ({ ...s, [kind]: true })); toast.success(kind === "link" ? "Sign link sent" : "Reminder sent"); } else toast.info(data.reason || "Nothing was sent");
+    } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(""); }
   };
   if (ackAt) {
     return (
-      <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-green-800" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notice signed · {ackAt.slice(0, 10)}
+      <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-green-800" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notices signed · {ackAt.slice(0, 10)}
         <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${orderId}/notice-ack/${role}.pdf`} download className="inline-flex items-center gap-1 rounded-full border border-green-700/40 bg-white px-2 py-0.5 font-semibold hover:bg-green-50" data-testid={`order-parent-notice-pdf-${orderId}-${role}`}><FileDown className="h-3 w-3" /> Signed PDF</a>
       </p>
     );
   }
+  const pill = "rounded-full border border-yellow-700/40 bg-white px-2 py-0.5 font-semibold hover:bg-yellow-50 disabled:opacity-60";
   return (
-    <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-yellow-900" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notice not yet signed — nothing can be finalized until it is
-      <button type="button" onClick={remind} disabled={busy || sent} className="rounded-full border border-yellow-700/40 bg-white px-2 py-0.5 font-semibold hover:bg-yellow-50 disabled:opacity-60" data-testid={`order-parent-notice-remind-${orderId}-${role}`}>{sent ? "Reminder sent" : busy ? "Sending…" : "Send reminder"}</button>
+    <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-yellow-900" data-testid={`order-parent-notice-${orderId}-${role}`}>Important Notices not yet signed — nothing can be finalized until they are
+      <button type="button" onClick={() => send("link")} disabled={!!busy || sent.link} className={pill} data-testid={`order-parent-notice-link-${orderId}-${role}`}>{sent.link ? "Sign link sent" : busy === "link" ? "Sending…" : "Resend sign link"}</button>
+      <button type="button" onClick={() => send("nudge")} disabled={!!busy || sent.nudge} className={pill} data-testid={`order-parent-notice-remind-${orderId}-${role}`}>{sent.nudge ? "Reminder sent" : busy === "nudge" ? "Sending…" : "Send reminder"}</button>
     </p>
   );
 }

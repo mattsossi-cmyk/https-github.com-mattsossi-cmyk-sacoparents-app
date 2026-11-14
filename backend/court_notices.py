@@ -17,14 +17,15 @@ class AckIn(BaseModel):
     accepted: list[str] = []
 
 
-COURT_NOTICE_VERSION = "2026-11-14.3"
+COURT_NOTICE_VERSION = "2026-11-14.4"
 
-IMPORTANT_NOTICE = {
-    "id": "important",
-    "brand": "SA CoParents Align",
-    "kicker": "IMPORTANT NOTICE",
-    "title": "Confidentiality, Protection of Information, and Professional Relationships",
-    "tagline": "Your privacy matters. Your voice matters. Your child matters.",
+_BRAND = {"brand": "SA CoParents Align", "kicker": "IMPORTANT NOTICE", "tagline": "Your privacy matters. Your voice matters. Your child matters.",
+          "closing": ["SA CoParents Align", "Two Parents. Two Perspectives. One Child Whose Needs Matter.", "Agreement Starts with Alignment."]}
+
+CONFIDENTIALITY_NOTICE = {
+    **_BRAND,
+    "id": "confidentiality",
+    "title": "Confidentiality and Protection of Your Information",
     "intro": "SA CoParents App and SA CoParents Align are designed to help parents share their concerns, explain their goals, and identify their children's needs.",
     "sections": [
         {"heading": "1. Protection of Your Private Information", "lines": [
@@ -36,27 +37,42 @@ IMPORTANT_NOTICE = {
             "Your court-appointed professional may review and use this information as permitted by the court order.",
             "Your individual assessment information will not be shared with the other parent, the parties involved in your case, or third parties without written authorization, a valid court order, subpoena, or another legal requirement.",
             "A professional report may be prepared and provided to the court as authorized or required by the court order."]},
-        {"heading": "3. No Attorney-Client or Therapeutic Relationship", "lines": [
-            "Using SA CoParents Align does not create an attorney-client relationship or a therapeutic relationship.",
-            "SA CoParents Align does not provide legal representation, legal advice, therapy, counseling, or mental health treatment.",
-            "Completing assessments, providing information, or communicating with a court-appointed professional through the platform does not, by itself, establish an attorney-client relationship or therapist-client relationship.",
-            "Court-appointed professionals serve in the roles assigned to them by the court.",
-            "If you need legal advice, please contact your own attorney.",
-            "This notice does not change any professional relationship that has been separately established."]},
-        {"heading": "4. Limits of Confidentiality", "lines": [
+        {"heading": "3. Limits of Confidentiality", "lines": [
             "SA CoParents takes steps to protect the information you provide.",
             "However, confidentiality is subject to applicable law, court orders, lawful subpoenas, and mandatory reporting requirements.",
             "Using SA CoParents Align does not automatically create attorney-client privilege, therapist-client privilege, or another legally protected relationship."]},
-        {"heading": "5. Your Acknowledgment", "lines": ["By continuing, you acknowledge that:"],
+        {"heading": "4. Your Acknowledgment", "lines": ["By continuing, you acknowledge that:"],
          "bullets": ["You understand the difference between the private SA CoParents App and the court-ordered SA CoParents Align process.",
-                     "You understand that using SA CoParents Align does not create an attorney-client or therapeutic relationship.",
                      "You understand that information may be disclosed when authorized or required by law or court order.",
                      "You have had an opportunity to read this notice before continuing."]},
     ],
-    "closing": ["SA CoParents Align", "Two Parents. Two Perspectives. One Child Whose Needs Matter.", "Agreement Starts with Alignment."],
-    "ack_statement": ("I have read and understand this Important Notice. I understand the difference between the private SA CoParents App and the court-ordered "
-                      "SA CoParents Align process; that using SA CoParents Align is not legal advice and does not create an attorney-client or therapeutic relationship; "
-                      "that information may be disclosed when authorized or required by law or court order; and that I had the opportunity to read this notice before continuing."),
+    "ack_statement": ("I have read and understand the Confidentiality and Protection of Your Information notice. I understand the difference between the private SA CoParents App "
+                      "and the court-ordered SA CoParents Align process; that information may be disclosed when authorized or required by law or court order; "
+                      "and that I had the opportunity to read this notice before continuing."),
+}
+
+PROFESSIONAL_RELATIONSHIP_NOTICE = {
+    **_BRAND,
+    "id": "professional",
+    "title": "No Attorney-Client or Therapeutic Relationship",
+    "intro": "SA CoParents Align connects parents with a court-appointed professional for a court-ordered process. Please understand what that relationship is — and is not.",
+    "sections": [
+        {"heading": "1. Not Legal Advice, Therapy, or Counseling", "lines": [
+            "Using SA CoParents Align does not create an attorney-client relationship or a therapeutic relationship.",
+            "SA CoParents Align does not provide legal representation, legal advice, therapy, counseling, or mental health treatment.",
+            "Completing assessments, providing information, or communicating with a court-appointed professional through the platform does not, by itself, establish an attorney-client relationship or therapist-client relationship."]},
+        {"heading": "2. The Court-Appointed Professional's Role", "lines": [
+            "Court-appointed professionals serve in the roles assigned to them by the court.",
+            "If you need legal advice, please contact your own attorney.",
+            "This notice does not change any professional relationship that has been separately established."]},
+        {"heading": "3. Your Acknowledgment", "lines": ["By continuing, you acknowledge that:"],
+         "bullets": ["You understand that using SA CoParents Align is not legal advice and does not create an attorney-client or therapeutic relationship.",
+                     "You understand that the court-appointed professional serves in the role assigned by the court, not as your attorney, therapist, or counselor.",
+                     "You have had an opportunity to read this notice before continuing."]},
+    ],
+    "ack_statement": ("I have read and understand the No Attorney-Client or Therapeutic Relationship notice. Using SA CoParents Align is not legal advice and does not create "
+                      "an attorney-client or therapeutic relationship; the court-appointed professional serves in the role assigned by the court; and I had the opportunity "
+                      "to read this notice before continuing."),
 }
 
 AI_NOTICE = {
@@ -84,17 +100,17 @@ AI_NOTICE = {
                       "for reviewing and confirming the accuracy of anything I submit."),
 }
 
-NOTICES = [IMPORTANT_NOTICE, AI_NOTICE]
+NOTICES = [CONFIDENTIALITY_NOTICE, PROFESSIONAL_RELATIONSHIP_NOTICE, AI_NOTICE]
 NOTICE_IDS = [n["id"] for n in NOTICES]
-ACK_STATEMENT = IMPORTANT_NOTICE["ack_statement"]
+ACK_STATEMENT = CONFIDENTIALITY_NOTICE["ack_statement"]
 
 
 def notices_payload() -> dict:
-    return {"version": COURT_NOTICE_VERSION, "notices": NOTICES, "notice": IMPORTANT_NOTICE, "ack_statement": ACK_STATEMENT}
+    return {"version": COURT_NOTICE_VERSION, "notices": NOTICES, "notice": CONFIDENTIALITY_NOTICE, "ack_statement": ACK_STATEMENT}
 
 
 def validate_ack(body: AckIn | None) -> str:
-    """Both boxes ticked and a typed name — the parent signs both notices at once."""
+    """All three boxes ticked and a typed name — the parent signs the three notices at once."""
     typed = ((body.signature_name if body else "") or "").strip()[:120]
     if len(typed) < 2:
         raise HTTPException(status_code=400, detail="Please type your full name to sign the notices")
@@ -123,20 +139,50 @@ def parents_missing_ack(doc: dict) -> list[str]:
     return [r for r in ("a", "b") if (doc.get("responses") or {}).get(r) and not current_ack(doc, r)]
 
 
-async def record_ack(doc_id: str, role: str, user_id: str | None, name: str, typed: str, via: str) -> dict:
+async def record_ack(doc_id: str, role: str, user_id: str | None, name: str, typed: str, via: str, email_receipt: bool = True) -> dict:
     from datetime import datetime, timezone
     ack = {"version": COURT_NOTICE_VERSION, "at": datetime.now(timezone.utc).isoformat(), "name": name, "signature_name": typed, "via": via, "notices": list(NOTICE_IDS)}
     await db.joint_reports.update_one({"id": doc_id}, {"$set": {f"court_notice_ack.{role}": ack}})
-    await db.access_events.insert_one({"report_id": doc_id, "kind": "lifecycle", "action": f"Parent {role.upper()} signed both Important Notices — confidentiality/professional relationships and AI-generated materials (v{COURT_NOTICE_VERSION}, signed '{typed}', via {via})",
+    await db.access_events.insert_one({"report_id": doc_id, "kind": "lifecycle", "action": f"Parent {role.upper()} signed the three Important Notices — confidentiality, professional relationships and AI-generated materials (v{COURT_NOTICE_VERSION}, signed '{typed}', via {via})",
                                        "at": ack["at"], "by": user_id, "by_name": name, "by_role": "Parent"})
+    if email_receipt:
+        try:
+            await send_receipt_email(doc_id, role, ack)
+        except Exception as exc:
+            logger.warning("signed-receipt email failed for case %s parent %s: %s", doc_id, role, exc)
     return ack
+
+
+def _receipt_html(link: str, ack: dict) -> str:
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            f"<p>Thank you. Your signed acknowledgment of the three SA CoParents Align Important Notices — confidentiality and protection of your information, "
+            f"no attorney-client or therapeutic relationship, and AI-generated materials — is attached as a PDF (signed {escape(ack.get('at', '')[:10])}, notice version {escape(ack.get('version', ''))}).</p>"
+            "<p>Keep it for your records or your attorney. It contains only the notices, your typed name, the date and the version — no assessment answers or messages.</p>"
+            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Download your signed copy</a></p>'
+            '<p style="font-size:12px;color:#888">This link is private to you — please do not forward it.</p></td></tr></table>')
+
+
+async def send_receipt_email(doc_id: str, role: str, ack: dict) -> bool:
+    """The moment a parent signs: their signed PDF, attached, plus a private download link (works without signing in)."""
+    from core import app_url
+    from email_utils import send_email
+    doc = await db.joint_reports.find_one({"id": doc_id}, {"_id": 0})
+    inv = await db.invitations.find_one({"report_id": doc_id, "role": role}, {"_id": 0, "token": 1, "invitee_email": 1})
+    to = await _parent_email_for(doc, role, inv)
+    if not doc or not to:
+        return False
+    link = f"{app_url()}/api/invitations/{inv['token']}/notice-receipt.pdf" if inv and inv.get("token") else f"{app_url()}/joint/{doc_id}"
+    code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or doc_id[:8])
+    await send_email(to=to, case_id=doc_id, kind="notice_ack_receipt", to_role=f"Parent {role.upper()}", subject="Your signed Important Notices acknowledgment - SA CoParents Align",
+                     html=_receipt_html(link, ack), attachments=[{"filename": f"important-notices-acknowledgment-{code}.pdf", "content": build_receipt_pdf(doc, role, ack)}])
+    return True
 
 
 async def adopt_invitation_ack(inv: dict, report: dict, user: dict) -> None:
     """On joining: an acknowledgment signed from the invitation email carries over to the case."""
     pre = inv.get("notice_ack")
     if pre and pre.get("version") == COURT_NOTICE_VERSION and report.get("court_referral_id") and not current_ack(report, inv["role"]):
-        await record_ack(report["id"], inv["role"], user["_id"], user.get("name", ""), pre.get("signature_name", ""), "invitation email")
+        await record_ack(report["id"], inv["role"], user["_id"], user.get("name", ""), pre.get("signature_name", ""), "invitation email", email_receipt=False)
 
 
 def _p(text: str, extra: str = "") -> str:
@@ -156,16 +202,16 @@ def _notice_email_block(n: dict) -> str:
 
 
 def court_notices_email_html(token: str = "") -> str:
-    """Both Important Notices for the court-referred invitation email, plus the acknowledge button (tokenised link) the parent clicks."""
+    """The three Important Notices for the court-referred invitation email, plus the acknowledge button (tokenised link) the parent clicks."""
     from core import app_url
     link = f"{app_url()}/acknowledge/{token}" if token else f"{app_url()}/court-ordered"
     boxes = "".join('<p style="margin:0 0 8px"><span style="display:inline-block;width:16px;height:16px;border:2px solid #5B2A86;border-radius:3px;vertical-align:middle;margin-right:8px"></span>'
                     f'<span style="font-size:12px;color:#555">{escape(n["ack_statement"])}</span></p>' for n in NOTICES)
     ack = ('<table role="presentation" width="100%" style="margin:14px 0"><tr><td style="border:2px solid #5B2A86;border-radius:6px;padding:14px 16px;font-size:14px;color:#1F2A44">'
-           "<p style=\"margin:0 0 10px\"><strong>Please acknowledge both notices now</strong> — the confidentiality and protection of your information (not legal advice; no attorney-client or therapeutic relationship), "
-           "and the notice on AI-generated materials.</p>" + boxes +
-           f'<p style="margin:8px 0 8px"><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">I have read both — acknowledge and sign</a></p>'
-           '<p style="margin:0;font-size:12px;color:#555">Nothing in your case can be finalized until both are signed. You can also sign on your case page after you join, and download a signed copy for your attorney.</p></td></tr></table>')
+           "<p style=\"margin:0 0 10px\"><strong>Please acknowledge the three notices now</strong> — (1) confidentiality and protection of your information, "
+           "(2) no attorney-client or therapeutic relationship, and (3) AI-generated materials.</p>" + boxes +
+           f'<p style="margin:8px 0 8px"><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">I have read all three — acknowledge and sign</a></p>'
+           '<p style="margin:0;font-size:12px;color:#555">Nothing in your case can be finalized until all three are signed. You can also sign on your case page after you join, and download a signed copy for your attorney.</p></td></tr></table>')
     return "".join(_notice_email_block(n) for n in NOTICES) + ack
 
 
@@ -180,11 +226,34 @@ async def _parent_email_for(doc: dict, role: str, inv: dict | None) -> str:
 
 def _nudge_html(link: str, pro_name: str) -> str:
     return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
-            f"<p>A quick reminder from SA CoParents Align: the Important Notice for your court-referred case with {escape(pro_name or 'your professional')} is still waiting for your acknowledgment.</p>"
-            "<p>It covers the confidentiality and protection of your information, and explains that using SA CoParents Align is not legal advice and creates no attorney-client or therapeutic relationship. "
-            "Nothing in your case can be finalized until it is signed.</p>"
-            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Read and acknowledge the notice</a></p>'
+            f"<p>A quick reminder from SA CoParents Align: the three Important Notices for your court-referred case with {escape(pro_name or 'your professional')} are still waiting for your acknowledgment.</p>"
+            "<p>They cover the confidentiality and protection of your information; that using SA CoParents Align is not legal advice and creates no attorney-client or therapeutic relationship; and AI-generated materials. "
+            "Nothing in your case can be finalized until they are signed.</p>"
+            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Read and acknowledge the notices</a></p>'
             '<p style="font-size:12px;color:#888">This email contains no case information. If you have already signed, you can ignore it.</p></td></tr></table>')
+
+
+def _sign_link_html(link: str, pro_name: str) -> str:
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            f"<p>{escape(pro_name or 'Your SA CoParents Align professional')} has sent you your private link to read and sign the three Important Notices for your court-referred case.</p>"
+            "<p>Tick the box under each notice, type your name, and you are done — it takes about three minutes. A signed copy is emailed to you for your attorney.</p>"
+            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Read and sign the notices</a></p>'
+            '<p style="font-size:12px;color:#888">This link is private to you — please do not forward it. The email contains no case information.</p></td></tr></table>')
+
+
+async def send_sign_link(doc: dict, role: str, pro_name: str) -> bool:
+    """Professional re-sends just the acknowledge-and-sign link (tokenised; works before or after the parent joins)."""
+    from datetime import datetime, timezone
+    from core import app_url
+    from email_utils import send_email
+    inv = await db.invitations.find_one({"report_id": doc["id"], "role": role}, {"_id": 0, "token": 1, "invitee_email": 1})
+    to = await _parent_email_for(doc, role, inv)
+    if not to or not (inv and inv.get("token")):
+        return False
+    await send_email(to=to, case_id=doc["id"], kind="notice_sign_link", to_role=f"Parent {role.upper()}", subject="Your link to sign the Important Notices - SA CoParents Align",
+                     html=_sign_link_html(f"{app_url()}/acknowledge/{inv['token']}", pro_name))
+    await db.joint_reports.update_one({"id": doc["id"]}, {"$set": {f"notice_link_sent.{role}": datetime.now(timezone.utc).isoformat()}})
+    return True
 
 
 async def send_notice_nudge(doc: dict, role: str, pro_name: str, manual: bool = False) -> bool:
@@ -199,7 +268,7 @@ async def send_notice_nudge(doc: dict, role: str, pro_name: str, manual: bool = 
     joined = bool(((doc.get("participants") or {}).get(role) or {}).get("user_id"))
     link = f"{app_url()}/joint/{doc['id']}" if joined else (f"{app_url()}/acknowledge/{inv['token']}" if inv and inv.get("token") else f"{app_url()}/court-ordered")
     try:
-        await send_email(to=to, case_id=doc["id"], kind="notice_ack_nudge", to_role=f"Parent {role.upper()}", subject="Please acknowledge the Important Notice - SA CoParents Align", html=_nudge_html(link, pro_name))
+        await send_email(to=to, case_id=doc["id"], kind="notice_ack_nudge", to_role=f"Parent {role.upper()}", subject="Please acknowledge the Important Notices - SA CoParents Align", html=_nudge_html(link, pro_name))
     except Exception as exc:
         logger.warning("notice nudge failed for case %s: %s", doc["id"], exc)
         return False
@@ -371,6 +440,41 @@ def build_router(get_current_user) -> APIRouter:
             raise HTTPException(status_code=400, detail="No email address on file for this parent")
         return {"ok": True}
 
+    @r.post("/professional/orders/{ref_id}/notice-link/{role}")
+    async def pro_notice_link(ref_id: str, role: str, user=Depends(get_current_user)):
+        """Professional re-sends just the acknowledge-and-sign link (at most once an hour per parent)."""
+        from core import PRO_ROLES
+        if user.get("role") not in PRO_ROLES or role not in ("a", "b"):
+            raise HTTPException(status_code=403, detail="Professionals only")
+        ref = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"]}, {"_id": 0, "case_id": 1})
+        doc = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref and ref.get("case_id") else None
+        if not doc:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if current_ack(doc, role):
+            raise HTTPException(status_code=400, detail=f"Parent {role.upper()} has already signed")
+        from datetime import datetime, timedelta, timezone
+        last = (doc.get("notice_link_sent") or {}).get(role)
+        if last and last > (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat():
+            raise HTTPException(status_code=429, detail="The sign link went out in the last hour — please wait a little before sending it again")
+        if not await send_sign_link(doc, role, user.get("name", "")):
+            raise HTTPException(status_code=400, detail="No email address or private link on file for this parent")
+        await db.access_events.insert_one({"report_id": doc["id"], "kind": "lifecycle", "action": f"Professional re-sent Parent {role.upper()} the link to sign the Important Notices",
+                                           "at": datetime.now(timezone.utc).isoformat(), "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
+        return {"ok": True}
+
+    @r.get("/invitations/{token}/notice-receipt.pdf")
+    async def invitation_notice_receipt(token: str):
+        """The parent's own signed PDF via their private-link token (from the receipt email; no account needed)."""
+        inv = await db.invitations.find_one({"token": token}, {"_id": 0, "report_id": 1, "role": 1})
+        if not inv:
+            raise HTTPException(status_code=404, detail="This link is not valid")
+        doc = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0}) or {}
+        ack = (doc.get("court_notice_ack") or {}).get(inv["role"])
+        if not ack:
+            raise HTTPException(status_code=404, detail="Nothing signed yet")
+        code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or doc["id"][:8])
+        return Response(content=build_receipt_pdf(doc, inv["role"], ack), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="important-notices-acknowledgment-{code}.pdf"'})
+
     return r
 
 
@@ -440,8 +544,8 @@ def build_receipt_pdf(doc: dict, role: str, ack: dict) -> bytes:
     _mc(pdf, 8, _s("Parent Acknowledgment of Important Notices"))
     pdf.set_font(FONT, "", 10)
     pdf.set_text_color(*GRAY)
-    _mc(pdf, 5.5, _s("1. Confidentiality, protection of information, and professional relationships — not legal advice; no attorney-client or therapeutic relationship.  "
-                              "2. Artificial Intelligence (AI) generated materials — not a professional finding, not included in the report, not offered as evidence."))
+    _mc(pdf, 5.5, _s("1. Confidentiality and protection of your information.  2. No attorney-client or therapeutic relationship — not legal advice.  "
+                     "3. Artificial Intelligence (AI) generated materials — not a professional finding, not included in the report, not offered as evidence."))
     pdf.ln(3)
     pdf.set_font(FONT, "", 10.5)
     pdf.set_text_color(*BODY)
@@ -457,8 +561,8 @@ def build_receipt_pdf(doc: dict, role: str, ack: dict) -> bytes:
         _ticked_statement(pdf, n["ack_statement"])
     pdf.set_font(FONT, "I", 9)
     pdf.set_text_color(*GRAY)
-    _mc(pdf, 5, _s("This document records that the parent named above ticked both acknowledgment boxes and typed their name in SA CoParents Align. "
-                            "It contains no assessment answers or messages. Keep it for your attorney. The full text of both notices follows."))
+    _mc(pdf, 5, _s("This document records that the parent named above ticked all three acknowledgment boxes and typed their name in SA CoParents Align. "
+                   "It contains no assessment answers or messages. Keep it for your attorney. The full text of the three notices follows."))
     for n in NOTICES:
         pdf.add_page()
         _notice_text(pdf, n)

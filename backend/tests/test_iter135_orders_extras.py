@@ -119,9 +119,9 @@ def test_invitation_email_carries_court_ordered_video_and_assets_serve():
     spec = InviteSpec(report_id="r", role="a", invitee_name="Ann", invitee_email="a@example.com", inviter_name="Pro", child_name="Jo", subject_label="Co-Parenting", code="SA-1", via_professional=True, court_ordered=True)
     html = _invite_email_content(spec, "tok")[1]
     assert "/court-ordered" in html and "court-ordered-parents-thumb.jpg" in html
-    assert "IMPORTANT NOTICE" in html and "Confidentiality, Protection of Information, and Professional Relationships" in html
+    assert "IMPORTANT NOTICE" in html and "Confidentiality and Protection of Your Information" in html and "No Attorney-Client or Therapeutic Relationship" in html
     assert "does not create an attorney-client relationship or a therapeutic relationship" in html and "mandatory reporting requirements" in html
-    assert "5. Your Acknowledgment" in html and "/acknowledge/tok" in html and "acknowledge and sign" in html and "Agreement Starts with Alignment." in html
+    assert "4. Your Acknowledgment" in html and "/acknowledge/tok" in html and "acknowledge and sign" in html and "Agreement Starts with Alignment." in html
     assert "Artificial Intelligence (AI) Generated Materials" in html and "My Voice. My Words. My Perspective." in html
     plain = _invite_email_content(InviteSpec(report_id="r", role="a", invitee_name="Ann", invitee_email="a@example.com", inviter_name="Pro", child_name="Jo", subject_label="Co-Parenting", code="SA-1"), "tok")[1]
     assert "/court-ordered" not in plain  # private (non-court) cases keep the plain invitation

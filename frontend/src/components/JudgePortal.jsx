@@ -47,6 +47,15 @@ export function CaseSidebar({ refs, selectedId, onSelect, search, setSearch }) {
             {x.parents_progress && x.status !== "declined" && x.status !== "closed" && (x.stage?.index ?? 0) < 6 && (
               <div className="mt-2 text-[11px] text-muted-foreground" data-testid={`court-case-progress-${x.id}`}>Progress · A {x.parents_progress.a?.assessment ?? 0}% · B {x.parents_progress.b?.assessment ?? 0}%</div>
             )}
+            {x.parents_progress && x.status !== "declined" && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]" data-testid={`court-case-notices-${x.id}`}>
+                <span className="text-muted-foreground">Notices</span>
+                {["a", "b"].map((r) => {
+                  const ok = !!x.parents_progress[r]?.notice_ack_at;
+                  return <span key={r} className={`rounded-full px-2 py-0.5 font-semibold ${ok ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"}`} data-testid={`court-case-notice-${x.id}-${r}`}>{r.toUpperCase()} {ok ? "signed" : "not signed"}</span>;
+                })}
+              </div>
+            )}
           </button>
         ))}
       </div>
@@ -93,7 +102,7 @@ export function ParentStatus({ x, d }) {
               <div className="mt-2 space-y-2" data-testid={`court-parent-progress-${role}`}>
                 <ProgressBar label={progress[role].assessment_label || "Assessment"} pct={progress[role].assessment} testId={`court-parent-progress-${role}-assessment`} />
                 <ProgressBar label={progress[role].foundation_shared ? "Foundation Statement · included" : "Foundation Statement"} pct={progress[role].foundation} testId={`court-parent-progress-${role}-foundation`} />
-                <p className="text-[11px] text-muted-foreground" data-testid={`court-parent-notice-${role}`}>{progress[role].notice_ack_at ? <>Important Notice signed {progress[role].notice_ack_at.slice(0, 10)} · <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/cases/${x.id}/notice-ack/${role}.pdf`} download className="font-semibold text-brand-purple underline" data-testid={`court-parent-notice-pdf-${role}`}>Signed PDF</a></> : "Important Notice not yet signed — nothing can be finalized until it is"}</p>
+                <p className="text-[11px] text-muted-foreground" data-testid={`court-parent-notice-${role}`}>{progress[role].notice_ack_at ? <>Important Notices signed {progress[role].notice_ack_at.slice(0, 10)} · <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/cases/${x.id}/notice-ack/${role}.pdf`} download className="font-semibold text-brand-purple underline" data-testid={`court-parent-notice-pdf-${role}`}>Signed PDF</a></> : "Important Notices not yet signed — nothing can be finalized until they are"}</p>
               </div>
             )}
             {focused.length > 0 && <div className="mt-3"><div className="text-xs uppercase tracking-wide text-muted-foreground">Focused Assessments</div>
