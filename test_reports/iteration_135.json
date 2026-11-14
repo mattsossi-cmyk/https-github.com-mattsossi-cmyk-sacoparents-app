@@ -1,0 +1,36 @@
+{
+  "summary": "Iter 135 Orders portal batch verified end-to-end. Backend: new suite test_iter135_review.py (11 tests) + existing test_iter135_orders_extras.py (4) + test_iter134_orders_messaging.py (3) = 18/18 pass against the public URL. Covered: fresh court order (judge -> accept -> send-invites -> parents register/accept with @sacoparentsalign.com emails), progress % (7/12 -> 58, 6/13 foundation -> 46, B 0/0, counts-only storage, 404 for non-participants), read receipts (parent_seen a {null,1,1} -> unseen 0 + last_seen_at), threads/unread non-mutating, new_count/new:true, /joint/reports unread_messages 1 -> 0, thread isolation (B cannot read/post thread a), no triage/flag fields in parent payloads, foreign pro 404 on order/finish/threads, finish (pending 400, short note 400, 200 finished/closed/closing_note/closed_at, counts.finished, second finish 400 'already finished', judge row status closed + stage label 'Closed by professional'), reply templates (defaults, custom, blank reset, parent 403), assets (mp4, .vtt both paths, poster) and video-stats event. Frontend: pro /orders progress bars A 58%/46%, B 0%/0%, seen labels consistent with thread headers, one-tap templates fill only the target parent's textarea, Edit replies saves and persists after reload (reset to defaults afterward), pro message to B shows '· not yet seen' and header '1 not yet seen', finish form validation (<5 chars disabled, Cancel closes), accept-and-send + finish on a fresh order -> Finished filter, 'Finished — closed without court submission' step and closing note. Parent B: dashboard video card inside joint-reports-section above the 'Joint Reports' heading, transcript toggle, unread pill '1 new message' -> /joint/{id}#messages; case page header pill, NEW badge, only 'Messages with Orders Preview Pro', no flags, reply shows '· not yet seen'. Public /court-ordered: title, video+poster+captions track, transcript, 6 steps, CTA; no horizontal overflow at 1920 and 390. Regression: judge /court-dashboard loads, pro dashboard Orders summary card links to /orders.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/joint/reports/{rid}/threads/{thread}/messages", "issue": "After an order is finished (case archived/closed_at set) parents and the pro can still post messages; only status=='cancelled' is blocked. Decide whether closed/archived cases should be read-only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OrderCard pipeline (finished order)", "issue": "When an order is closed, the pipeline renders PIPELINE.slice(0,5) as all completed, so 'Parent links sent', 'Parents complete' and 'Report in review' show green checks even though the parents never joined (verified on a freshly accepted-then-finished order). Should show only steps actually reached, then the Finished step.", "selector": "[data-testid=order-status-{id}]", "priority": "MEDIUM"},
+      {"component": "OrderCard finished order", "issue": "Finished/closed orders still show both parent threads with ONE TAP templates and an active composer, inviting messages on a closed case.", "selector": "[data-testid=order-parent-communication-{id}]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Parent thread lists (pro /orders and parent /joint/{id})", "issues": ["Scrollable message list does not auto-scroll to the newest message after load/send; the just-sent message and the NEW message are below the fold of the list box."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter135_review.py", "/app/backend/tests/ui135_setup.py", "/app/test_reports/pytest/iter135_review.xml"],
+  "action_items": [
+    "OrderCard: for closed orders render only the steps actually reached (based on o.step / case state) before 'Finished — closed without court submission'.",
+    "Consider making parent threads read-only (UI + backend) once an order is finished/archived.",
+    "Auto-scroll parent thread lists to the latest message on load and after send."
+  ],
+  "critical_code_review_comments": [
+    "orders.py post route: only 'cancelled' blocks parent posts; archived/closed cases still accept messages.",
+    "OrderCard.jsx line 60: pipeline for closed orders = PIPELINE.slice(0,5) — all marked done regardless of progress.",
+    "Progress PUT accepts arbitrary answered/total from the client (clamped 0..500) — fine as counts-only, but percent is client-reported."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter135_review.py", "/app/backend/tests/ui135_setup.py"],
+  "success_rate": {"backend": "100% (18/18)", "frontend": "100% of requested flows functional; 1 medium + 1 low UI issue"},
+  "seed_data_creation": "Temporary tst135_*@sacoparentsalign.com users, orders and cases were created and deleted by id. One UI order (2026-CI-TUI04c) was created for the preview pro, accepted and finished, then deleted. TEST_135 messages on the shared case ee23aad1 were deleted. Preview pro reply templates were customised for the test then reset to defaults. Side effect: parent B's real read state on the fixture case changed (B opened messages at 14:13) and B387 was NOT finished.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && pytest tests/test_iter135_review.py tests/test_iter135_orders_extras.py tests/test_iter134_orders_messaging.py. Parents cannot self-register (403) — outsiders must be pros/judges. Playwright: the browser tool mangles f-strings containing dict subscripts in screenshot paths; use plain strings. Pro dashboard shows the pro-tour-overlay on load (blocks clicks until skipped). ui135_setup.py setup/cleanup creates a NEW order for the preview pro."
+}
