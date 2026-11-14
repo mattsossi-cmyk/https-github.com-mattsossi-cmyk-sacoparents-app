@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronDown, Circle, Gavel, MessageSquare } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, FileText, Gavel, MessageSquare } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CourtThread } from "@/components/CourtThread";
 import { ParentLinks } from "@/components/ParentLinks";
 import { CaseThreads } from "@/components/ParentThread";
 import { ParentProgress } from "@/components/orders/ParentProgress";
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
+import { FileWithCourt } from "@/components/orders/FileWithCourt";
+import { ProtectiveOrderBanner } from "@/components/ProtectiveOrderBanner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 
@@ -51,6 +54,7 @@ function FinishOrder({ order: o, onDone }) {
 
 export function OrderCard({ order: o, onChange, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -88,7 +92,9 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             Cause No. {o.cause_number}
             {o.case_code && <span className="font-mono text-xs font-normal text-muted-foreground" data-testid={`court-referral-caseid-${o.id}`}>Case ID {o.case_code}</span>}
             {unread > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple px-2 py-0.5 text-[11px] font-bold text-white" data-testid={`order-unread-${o.id}`}><MessageSquare className="h-3 w-3" /> {unread} new</span>}
+            {o.protective_order && <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white" data-testid={`order-protective-badge-${o.id}`}>Protective order</span>}
           </p>
+          {o.court_ordered?.reports?.length > 0 && <p className="mt-1 flex flex-wrap gap-1" data-testid={`order-types-${o.id}`}>{o.court_ordered.reports.map((r) => <span key={r.key} className="rounded-full border border-brand-purple/30 bg-brand-purple/5 px-2 py-0.5 text-[11px] font-semibold text-brand-purple" data-testid={`order-type-${o.id}-${r.key}`}>{r.label}</span>)}</p>}
           <p className="mt-1 text-xs text-muted-foreground">{[o.court_name || "court", o.judge_name, o.child_initials && `Child ${o.child_initials}`, `${o.parent_a_name} & ${o.parent_b_name}`, `ordered ${o.created_at?.slice(0, 10)}`].filter(Boolean).join(" · ")}</p>
           {o.step_label && o.stage === "in_progress" && <p className="mt-1 text-xs font-medium text-brand-purple" data-testid={`order-next-${o.id}`}>Next: {o.step_label}</p>}
           {o.hearing_date && <p className="mt-1 text-xs font-semibold text-[#1F2A44]" data-testid={`court-referral-hearing-${o.id}`}>Hearing {o.hearing_date}</p>}
@@ -98,13 +104,17 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
 
       {open && (
         <div className="border-t border-border px-5 py-5 space-y-5" data-testid={`order-detail-${o.id}`}>
+          {o.protective_order && <ProtectiveOrderBanner testId={`order-protective-banner-${o.id}`} />}
           <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
             <div className="rounded-md border border-brand-purple/20 bg-brand-purple/5 p-4 md:self-start" data-testid={`order-court-ordered-${o.id}`}>
               <p className="text-[11px] font-bold uppercase tracking-widest text-brand-purple flex items-center gap-1"><Gavel className="h-3.5 w-3.5" /> Court ordered</p>
               <ul className="mt-2 space-y-1 text-sm" data-testid={`court-referral-reports-${o.id}`}>
                 {o.court_ordered.reports.map((r) => <li key={r.key} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-purple" /> {r.label}{r.key === "family_violence" && <span className="text-[10px] font-semibold uppercase text-muted-foreground">runs first</span>}</li>)}
               </ul>
-              {o.court_ordered.note && <p className="mt-2 text-xs italic text-muted-foreground">Judge's note: "{o.court_ordered.note}"</p>}
+              {o.court_ordered.note && <p className="mt-2 text-xs text-[#1F2A44]" data-testid={`order-instructions-${o.id}`}><span className="font-semibold">Judge's instructions:</span> <span className="whitespace-pre-wrap">{o.court_ordered.note}</span></p>}
+              {o.court_order_pdf ? (
+                <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/court-referrals/${o.id}/order-pdf`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-white px-3 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/5" data-testid={`order-court-pdf-${o.id}`}><FileText className="h-3.5 w-3.5" /> Signed court order (PDF) · {o.court_order_pdf.filename}</a>
+              ) : <p className="mt-2 text-xs text-muted-foreground" data-testid={`order-court-pdf-none-${o.id}`}>No signed court order attached by the court yet.</p>}
               {o.decline_reason && <p className="mt-2 text-xs text-red-700">Declined: {o.decline_reason}</p>}
             </div>
             <div className="rounded-md border border-border p-4" data-testid={`order-status-${o.id}`}>
@@ -132,12 +142,18 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             {o.stage === "new" && (<>
               <Button onClick={acceptAndSend} disabled={busy} className="bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid={`order-accept-send-${o.id}`}>{busy ? "Working…" : "Accept order & send parent links"}</Button>
               <Button variant="outline" onClick={acceptOnly} disabled={busy} data-testid={`court-referral-accept-${o.id}`}>Accept only</Button>
+              <Button variant="outline" onClick={() => setAsk((v) => !v)} disabled={busy} className="border-brand-purple/40 text-brand-purple" data-testid={`order-ask-court-${o.id}`}><MessageSquare className="mr-1 h-4 w-4" /> {ask ? "Hide court thread" : "Ask the court a question"}</Button>
               <Button variant="ghost" onClick={decline} disabled={busy} data-testid={`court-referral-decline-${o.id}`}>Decline</Button>
             </>)}
             {o.case_id && o.stage !== "new" && o.stage !== "declined" && <Button variant="outline" onClick={() => navigate(`/joint/${o.case_id}`)} data-testid={`court-referral-open-case-${o.id}`}>Open case</Button>}
             {o.stage === "in_progress" && !o.case_id && <Button variant="outline" onClick={() => navigate(`/joint/new?referral=${o.id}`)} data-testid={`court-referral-continue-${o.id}`}>Invite parents</Button>}
             {o.stage === "in_progress" && <FinishOrder order={o} onDone={() => onChange("finished")} />}
           </div>
+
+          {o.stage === "in_progress" && <FileWithCourt order={o} onFiled={() => onChange("finished")} />}
+          {o.filed_report && (
+            <p className="text-sm" data-testid={`order-filed-report-${o.id}`}><span className="font-semibold">Filed with the court {o.filed_report.filed_at?.slice(0, 10)}:</span> <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${o.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`order-filed-report-link-${o.id}`}>{o.filed_report.filename}</a></p>
+          )}
 
           {o.case_id && o.stage !== "new" && o.stage !== "declined" && !o.closed && <ParentLinks refId={o.id} onSent={onChange} />}
 
@@ -149,7 +165,15 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             </div>
           )}
 
+          {o.stage === "new" && ask && (
+            <div data-testid={`order-ask-court-thread-${o.id}`}>
+              <p className="mb-2 text-xs text-muted-foreground">Ask the court anything you need to know before deciding — scope, deadlines, the order itself. The judge answers here; the thread stays on the order.</p>
+              <CourtThread baseUrl={`/professional/court-referrals/${o.id}`} side="professional" />
+            </div>
+          )}
           {o.stage !== "new" && o.stage !== "declined" && <CourtThread baseUrl={`/professional/court-referrals/${o.id}`} side="professional" />}
+
+          <OrderTimeline baseUrl={`/professional/orders/${o.id}`} testId={`order-timeline-${o.id}`} />
         </div>
       )}
     </li>

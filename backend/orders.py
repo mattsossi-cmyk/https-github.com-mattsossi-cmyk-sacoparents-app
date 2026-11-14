@@ -15,8 +15,16 @@ from core import PRO_ROLES, app_url, db, logger
 from email_utils import EMAIL_FROM_NAME, send_email
 from joint_helpers import get_joint_report_doc, report_role
 
-REPORT_LABELS = {"family_violence": "Family Violence / Safety Assessment", "co_parenting": "Co-Parenting Joint Report", "education": "Educational Joint Report",
-                 "communication": "Communication Joint Report", "agreement": "Co-Parenting Agreement", "foundation": "Foundation Statements"}
+def _report_labels() -> dict:
+    from court_workflow import REPORT_TYPES
+    return {k: v[0] for k, v in REPORT_TYPES.items()} | {"communication": "Communication Joint Report"}
+
+
+def file_public(p: dict | None) -> dict | None:
+    from court_workflow import file_public as _fp
+    return _fp(p)
+
+
 STAGES = ("new", "in_progress", "finished", "declined")
 STEPS = {"links_not_sent": "Send both parents their private links", "awaiting_parents": "Waiting for the parents to complete their assessments",
          "parents_complete": "Both parents complete — open the Joint Report", "report_in_review": "Joint Report in your review — write the Professional Statement and submit to the court"}
@@ -144,7 +152,10 @@ def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[
         "created_at": ref.get("created_at"), "responded_at": ref.get("responded_at"), "submitted_at": ref.get("submitted_at"), "hearing_date": ref.get("hearing_date"),
         "decline_reason": ref.get("decline_reason"), "invites_emailed": bool(ref.get("invites_emailed")), "invites_emailed_at": ref.get("invites_emailed_at"), "invites_emailed_by": ref.get("invites_emailed_by"),
         "closed": ref.get("status") == "closed", "closing_note": ref.get("closing_note"), "closed_at": ref.get("closed_at"),
-        "court_ordered": {"reports": [{"key": k, "label": REPORT_LABELS.get(k, k)} for k in (ref.get("requested_reports") or [])], "note": ref.get("note") or "", "hearing_date": ref.get("hearing_date")},
+        "court_ordered": {"reports": [{"key": k, "label": _report_labels()[k]} for k in (ref.get("requested_reports") or []) if k in _report_labels()], "note": ref.get("note") or "", "hearing_date": ref.get("hearing_date"),
+                          "instructions_updated_at": ref.get("instructions_updated_at")},
+        "court_order_pdf": file_public(ref.get("court_order_pdf")), "filed_report": file_public(ref.get("filed_report")), "report_draft": file_public(ref.get("report_draft")),
+        "protective_order": bool(ref.get("protective_order")),
         "case_id": ref.get("case_id"), "case": _case_view(case, stmts), "unread": {"a": unread.get("a", 0), "b": unread.get("b", 0)},
         "parent_seen": {t: seen.get(t) or {"last_seen_at": None, "unseen": 0, "sent": 0} for t in ("a", "b")},
     }

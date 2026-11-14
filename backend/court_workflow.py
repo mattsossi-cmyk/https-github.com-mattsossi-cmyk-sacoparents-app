@@ -90,6 +90,7 @@ class ReferralIn(BaseModel):
     note: str = ""
     hearing_date: str = ""
     requested_reports: list[str] = []
+    protective_order: bool = False  # parents must never be contacted or scheduled together
     parties_zip: str = ""
     email_parents: bool = False  # True: Align emails both parents their private links now, in the court's name
 
@@ -126,11 +127,12 @@ def rank_professionals(docs: list[dict], target_zip: str, radius: int = 0) -> li
 
 
 REPORT_TYPES = {
-    "co_parenting": ("Co-Parenting Joint Report", ["co_parenting"]),
-    "education": ("Educational Joint Report", ["education"]),
-    "medical": ("Medical Joint Report", ["medical"]),
-    "psychological": ("Psychological Joint Report", ["psychological"]),
+    "foundation": ("Foundation Statement", []),
     "agreement": ("Co-Parenting Agreement", []),
+    "co_parenting": ("Co-Parenting Assessment", ["co_parenting"]),
+    "medical": ("Medical Assessment", ["medical"]),
+    "psychological": ("Mental Health Assessment", ["psychological"]),
+    "education": ("Educational Assessment", ["education"]),
     "family_violence": ("Family Violence / Safety Assessment", ["safety", "risk", "safety_communication", "safeguards"]),
 }
 
@@ -469,6 +471,19 @@ async def _case_and_packets(db, x: dict, submitted_only: bool = False) -> tuple[
     return case, packets
 
 
+def file_public(p: dict | None) -> dict | None:
+    """Metadata only for a stored PDF (court order / filed report) — never the storage path."""
+    return {k: p.get(k) for k in ("filename", "size", "uploaded_at", "uploaded_by_name", "filed_at")} if p else None
+
+
+PROTECTIVE_ORDER_BLOCK = "Protective order in place: the parents must never be contacted or scheduled together. Work with each parent separately."
+
+
+def assert_no_joint_contact(doc: dict | None) -> None:
+    if doc and doc.get("protective_order"):
+        raise HTTPException(status_code=409, detail=PROTECTIVE_ORDER_BLOCK)
+
+
 def _judge_row(x: dict, case: dict | None, packets: list, referral_public) -> dict:
     """One row of the Judicial Dashboard table."""
     stage = referral_stage(x, case)
@@ -508,7 +523,10 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
     def referral_public(x: dict) -> dict:
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
                                      "parent_b_name", "parent_b_email", "parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode", "texts_sent_at",
-                                     "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
+                                     "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at",
+                                     "protective_order", "instructions_updated_at")}
+        out["protective_order"] = bool(x.get("protective_order"))
+        out["court_order_pdf"], out["filed_report"] = file_public(x.get("court_order_pdf")), file_public(x.get("filed_report"))
         out["overdue"] = hearing_overdue(x)
         out["requested_reports"] = [{"key": k, "label": REPORT_TYPES[k][0], "subjects": REPORT_TYPES[k][1]} for k in (x.get("requested_reports") or []) if k in REPORT_TYPES]
         return out
@@ -601,7 +619,7 @@ async def _open_case_for_referral(db, ref: dict, pro: dict) -> tuple[dict, list]
            "created_by": pro["_id"], "creator_role": "professional", "professional_id": pro["_id"], "professional_name": pro.get("name", ""), "shared_with": [],
            "participants": {"a": {"user_id": None, "name": ref["parent_a_name"], "email": ref["parent_a_email"], "gender": ""},
                             "b": {"user_id": None, "name": ref["parent_b_name"], "email": ref["parent_b_email"], "gender": ""}},
-           "responses": {}, "status": "pending_invite", "created_at": now, "court_referral_id": ref["id"], "opened_by_court": True,
+           "responses": {}, "status": "pending_invite", "created_at": now, "court_referral_id": ref["id"], "opened_by_court": True, "protective_order": bool(ref.get("protective_order")),
            "court": {k: ref.get(k, "") for k in ("judge_id", "judge_name", "judge_email", "court_name", "cause_number")}}
     await db.joint_reports.insert_one(doc)
     invites = []
@@ -647,7 +665,7 @@ def _new_referral(body: ReferralIn, user: dict, pro: dict) -> dict:
             "court_name": body.court_name.strip()[:160] or (user.get("profile") or {}).get("organization", ""), "cause_number": body.cause_number.strip()[:80],
             "subject": body.subject or "communication", "child_initials": body.child_initials.strip()[:10], "parent_a_name": body.parent_a_name.strip()[:120],
             "parent_a_email": body.parent_a_email.strip().lower()[:200], "parent_b_name": body.parent_b_name.strip()[:120], "parent_b_email": body.parent_b_email.strip().lower()[:200],
-            "note": body.note.strip()[:2000], "hearing_date": _valid_date(body.hearing_date), "requested_reports": reports, "parties_zip": parties_zip, "professional_id": pro["_id"], "professional_name": pro.get("name", ""),
+            "note": body.note.strip()[:2000], "protective_order": bool(body.protective_order), "hearing_date": _valid_date(body.hearing_date), "requested_reports": reports, "parties_zip": parties_zip, "professional_id": pro["_id"], "professional_name": pro.get("name", ""),
             "parent_a_phone": _phone(body.parent_a_phone), "parent_b_phone": _phone(body.parent_b_phone),
             "parent_a_text_mode": _text_mode(body.parent_a_text_mode), "parent_b_text_mode": _text_mode(body.parent_b_text_mode),
             "status": "pending", "created_at": _iso(_now()), "case_code": new_case_code(_main_report_subject(reports))}

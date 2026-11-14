@@ -852,6 +852,8 @@ async def session_prep_pdf(rid: str, user=Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="The Session Prep Sheet is available to the case professional only")
     if doc.get("kind") == "agreement" or not (doc.get("responses", {}).get("a") and doc.get("responses", {}).get("b")):
         raise HTTPException(status_code=400, detail="The Session Prep Sheet becomes available when both parents have completed their assessments")
+    from court_workflow import assert_no_joint_contact
+    assert_no_joint_contact(doc)  # the sheet prepares a joint session
     await _log_report_access(doc, user, "Downloaded Session Prep Sheet", "download")
     code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or rid[:8])
     return Response(
@@ -1267,6 +1269,8 @@ async def save_session_outcome(rid: str, body: SessionOutcomeIn, user=Depends(ge
         raise HTTPException(status_code=403, detail="Only the assigned professional can record the session outcome")
     if not (report.get("responses", {}).get("a") and report.get("responses", {}).get("b")):
         raise HTTPException(status_code=400, detail="Record the outcome once both parents have completed and the session has taken place")
+    from court_workflow import assert_no_joint_contact
+    assert_no_joint_contact(report)  # joint session + shared follow-up appointment
     follow_up = body.follow_up_date.strip()
     if follow_up and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", follow_up):
         raise HTTPException(status_code=400, detail="Follow-up date must be YYYY-MM-DD")
@@ -2000,6 +2004,8 @@ from orders import build_router as _build_orders_router  # noqa: E402
 app.include_router(_build_orders_router(get_current_user), prefix="/api")
 from court_notices import build_router as _build_court_notices_router  # noqa: E402
 app.include_router(_build_court_notices_router(get_current_user), prefix="/api")
+from court_order_files import build_router as _build_court_order_files_router  # noqa: E402
+app.include_router(_build_court_order_files_router(get_current_user), prefix="/api")
 from court_auth import build_router as _build_court_auth_router  # noqa: E402
 app.include_router(_build_court_auth_router(get_current_user), prefix="/api")
 

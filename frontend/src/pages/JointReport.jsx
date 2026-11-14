@@ -19,6 +19,7 @@ import { InviteCadenceSettings } from "@/components/InviteCadenceSettings";
 import { CaseThreads } from "@/components/ParentThread";
 import { UnreadMessagesPill } from "@/components/UnreadMessagesPill";
 import { CourtNoticeGate } from "@/components/CourtNotices";
+import { ProtectiveOrderBanner } from "@/components/ProtectiveOrderBanner";
 const NO_REPORT = new Set(["agreement", "foundation"]);
 import { CompareView } from "@/components/CompareView";
 import { SampleWalkthrough } from "@/components/SampleWalkthrough";
@@ -137,7 +138,7 @@ export default function JointReport() {
               </a>
             </Button>
           )}
-          {ready && report && detail.is_creator && !NO_REPORT.has(detail.kind) && (
+          {ready && report && detail.is_creator && !NO_REPORT.has(detail.kind) && !detail.protective_order && (
             <Button size="sm" variant="outline" className="gap-2 ml-2" asChild data-testid="session-prep-btn">
               <a href={`${process.env.REACT_APP_BACKEND_URL}/api/joint/reports/${id}/session-prep.pdf`} download aria-label="Download Session Prep Sheet">
                 <ClipboardList className="h-4 w-4" /> <span className="hidden sm:inline">Session Prep Sheet</span>
@@ -371,7 +372,8 @@ export default function JointReport() {
         {detail.is_creator && <JointPauseControl rid={id} paused={detail.joint_paused} onChange={(p) => setDetail((d) => ({ ...d, joint_paused: p }))} />}
         {report?.redaction_notice && <p className="mb-4 text-xs text-muted-foreground" data-testid="jr-redaction-notice">{report.redaction_notice}</p>}
         {report?.ai_disclosure && <p className="mb-4 text-xs text-muted-foreground" data-testid="jr-ai-disclosure">{report.ai_disclosure}</p>}
-        {detail.is_creator && <ProWorkspace rid={id} steps={ready && report && !NO_REPORT.has(detail.kind) ? [...(report.next_steps || []), ...(report.options || [])] : null} outcome={detail.session_outcome} onOutcomeSaved={(o) => setDetail((d) => ({ ...d, session_outcome: o }))} courtReady={!!(ready && report && !NO_REPORT.has(detail.kind))} />}
+        {detail.is_creator && detail.protective_order && <div className="mb-4"><ProtectiveOrderBanner testId="jr-protective-banner" /></div>}
+        {detail.is_creator && <ProWorkspace rid={id} steps={ready && report && !NO_REPORT.has(detail.kind) && !detail.protective_order ? [...(report.next_steps || []), ...(report.options || [])] : null} outcome={detail.session_outcome} onOutcomeSaved={(o) => setDetail((d) => ({ ...d, session_outcome: o }))} courtReady={!!(ready && report && !NO_REPORT.has(detail.kind))} />}
       </main>
     </div>
   );

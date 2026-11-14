@@ -109,6 +109,7 @@ def joint_public(doc: dict, user: dict, invitation: dict | None = None, pending:
         "my_role": role,
         "safety_step_satisfied": __import__("safety_screening").safety_step_satisfied(doc, role) if role else None,
         "is_creator": doc.get("created_by") == uid,
+        "protective_order": bool(doc.get("protective_order")),
         "professional_name": doc.get("professional_name"),
         "is_safety": bool(doc.get("is_safety")),
         "subjects": doc.get("subjects") or [doc["subject"]],

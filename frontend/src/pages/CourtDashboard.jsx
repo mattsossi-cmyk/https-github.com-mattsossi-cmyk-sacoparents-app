@@ -18,6 +18,10 @@ import { SampleTour, useSampleTour, TourButton, JUDGE_TOUR } from "@/components/
 import { JudgeWelcomeChat } from "@/components/JudgeWelcomeChat";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 import { JUDGE_WALKTHROUGH_TRANSCRIPT } from "@/data/judgeWalkthroughTranscript";
+import { CourtOrderUpload } from "@/components/CourtOrderUpload";
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
+import { ProtectiveOrderBanner } from "@/components/ProtectiveOrderBanner";
+import { JudgeNotifications } from "@/components/JudgeNotifications";
 
 const STATUS = {
   sent: ["New", "bg-align-yellow/30 text-yellow-900"],
@@ -53,15 +57,26 @@ function PacketsList({ data, email, onOpen }) {
   );
 }
 
-function CaseDetail({ x, onHearingSaved }) {
+function CaseDetail({ x, onHearingSaved, onRefresh }) {
   const [d, setD] = useState(null);
   const [thread, setThread] = useState(false);
   useEffect(() => { setD(null); setThread(false); api.get(`/court-dashboard/cases/${x.id}`).then((r) => setD(r.data)).catch(() => setD({})); }, [x.id]);
   return (
     <section className="space-y-6" data-testid={`court-case-detail-${x.id}`}>
+      {x.protective_order && <ProtectiveOrderBanner testId={`court-protective-banner-${x.id}`} />}
       <CaseOverview x={x} d={d} hearing={<HearingDate x={x} onSaved={onHearingSaved} />} />
       <ParentStatus x={x} d={d} />
       <ReportsAvailable x={x} d={d} />
+      {x.filed_report && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid={`court-filed-report-${x.id}`}>
+          <span className="font-semibold">Final report filed by {x.professional_name} on {x.filed_report.filed_at?.slice(0, 10)}:</span>
+          <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${x.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`court-filed-report-link-${x.id}`}>{x.filed_report.filename}</a>
+          <span className="text-xs text-muted-foreground">· {(x.filed_report.size / 1024).toFixed(0)} KB</span>
+        </div>
+      )}
+      <PortalCard title="Signed Court Order & Instructions" testId={`court-order-card-${x.id}`}>
+        <CourtOrderUpload referral={x} onChange={onRefresh} />
+      </PortalCard>
       <JudgeReportGuide />
       <PortalCard title="Professional Communication" testId="court-communication">
         <div className="rounded-xl bg-brand-purple/5 p-4"><p className="text-sm text-foreground/80">Secure case communication is limited to case status, report delivery, requests for additional information, and administrative court–professional matters.</p></div>
@@ -71,6 +86,7 @@ function CaseDetail({ x, onHearingSaved }) {
         </div>
         {thread && <div className="mt-4" data-testid="court-inline-thread"><CourtThread baseUrl={`/court-dashboard/cases/${x.id}`} side="court" /></div>}
       </PortalCard>
+      <OrderTimeline baseUrl={`/court-dashboard/cases/${x.id}`} testId={`court-timeline-${x.id}`} />
     </section>
   );
 }
@@ -120,6 +136,7 @@ export default function CourtDashboard() {
       </header>
       <main className="mx-auto max-w-7xl px-6 py-8">
         {tour.open && !active && <SampleTour steps={tourSteps} storageKey={`judge-tour-${user?.id || "anon"}`} onDone={tour.close} label="Judicial Portal tour" prefix="judge-tour" />}
+        {!active && data?.approved && <JudgeNotifications onOpenCase={(rid) => { setSelected(rid); load(); }} />}
         {!active && !greetHidden && (
           <div className="relative mb-6" data-testid="judge-greeting-wrap">
             <JudgeWelcomeChat kind="judge" name={user?.name} note={hearingNote} className="" onTour={tour.start} onEnter={() => { hideGreet(); document.querySelector('[data-testid="refer-case-toggle-btn"], [data-testid="court-empty-state"]')?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />
@@ -159,7 +176,7 @@ export default function CourtDashboard() {
               ) : (
                 <div className="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]" data-testid="court-portal-grid">
                   <aside><CaseSidebar refs={refs} selectedId={selected} onSelect={setSelected} search={search} setSearch={setSearch} /></aside>
-                  {current ? <CaseDetail x={current} onHearingSaved={onHearingSaved} /> : <p className="text-sm text-muted-foreground">Select a case.</p>}
+                  {current ? <CaseDetail x={current} onHearingSaved={onHearingSaved} onRefresh={load} /> : <p className="text-sm text-muted-foreground">Select a case.</p>}
                 </div>
               )
             )}

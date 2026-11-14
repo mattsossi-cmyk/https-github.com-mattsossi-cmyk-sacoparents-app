@@ -18,9 +18,10 @@ const RADII = [[0, "Same area only"], [10, "Within 10 mi"], [25, "Within 25 mi"]
 
 // The safety screen is always first and cannot be removed; the rest are the court's choice.
 const REPORT_TYPES = [
-  ["family_violence", "Family Violence / Safety Assessment", true], ["co_parenting", "Co-Parenting Joint Report"], ["education", "Educational Joint Report"],
-  ["medical", "Medical Joint Report"], ["psychological", "Psychological Joint Report"], ["agreement", "Co-Parenting Agreement"],
+  ["family_violence", "Family Violence / Safety Assessment", true], ["foundation", "Foundation Statement"], ["agreement", "Co-Parenting Agreement"],
+  ["co_parenting", "Co-Parenting Assessment"], ["medical", "Medical Assessment"], ["psychological", "Mental Health Assessment"], ["education", "Educational Assessment"],
 ];
+const NO_SUBJECT = ["agreement", "foundation", "family_violence"]; // orders without their own assessment questionnaire
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Step = ({ n, title, hint, children, testId }) => (
@@ -75,7 +76,7 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
     if (k === "family_violence") return f;
     const rest = f.requested_reports.includes(k) ? f.requested_reports.filter((x) => x !== k) : [...f.requested_reports, k];
     const next = ["family_violence", ...rest.filter((x) => x !== "family_violence")];
-    const first = next.find((x) => !["agreement", "family_violence"].includes(x)) || "safety";
+    const first = next.find((x) => !NO_SUBJECT.includes(x)) || "safety";
     return { ...f, requested_reports: next, subject: first };
   });
   const parentsOk = form.parent_a_name.trim() && form.parent_b_name.trim() && EMAIL_RE.test(form.parent_a_email.trim()) && EMAIL_RE.test(form.parent_b_email.trim()) && form.parent_a_email.trim().toLowerCase() !== form.parent_b_email.trim().toLowerCase();
@@ -144,7 +145,7 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
         <p className="mt-1 text-xs text-muted-foreground">Hearing date is optional — reminders go to you and the professional one week before if nothing has been submitted.</p>
       </Step>
 
-      <Step n={3} title="Assessments" hint="The Family Violence / Safety screen is always first and cannot be removed. Add the reports the court needs." testId="refer-step-assessments">
+      <Step n={3} title="Order types" hint="The Family Violence / Safety screen is always first and cannot be removed. Tick every order type the court is making." testId="refer-step-assessments">
         <fieldset className="rounded-md border border-input bg-white p-3" data-testid="refer-report-types">
           <div className="grid gap-3 sm:grid-cols-2">
             {REPORT_TYPES.map(([k, l, locked]) => {
@@ -188,7 +189,12 @@ export function ReferCaseForm({ defaultCourt, onCreated, initialSent = null }) {
             </div>
           ))}
         </div>
-        <Textarea placeholder="Note to the professional (scope, deadlines)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
+        <Textarea placeholder="Instructions to the professional (scope, deadlines, what the court needs)…" value={form.note} onChange={set("note")} className="mt-3 min-h-[70px]" data-testid="refer-note" />
+        <p className="mt-1 text-xs text-muted-foreground">You can attach the signed court-order PDF and refine these instructions from the case page after you submit.</p>
+        <label className="mt-3 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm" data-testid="refer-protective-order-row">
+          <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-red-600" checked={Boolean(form.protective_order)} onChange={(e) => setForm({ ...form, protective_order: e.target.checked })} data-testid="refer-protective-order-checkbox" />
+          <span><span className="font-semibold text-red-800">Protective order in place: parents must never be contacted or scheduled together.</span> <span className="text-red-900/80">The order carries a visible warning, and Align blocks any joint appointment or shared message. Each parent keeps their own private link and thread.</span></span>
+        </label>
         <label className="mt-3 flex items-start gap-3 rounded-md border border-border bg-secondary/40 p-3 text-sm" data-testid="refer-email-parents-row">
           <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-brand-purple" checked={form.email_parents} onChange={(e) => setForm({ ...form, email_parents: e.target.checked })} data-testid="refer-email-parents-checkbox" />
           <span><span className="font-medium">Email both parents their private links now, from the court.</span> <span className="text-muted-foreground">Off: the professional sends the links after accepting (the court never contacts parents). On: Align emails each parent today, naming the court and the professional; replies go to the professional.</span></span>

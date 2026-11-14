@@ -12,6 +12,9 @@ import { CourtLegalSummary } from "@/components/CourtLegalSummary";
 import { ScoreTrendChart } from "@/components/ScoreTrendChart";
 import { ReassessmentCompare } from "@/components/ReassessmentCompare";
 import { JudgeReportGuide } from "@/components/JudgeReportGuide";
+import { CourtOrderUpload } from "@/components/CourtOrderUpload";
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
+import { ProtectiveOrderBanner } from "@/components/ProtectiveOrderBanner";
 
 const Section = ({ n, title, children, testId, id }) => (
   <section id={id} className="scroll-mt-24 rounded-lg border border-border bg-white p-6" data-testid={testId}>
@@ -62,6 +65,7 @@ export default function CourtCase({ sample = false }) {
         {d && ref && (
           <>
             <div className="rounded-lg border border-border bg-white p-6" data-testid="court-case-header">
+              {ref.protective_order && <div className="mb-4"><ProtectiveOrderBanner testId="court-case-protective-top" compact /></div>}
               <p className="text-xs uppercase tracking-widest text-accent font-semibold flex items-center gap-1.5"><Gavel className="h-3.5 w-3.5" /> Court-referred case</p>
               <h1 className="text-3xl font-semibold mt-1">Cause No. {ref.cause_number}{ref.child_initials ? ` · Child ${ref.child_initials}` : ""}</h1>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-sm">
@@ -168,6 +172,20 @@ export default function CourtCase({ sample = false }) {
             <Section n={5} title="Court–Professional Communication" testId="court-case-thread" id="thread">
               {sample ? <p className="text-sm text-muted-foreground" data-testid="court-sample-thread-note">In a live case this is a case-specific, timestamped message thread between the court and the assigned professional, with an AI-neutral summary of open requests. Disabled in the sample.</p> : <CourtThread baseUrl={`/court-dashboard/cases/${ref.id}`} side="court" />}
             </Section>
+
+            {!sample && (
+              <Section n={6} title="Signed Court Order, Instructions & Order History" testId="court-case-order" id="order">
+                {ref.protective_order && <div className="mb-4"><ProtectiveOrderBanner testId="court-case-protective-banner" /></div>}
+                <CourtOrderUpload referral={ref} onChange={load} />
+                {ref.filed_report && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid="court-case-filed-report">
+                    <span className="font-semibold">Final report filed by {ref.professional_name} on {ref.filed_report.filed_at?.slice(0, 10)}:</span>
+                    <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${ref.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid="court-case-filed-report-link">{ref.filed_report.filename}</a>
+                  </div>
+                )}
+                <div className="mt-4"><OrderTimeline baseUrl={`/court-dashboard/cases/${ref.id}`} testId="court-case-timeline" /></div>
+              </Section>
+            )}
           </>
         )}
       </main>

@@ -189,5 +189,5 @@ def _pro_routes(r: APIRouter, get_current_user, require_pro, t: Threads) -> None
     @r.post("/professional/court-referrals/{ref_id}/messages")
     async def pro_post(ref_id: str, body: dict, user=Depends(get_current_user)):
         require_pro(user)
-        ref = await t.load_ref(ref_id, {"professional_id": user["_id"], "status": {"$in": ["accepted", "submitted", "closed"]}})
+        ref = await t.load_ref(ref_id, {"professional_id": user["_id"], "status": {"$in": ["pending", "accepted", "submitted", "closed"]}})  # pending: "ask the court" before accepting
         return await t.post(ref, user, "professional", body.get("text", ""))
