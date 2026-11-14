@@ -152,7 +152,9 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
 
           {o.stage === "in_progress" && <FileWithCourt order={o} onFiled={() => onChange("finished")} />}
           {o.filed_report && (
-            <p className="text-sm" data-testid={`order-filed-report-${o.id}`}><span className="font-semibold">Filed with the court {o.filed_report.filed_at?.slice(0, 10)}:</span> <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${o.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`order-filed-report-link-${o.id}`}>{o.filed_report.filename}</a></p>
+            <p className="flex flex-wrap items-center gap-2 text-sm" data-testid={`order-filed-report-${o.id}`}><span className="font-semibold">Filed with the court {o.filed_report.filed_at?.slice(0, 10)}:</span> <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${o.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`order-filed-report-link-${o.id}`}>{o.filed_report.filename}</a>
+              {o.filed_report.receipt && <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${o.id}/filing-receipt`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-align-green/60 bg-align-green/15 px-3 py-0.5 text-xs font-semibold text-green-900 hover:bg-align-green/25" data-testid={`order-filing-receipt-${o.id}`}><FileText className="h-3.5 w-3.5" /> Filing receipt (PDF)</a>}
+            </p>
           )}
 
           {o.case_id && o.stage !== "new" && o.stage !== "declined" && !o.closed && !o.filed_report && <ParentLinks refId={o.id} onSent={onChange} />}

@@ -1218,6 +1218,40 @@ async def resend_invitation(iid: str, user=Depends(get_current_user)):
     return {"ok": True}
 
 
+@api.post("/joint/reports/{rid}/parents/{role}/resend-link")
+async def resend_parent_link(rid: str, role: str, user=Depends(get_current_user)):
+    """One-tap nudge from the Invite Parents list: re-sends that parent's private link (fresh token if the old one expired). 10-minute throttle per parent."""
+    if role not in ("a", "b"):
+        raise HTTPException(status_code=404, detail="Parent not found")
+    report = await get_joint_report_doc(rid, user)
+    if report.get("created_by") != user["_id"] and report.get("professional_id") != user["_id"]:
+        raise HTTPException(status_code=403, detail="Only the case professional can resend a parent's link")
+    if (report.get("participants") or {}).get(role, {}).get("user_id"):
+        raise HTTPException(status_code=400, detail="This parent has already joined — message them from their private thread instead")
+    last = (report.get("link_resent_at") or {}).get(role)
+    if last and (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() < 600:
+        raise HTTPException(status_code=429, detail="A link was sent to this parent in the last 10 minutes — give them a moment before sending another")
+    inv = await db.invitations.find_one({"report_id": rid, "role": role, "status": "pending"}, {"_id": 0}, sort=[("created_at", -1)])
+    if not inv:
+        raise HTTPException(status_code=404, detail="No pending invitation for this parent")
+    now = datetime.now(timezone.utc).isoformat()
+    spec = InviteSpec(report_id=rid, role=role, invitee_name=inv["invitee_name"], invitee_email=inv["invitee_email"], inviter_name=inv.get("inviter_name") or user.get("name", "A professional"),
+                      child_name=report["child_name"], subject_label=report["subject_label"], code=inv.get("code", ""), via_professional=True, court_ordered=bool(report.get("court_referral_id")))
+    if invite_expired(inv):
+        await db.invitations.update_one({"id": inv["id"]}, {"$set": {"status": "expired", "expired_at": now}})
+        await create_invitation(spec)
+    else:
+        try:
+            await send_invite_email(spec, inv["token"])
+        except Exception as exc:
+            logger.warning("resend-link email failed for %s/%s: %s", rid, role, exc)
+            raise HTTPException(status_code=503, detail="The email could not be sent right now — please try again in a moment")
+    await db.joint_reports.update_one({"id": rid}, {"$set": {f"link_resent_at.{role}": now}})
+    await db.access_events.insert_one({"report_id": rid, "kind": "lifecycle", "action": f"Private link re-sent to Parent {role.upper()} by the professional", "at": now, "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
+    return {"ok": True, "role": role, "sent_to": inv["invitee_email"], "at": now}
+
+
+
 @api.post("/joint/invitations/{iid}/reissue")
 async def reissue_invitation(iid: str, user=Depends(get_current_user)):
     inv = await db.invitations.find_one({"id": iid}, {"_id": 0})

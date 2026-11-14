@@ -473,7 +473,11 @@ async def _case_and_packets(db, x: dict, submitted_only: bool = False) -> tuple[
 
 def file_public(p: dict | None) -> dict | None:
     """Metadata only for a stored PDF (court order / filed report) — never the storage path."""
-    return {k: p.get(k) for k in ("filename", "size", "uploaded_at", "uploaded_by_name", "filed_at")} if p else None
+    if not p:
+        return None
+    out = {k: p.get(k) for k in ("filename", "size", "uploaded_at", "uploaded_by_name", "filed_at", "sha256")}
+    out["receipt"] = bool(p.get("receipt"))
+    return out
 
 
 PROTECTIVE_ORDER_BLOCK = "Protective order in place: the parents must never be contacted or scheduled together. Work with each parent separately."

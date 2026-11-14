@@ -39,14 +39,14 @@ export function FileWithCourt({ order: o, onFiled }) {
 
   const file = async () => {
     setBusy(true);
-    try { await api.post(`/professional/orders/${o.id}/file-with-court`, { note }); toast.success("Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
+    try { const { data } = await api.post(`/professional/orders/${o.id}/file-with-court`, { note }); toast.success(data.filed_report?.receipt ? "Filed with the court — the judge has been notified; your stamped filing receipt is ready" : "Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
 
   return (
     <section className="rounded-lg border border-brand-purple/30 bg-brand-purple/5 p-4" data-testid={`file-with-court-${o.id}`}>
       <h3 className="flex items-center gap-2 text-sm font-semibold"><FileCheck2 className="h-4 w-4 text-brand-purple" /> File the report with the court</h3>
-      <p className="mt-0.5 text-xs text-muted-foreground">Upload the final report as a PDF, then file it. The referring judge receives it in their portal with a notification; the order moves to Orders Processed and the filing goes on the case history.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">Upload the final report as a PDF, then file it. The referring judge receives it in their portal with a notification; the order moves to Orders Processed, the filing goes on the case history, and you get a stamped filing receipt (PDF) for your records.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => upload(e.target.files?.[0])} data-testid={`file-report-input-${o.id}`} />
         <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={pct !== null || busy} data-testid={`file-report-upload-btn-${o.id}`}><Upload className="mr-1 h-4 w-4" /> {pct !== null ? `Uploading ${pct}%` : draft ? "Replace PDF" : "Upload final report (PDF)"}</Button>

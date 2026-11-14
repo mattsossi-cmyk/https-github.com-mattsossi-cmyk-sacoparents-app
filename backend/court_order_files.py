@@ -5,6 +5,7 @@
 - The professional uploads the final report PDF and files it with the court: the judge gets an in-portal notification, the order moves to Orders Processed.
 - One timeline per order: referral → acceptance → links → parents joined → notices signed → assessments → messages → filing.
 """
+import hashlib
 import logging
 import re
 import uuid
@@ -84,7 +85,7 @@ async def _store_pdf(folder: str, ref_id: str, blob: bytes, filename: str, user:
         logger.warning("upload to storage failed for %s/%s: %s", folder, ref_id, exc)
         raise HTTPException(status_code=503, detail=STORAGE_DOWN)
     safe_name = re.sub(r"[^A-Za-z0-9._ -]", "", (filename or "document.pdf").strip())[:120] or "document.pdf"
-    return {"storage_path": stored["path"], "filename": safe_name, "size": len(blob), "uploaded_at": _now(), "uploaded_by": user["_id"], "uploaded_by_name": user.get("name", "")}
+    return {"storage_path": stored["path"], "filename": safe_name, "size": len(blob), "sha256": hashlib.sha256(blob).hexdigest(), "uploaded_at": _now(), "uploaded_by": user["_id"], "uploaded_by_name": user.get("name", "")}
 
 
 async def _serve_pdf(ref: dict, field: str, missing: str) -> Response:
@@ -226,6 +227,15 @@ def build_router(get_current_user) -> APIRouter:
                 raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(m.upper() for m in missing)} must sign the Important Notices before anything can be filed with the court")
         now = _now()
         filed = {**draft, "filed_at": now, "filed_by": user["_id"], "note": body.note.strip()[:1000]}
+        # Stamped receipt for the professional's records — generated now, stored privately, served through our backend only.
+        try:
+            from filing_receipt_pdf import build_filing_receipt_pdf
+            from object_storage import put_object
+            rblob = build_filing_receipt_pdf(ref, filed, case, user.get("name", ""))
+            stored = await put_object(f"sa-coparents-align/filed-reports/{ref_id}/receipt-{uuid.uuid4()}.pdf", rblob, "application/pdf")
+            filed["receipt"] = {"storage_path": stored["path"], "filename": f"Filing receipt - Cause {re.sub(r'[^A-Za-z0-9-]', '', ref.get('cause_number') or '')}.pdf", "size": len(rblob)}
+        except Exception as exc:
+            logger.warning("filing receipt not generated for %s: %s", ref_id, exc)
         await db.court_referrals.update_one({"id": ref_id, "status": "accepted"}, {"$set": {"filed_report": filed, "status": "submitted", "submitted_at": now}, "$unset": {"report_draft": ""}})
         if case:
             await db.joint_reports.update_one({"id": case["id"]}, {"$push": {"filed_reports": {"filename": filed["filename"], "size": filed["size"], "at": now, "by": user["_id"], "by_name": user.get("name", "")}}})
@@ -240,6 +250,21 @@ def build_router(get_current_user) -> APIRouter:
     async def pro_filed_report(ref_id: str, user=Depends(get_current_user)):
         ref = await _pro_referral(ref_id, user)
         return await _serve_pdf(ref, "filed_report" if ref.get("filed_report") else "report_draft", "No report has been uploaded")
+
+    async def _serve_receipt(ref: dict) -> Response:
+        rec = (ref.get("filed_report") or {}).get("receipt")
+        if not rec:
+            raise HTTPException(status_code=404, detail="No filing receipt is available for this order")
+        return await _serve_pdf({"id": ref["id"], "receipt": rec}, "receipt", "No filing receipt is available for this order")
+
+    @r.get("/professional/orders/{ref_id}/filing-receipt")
+    async def pro_filing_receipt(ref_id: str, user=Depends(get_current_user)):
+        return await _serve_receipt(await _pro_referral(ref_id, user))
+
+    @r.get("/court-dashboard/referrals/{ref_id}/filing-receipt")
+    async def judge_filing_receipt(ref_id: str, user=Depends(get_current_user)):
+        _require_judge(user)
+        return await _serve_receipt(await _judge_referral_or_403(ref_id, user))
 
     @r.get("/court-dashboard/referrals/{ref_id}/filed-report")
     async def judge_filed_report(ref_id: str, user=Depends(get_current_user)):
