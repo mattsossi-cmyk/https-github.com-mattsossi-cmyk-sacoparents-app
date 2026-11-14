@@ -18,6 +18,7 @@ import { SharedProfessionals } from "@/components/SharedProfessionals";
 import { InviteCadenceSettings } from "@/components/InviteCadenceSettings";
 import { CaseThreads } from "@/components/ParentThread";
 import { UnreadMessagesPill } from "@/components/UnreadMessagesPill";
+import { CourtNoticeGate } from "@/components/CourtNotices";
 const NO_REPORT = new Set(["agreement", "foundation"]);
 import { CompareView } from "@/components/CompareView";
 import { SampleWalkthrough } from "@/components/SampleWalkthrough";
@@ -146,6 +147,7 @@ export default function JointReport() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+        {detail.my_role && <CourtNoticeGate caseId={id} />}
         <div className="no-print bg-white border border-border rounded-lg p-6 mb-8" data-testid="joint-status-card">
           <p className="text-xs uppercase tracking-widest text-accent font-semibold">{detail.subject_label}</p>
           <h1 className="text-2xl font-semibold mt-1" data-testid="joint-status-title">{detail.child_name ? `${detail.child_name} — Joint Report` : "Joint Report"}</h1>

@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ReplyTemplates } from "@/components/orders/ReplyTemplates";
 
 const when = (iso) => (iso ? iso.slice(0, 16).replace("T", " ") : "");
+const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
+const linkify = (text) => (text || "").split(URL_RE).map((part, i) => (URL_RE.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-brand-purple underline break-all" data-testid="parent-msg-link">{part}</a> : part));
 
 // One private thread: a parent and the assigned professional. `side` is who is looking ("professional" | "parent").
 export function ParentThread({ caseId, thread, side, title, hint, messages, joined = true, disabled = false, onPosted, compact = false, parentName = "", professionalName = "", seen = null }) {
@@ -39,7 +41,7 @@ export function ParentThread({ caseId, thread, side, title, hint, messages, join
               {m.new && <span className="ml-2 inline-flex items-center rounded-full bg-brand-purple px-2 py-0.5 text-[10px] font-bold uppercase text-white" data-testid={`parent-msg-new-${m.id}`}>New</span>}
               {side === "professional" && m.triage?.category === "urgent_safety" && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white" data-testid={`parent-msg-flag-${m.id}`}><ShieldAlert className="h-3 w-3" /> Safety wording · review</span>}
             </p>
-            <p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{m.text}</p>
+            <p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{linkify(m.text)}</p>
           </li>
         ))}
       </ul>

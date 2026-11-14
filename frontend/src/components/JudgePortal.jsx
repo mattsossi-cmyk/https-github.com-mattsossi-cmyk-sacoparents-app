@@ -44,6 +44,9 @@ export function CaseSidebar({ refs, selectedId, onSelect, search, setSearch }) {
             <div className="mt-1 font-mono text-[11px] text-muted-foreground">{x.case_code || "—"}{x.child_initials ? ` · Child ${x.child_initials}` : ""}</div>
             <div className="mt-1 text-sm text-muted-foreground">{x.professional_name}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2"><StatusBadge status={caseStatus(x)} />{x.hearing_date && <span className={`text-xs ${x.overdue ? "font-semibold text-red-700" : "text-muted-foreground"}`}>Hearing {x.hearing_date}</span>}</div>
+            {x.parents_progress && x.status !== "declined" && x.status !== "closed" && (x.stage?.index ?? 0) < 6 && (
+              <div className="mt-2 text-[11px] text-muted-foreground" data-testid={`court-case-progress-${x.id}`}>Progress · A {x.parents_progress.a?.assessment ?? 0}% · B {x.parents_progress.b?.assessment ?? 0}%</div>
+            )}
           </button>
         ))}
       </div>
@@ -77,21 +80,41 @@ export function CaseOverview({ x, d, hearing }) {
 export function ParentStatus({ x, d }) {
   const focused = (x.requested_reports || []).filter((r) => r.key !== "co_parenting").map((r) => r.label);
   const done = (label) => d?.checklist?.find((c) => c.label === label)?.done;
-  const parents = [["Parent A", x.parent_a_name, done("Parent A completed assessment")], ["Parent B", x.parent_b_name, done("Parent B completed assessment")]];
+  const progress = d?.parents_progress || x.parents_progress;
+  const parents = [["Parent A", x.parent_a_name, done("Parent A completed assessment"), "a"], ["Parent B", x.parent_b_name, done("Parent B completed assessment"), "b"]];
   return (
     <PortalCard title="Parent Assessment Status" testId="court-parent-status">
       <div className="grid gap-4 md:grid-cols-2">
-        {parents.map(([label, name, ok], i) => (
+        {parents.map(([label, name, ok, role], i) => (
           <div key={label} className="rounded-xl border border-border p-4" data-testid={`court-parent-${i ? "b" : "a"}`}>
             <div className="flex items-center justify-between"><h4 className="font-semibold">{label}{name ? ` · ${name}` : ""}</h4><StatusBadge status={!x.case_id ? "Not Ready" : ok ? "Complete" : "Pending"} /></div>
             <div className="mt-4 text-sm text-muted-foreground">Co-Parenting Assessment</div>
+            {x.case_id && progress?.[role] && (
+              <div className="mt-2 space-y-2" data-testid={`court-parent-progress-${role}`}>
+                <ProgressBar label={progress[role].assessment_label || "Assessment"} pct={progress[role].assessment} testId={`court-parent-progress-${role}-assessment`} />
+                <ProgressBar label={progress[role].foundation_shared ? "Foundation Statement · included" : "Foundation Statement"} pct={progress[role].foundation} testId={`court-parent-progress-${role}-foundation`} />
+                <p className="text-[11px] text-muted-foreground" data-testid={`court-parent-notice-${role}`}>{progress[role].notice_ack_at ? `Court-referred notices confirmed ${progress[role].notice_ack_at.slice(0, 10)}` : "Court-referred notices not yet confirmed"}</p>
+              </div>
+            )}
             {focused.length > 0 && <div className="mt-3"><div className="text-xs uppercase tracking-wide text-muted-foreground">Focused Assessments</div>
               <div className="mt-2 flex flex-wrap gap-2">{focused.map((f) => <span key={f} className="rounded-lg bg-brand-purple/5 px-3 py-1 text-xs font-medium text-brand-purple">{f}</span>)}</div></div>}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[11px] text-muted-foreground">Completion status only — raw parent answers are never shown to the court.</p>
+      <p className="mt-3 text-[11px] text-muted-foreground">Completion status and percentages only (counts of answered items) — raw parent answers are never shown to the court.</p>
     </PortalCard>
+  );
+}
+
+function ProgressBar({ label, pct, testId }) {
+  const v = Math.max(0, Math.min(100, Number(pct) || 0));
+  return (
+    <div data-testid={testId}>
+      <div className="flex items-center justify-between text-xs"><span className="text-muted-foreground">{label}</span><span className="font-semibold text-foreground">{v}%</span></div>
+      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <div className={`h-full rounded-full ${v >= 100 ? "bg-align-green" : "bg-brand-purple"}`} style={{ width: `${v}%` }} />
+      </div>
+    </div>
   );
 }
 

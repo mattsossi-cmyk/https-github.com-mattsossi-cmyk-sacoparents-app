@@ -21,7 +21,7 @@ STAGES = ("new", "in_progress", "finished", "declined")
 STEPS = {"links_not_sent": "Send both parents their private links", "awaiting_parents": "Waiting for the parents to complete their assessments",
          "parents_complete": "Both parents complete — open the Joint Report", "report_in_review": "Joint Report in your review — write the Professional Statement and submit to the court"}
 DEFAULT_REPLY_TEMPLATES = {
-    "welcome": "Hello {parent}, I'm {professional}, the professional assigned to your family's case. Everything we need to discuss happens here inside SA CoParents Align — not by email. Your first step is the private safety check-in, then your assessment. Take your time, and ask me anything here.",
+    "welcome": "Hello {parent}, I'm {professional}, the professional assigned to your family's case. Everything we need to discuss happens here inside SA CoParents Align — not by email. Your first step is the private safety check-in, then your assessment. A short video explains the whole process: {video} Take your time, and ask me anything here.",
     "reminder": "Hello {parent}, a gentle reminder that your assessment is still waiting. It takes about 20–30 minutes and you can pause and come back. Once both parents have finished, I can prepare the Joint Report.",
     "next_steps": "Hello {parent}, thank you — your part is complete. Next, I review the Joint Report and prepare my Professional Statement for the court. I'll message you here if I need anything else, and you'll see here when the report goes to the court.",
 }
@@ -105,13 +105,20 @@ def _progress(case: dict, role: str, stmt: dict | None) -> dict:
         assessment = 0
     shared = bool((responses.get(role) or {}).get("foundation")) or bool((case.get("foundation_imports") or {}).get(role))
     return {"assessment": assessment, "assessment_label": "Co-Parenting Agreement" if case.get("kind") == "agreement" else (case.get("subject_label") or "Assessment"),
-            "foundation": 100 if shared else _foundation_pct(stmt), "foundation_shared": shared, "updated_at": prog.get("updated_at")}
+            "foundation": 100 if shared else _foundation_pct(stmt), "foundation_shared": shared, "updated_at": prog.get("updated_at"),
+            "notice_ack_at": (((case.get("court_notice_ack") or {}).get(role) or {}).get("at")) if case.get("court_referral_id") else None}
 
 
 async def _statements_for(cases: list[dict]) -> dict[str, dict]:
     uids = [((c.get("participants") or {}).get(r) or {}).get("user_id") for c in cases for r in ("a", "b")]
     uids = [u for u in uids if u]
     return {s["user_id"]: s async for s in db.foundation_statements.find({"user_id": {"$in": uids}}, {"_id": 0, "user_id": 1, "fields": 1})} if uids else {}
+
+
+async def parents_progress_for_cases(cases: list[dict]) -> dict[str, dict]:
+    """{case_id: {a: progress, b: progress}} — percentages only (for the judge's status card and the Orders portal)."""
+    stmts = await _statements_for(cases)
+    return {c["id"]: {r: _progress(c, r, stmts.get(((c.get("participants") or {}).get(r) or {}).get("user_id"))) for r in ("a", "b")} for c in cases}
 
 
 def _case_view(case: dict | None, stmts: dict | None = None) -> dict | None:
@@ -200,6 +207,38 @@ def _nudge_html(link: str) -> str:
             "<p>You have a new message from your professional in SA CoParents Align.</p>"
             f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:6px">Sign in to read it</a></p>'
             f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. Messages stay inside Align; this email never contains their content.</p></td></tr></table>')
+
+
+def _reminder_html(link: str) -> str:
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            "<p>A gentle reminder: a message from your professional has been waiting for you in SA CoParents Align for a few days.</p>"
+            f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:6px">Sign in to read it</a></p>'
+            f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. This is the only reminder for that message; its content is never emailed.</p></td></tr></table>')
+
+
+async def run_unopened_message_reminders(db, send_email, app_url, logger, days: int = 3) -> int:
+    """Daily: one neutral reminder per parent thread for professional notes still unopened after `days`. Each note is reminded at most once."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    pipeline = [{"$match": {"from": "professional", "read_at": None, "reminder_sent_at": {"$exists": False}, "at": {"$lte": cutoff}}},
+                {"$group": {"_id": {"c": "$case_id", "t": "$thread"}, "ids": {"$push": "$id"}}}]
+    sent = 0
+    async for g in db.parent_messages.aggregate(pipeline):
+        cid, thread = g["_id"]["c"], g["_id"]["t"]
+        await db.parent_messages.update_many({"id": {"$in": g["ids"]}}, {"$set": {"reminder_sent_at": _now()}})
+        doc = await db.joint_reports.find_one({"id": cid}, {"_id": 0, "id": 1, "participants": 1, "archived": 1, "closed_at": 1})
+        if not doc or doc.get("archived") or doc.get("closed_at"):
+            continue
+        uid = ((doc.get("participants") or {}).get(thread) or {}).get("user_id")
+        parent = await db.users.find_one({"_id": uid}, {"email": 1}) if uid else None
+        if not parent or not parent.get("email"):
+            continue
+        try:
+            await send_email(to=parent["email"], case_id=cid, kind="parent_message_reminder", to_role=f"Parent {thread.upper()}",
+                             subject="A message is still waiting for you in SA CoParents Align", html=_reminder_html(f"{app_url()}/joint/{cid}#messages"))
+            sent += 1
+        except Exception as exc:
+            logger.warning("parent message reminder failed for case %s: %s", cid, exc)
+    return sent
 
 
 def _flag_html(case_code: str, link: str) -> str:

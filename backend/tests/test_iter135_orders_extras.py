@@ -119,10 +119,14 @@ def test_invitation_email_carries_court_ordered_video_and_assets_serve():
     spec = InviteSpec(report_id="r", role="a", invitee_name="Ann", invitee_email="a@example.com", inviter_name="Pro", child_name="Jo", subject_label="Co-Parenting", code="SA-1", via_professional=True, court_ordered=True)
     html = _invite_email_content(spec, "tok")[1]
     assert "/court-ordered" in html and "court-ordered-parents-thumb.jpg" in html
+    assert "does not create an attorney-client relationship" in html and "About your court-appointed professional" in html
+    assert "IMPORTANT PRIVACY NOTICE" in html and "Confidentiality and Protection of Your Information" in html and "mandatory reporting requirements" in html
+    assert "Please confirm when you sign in" in html and "Agreement Starts with Alignment." in html
     plain = _invite_email_content(InviteSpec(report_id="r", role="a", invitee_name="Ann", invitee_email="a@example.com", inviter_name="Pro", child_name="Jo", subject_label="Co-Parenting", code="SA-1"), "tok")[1]
     assert "/court-ordered" not in plain  # private (non-court) cases keep the plain invitation
     court_html = _court_invite_html({"court_name": "Court", "cause_number": "1"}, {"name": "Pro"}, {"token": "t", "invitee_name": "Ann", "code": "SA-1"}, "Align")
-    assert "court-ordered-parents-thumb.jpg" in court_html
+    assert "court-ordered-parents-thumb.jpg" in court_html and "does not create an attorney-client relationship" in court_html
+    assert "attorney-client" not in plain
     for path, ctype in (("/court-ordered-parents.mp4", "video/mp4"), ("/court-ordered-parents-poster.jpg", "image/jpeg"), ("/court-ordered-parents-thumb.jpg", "image/jpeg"), ("/api/media/captions/court-ordered-parents.vtt", "text/vtt")):
         r = requests.get(f"{ROOT}{path}", timeout=20, headers={"Range": "bytes=0-100"} if path.endswith(".mp4") else {})
         assert r.status_code in (200, 206) and ctype in r.headers.get("content-type", ""), (path, r.status_code, r.headers.get("content-type"))

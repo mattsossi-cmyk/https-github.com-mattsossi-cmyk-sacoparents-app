@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Gavel, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
 import { COURT_ORDERED_TRANSCRIPT } from "@/data/courtOrderedTranscript";
+import { CourtNoticesText, fetchCourtNotices } from "@/components/CourtNotices";
 
 export const COURT_ORDERED_STEPS = [
   ["Getting started", "Download the free SA CoParents app or use your computer at sacoparentsalign.com, and create your personal account."],
@@ -24,6 +26,8 @@ export const CourtOrderedVideoCard = ({ page, compact = false, className = "" })
 );
 
 export default function CourtOrdered() {
+  const [notices, setNotices] = useState(null);
+  useEffect(() => { fetchCourtNotices().then(setNotices); }, []);
   return (
     <div className="min-h-screen bg-background" data-testid="court-ordered-page">
       <header className="bg-white border-b border-border">
@@ -37,6 +41,11 @@ export default function CourtOrdered() {
         <h1 className="mt-2 text-3xl font-semibold sm:text-4xl lg:text-5xl" data-testid="court-ordered-title">You've received a court order.<br className="hidden sm:block" /> Here's what happens next.</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground">The court has appointed a neutral professional to work with your family. Watch the walkthrough, then start with step one — you complete everything on your own, privately, and nothing you enter is shown to the other parent.</p>
         <div className="mt-8"><CourtOrderedVideoCard page="court-ordered" /></div>
+        <section className="mt-8" data-testid="court-ordered-professional-notice">
+          <h2 className="text-base font-semibold text-[#1F2A44] md:text-lg">Two notices every court-referred parent receives</h2>
+          <p className="mt-1 text-sm text-muted-foreground">They are included in your invitation email, and you confirm you have read them when you open your case.</p>
+          <div className="mt-4"><CourtNoticesText notices={notices} /></div>
+        </section>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2" data-testid="court-ordered-steps">
           {COURT_ORDERED_STEPS.map(([title, text], i) => (
             <li key={title} className="rounded-lg border border-border bg-white p-5" data-testid={`court-ordered-step-${i + 1}`}>

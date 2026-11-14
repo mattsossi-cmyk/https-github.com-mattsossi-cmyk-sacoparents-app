@@ -1993,6 +1993,8 @@ from pro_profile import build_router as _build_pro_profile_router  # noqa: E402
 app.include_router(_build_pro_profile_router(get_current_user), prefix="/api")
 from orders import build_router as _build_orders_router  # noqa: E402
 app.include_router(_build_orders_router(get_current_user), prefix="/api")
+from court_notices import build_router as _build_court_notices_router  # noqa: E402
+app.include_router(_build_court_notices_router(get_current_user), prefix="/api")
 from court_auth import build_router as _build_court_auth_router  # noqa: E402
 app.include_router(_build_court_auth_router(get_current_user), prefix="/api")
 

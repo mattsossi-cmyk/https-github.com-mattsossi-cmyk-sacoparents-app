@@ -164,6 +164,22 @@ class InviteSpec:
     court_ordered: bool = False  # True: include the parents' "You've received a court order — what happens next?" video
 
 
+COURT_PROFESSIONAL_NOTICE = (
+    "The court has assigned you to work with a designated SA CoParents professional. The professional may be a licensed attorney or a licensed mental health professional. "
+    "Interacting with the professional on the app does not create an attorney-client relationship, nor does it create a therapeutic relationship between you and the mental health professional. "
+    "The court has appointed these professionals to help you, in part, to work within the SA CoParents Align system and generate, through the app, Foundation Statements and Co-Parenting Agreements. "
+    "Editing the statements, editing the Co-Parenting Agreement, providing them to your therapist, and reviewing them with your attorney for final review and submission is something you will be responsible for. "
+    "The professional's job is then to create an alignment report to the court based upon the statements prepared by both parents."
+)
+
+
+def court_professional_notice_html() -> str:
+    """Email block for court-referred parents: the professional notice, the privacy notice and the acknowledgement box (court_notices.py)."""
+    from court_notices import court_notices_email_html
+    return court_notices_email_html()
+
+
+
 def court_ordered_video_html() -> str:
     """Email block: thumbnail + link to the parents' court-order explainer video (replaces the general overview for parents)."""
     base = app_url()
@@ -191,7 +207,7 @@ def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:
         "<p>Your private participation code is:</p>"
         f'<p><strong style="font-size:18px;letter-spacing:2px">{escape(spec.code)}</strong></p>'
         "<p>This invitation includes a private check-in before the assessment. Please complete it on a device only you can access.</p>"
-        + (court_ordered_video_html() if spec.court_ordered else "") +
+        + (court_ordered_video_html() + court_professional_notice_html() if spec.court_ordered else "") +
         "<p>Please use the link below to complete your individual SA CoParents assessment.</p>"
         "<p>Your individual responses are completed privately. Your co-parent will complete their own "
         "assessment separately. The Joint Alignment process is designed to identify areas of shared "

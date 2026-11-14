@@ -21,6 +21,9 @@ export function ParentProgress({ orderId, role, participant, seen }) {
       {seen && seen.sent > 0 && (
         <p className="mt-2 text-[11px]" data-testid={`order-parent-seen-${orderId}-${role}`}>{seen.last_seen_at ? <span className="text-green-800">Opened your messages · {seen.last_seen_at.slice(0, 16).replace("T", " ")}{seen.unseen ? ` · ${seen.unseen} not yet seen` : ""}</span> : <span className="text-yellow-900">Has not opened your messages yet</span>}</p>
       )}
+      {participant.joined && (
+        <p className="mt-1 text-[11px]" data-testid={`order-parent-notice-${orderId}-${role}`}>{p.notice_ack_at ? <span className="text-green-800">Confirmed the court-referred notices · {p.notice_ack_at.slice(0, 10)}</span> : <span className="text-yellow-900">Has not yet confirmed the court-referred notices</span>}</p>
+      )}
     </div>
   );
 }

@@ -115,9 +115,11 @@ async def cron_follow_up_reminder(request: Request):
         return ack
     asyncio.create_task(run_follow_up_reminders())
     from legal_lens import run_reassessment_reminders
+    from orders import run_unopened_message_reminders
     from safety_screening import run_screening_reminders
     asyncio.create_task(run_reassessment_reminders(db, send_email, app_url, EMAIL_FROM_NAME, logger))
     asyncio.create_task(run_screening_reminders(db, send_email, app_url, EMAIL_FROM_NAME, logger))
+    asyncio.create_task(run_unopened_message_reminders(db, send_email, app_url, logger))
     from safety_invites import run_invite_reminders
     asyncio.create_task(run_invite_reminders())
     # Retention Engine (retention.run_retention) is built but intentionally NOT scheduled — owner has it PAUSED pending report sign-off.

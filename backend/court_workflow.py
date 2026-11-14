@@ -597,14 +597,14 @@ async def _open_case_for_referral(db, ref: dict, pro: dict) -> tuple[dict, list]
 
 def _court_invite_html(ref: dict, pro: dict, inv: dict, email_from_name: str) -> str:
     from core import invite_link
-    from joint_helpers import court_ordered_video_html
+    from joint_helpers import court_ordered_video_html, court_professional_notice_html
     link = invite_link(inv["token"])
     return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
             f"<p>Hi {escape(inv.get('invitee_name') or 'there')},</p>"
             f"<p>The <strong>{escape(ref.get('court_name') or 'court')}</strong> (Cause No. {escape(ref['cause_number'])}) has referred your family to SA CoParents Align and asked "
             f"<strong>{escape(pro.get('name', 'an approved professional'))}</strong> to guide the process. It begins with a short private check-in, then your own assessment, each completed on your own and in your own time. "
             "Nothing you enter is shown to the other parent.</p>"
-            + court_ordered_video_html() +
+            + court_ordered_video_html() + court_professional_notice_html() +
             "<p>Please complete it on a device only you can access.</p>"
             f'<p>Your private participation code is:</p><p><strong style="font-size:18px;letter-spacing:2px">{escape(inv["code"])}</strong></p>'
             f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px">Get started privately</a></p>'
@@ -663,8 +663,11 @@ def _judge_case_routes(c: Ctx) -> APIRouter:
     @r.get("/court-dashboard/referrals")
     async def judge_referrals(user=Depends(get_current_user)):
         await require_judge(user)
+        from orders import parents_progress_for_cases
         refs = await db.court_referrals.find({"judge_id": user["_id"]}, {"_id": 0}).sort("created_at", -1).to_list(300)
-        return [_judge_row(x, *await _case_and_packets(db, x), referral_public) for x in refs]
+        loaded = [(x, *await _case_and_packets(db, x)) for x in refs]
+        progress = await parents_progress_for_cases([case for _, case, _ in loaded if case])
+        return [{**_judge_row(x, case, packets, referral_public), "parents_progress": progress.get(case["id"]) if case else None} for x, case, packets in loaded]
 
     @r.post("/court-dashboard/referrals/{ref_id}/refresh-summary")
     async def refresh_summary(ref_id: str, user=Depends(get_current_user)):
@@ -681,7 +684,9 @@ def _judge_case_routes(c: Ctx) -> APIRouter:
         await require_judge(user)
         x = await _load_judge_referral(db, ref_id, user)
         case, packets = await _case_and_packets(db, x, submitted_only=True)
-        return judicial_case_payload(x, case, packets, referral_public)
+        from orders import parents_progress_for_cases
+        progress = (await parents_progress_for_cases([case])).get(case["id"]) if case else None
+        return {**judicial_case_payload(x, case, packets, referral_public), "parents_progress": progress}
 
     @r.patch("/court-dashboard/referrals/{ref_id}/hearing-date")
     async def set_hearing_date(ref_id: str, body: HearingDateIn, user=Depends(get_current_user)):

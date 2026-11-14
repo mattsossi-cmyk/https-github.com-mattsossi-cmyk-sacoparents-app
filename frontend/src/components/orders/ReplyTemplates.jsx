@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Pencil, Zap } from "lucide-react";
+import { Copy, Pencil, PlayCircle, Zap } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
+export const PARENT_VIDEO_URL = `${window.location.origin}/court-ordered`;
 let cache = null; // one fetch per page load; shared by every thread on the page
 const fetchTemplates = () => (cache ||= api.get("/me/reply-templates").then((r) => r.data.templates).catch(() => { cache = null; return []; }));
-const fill = (text, vars) => text.replace(/\{parent\}/g, vars.parent || "there").replace(/\{professional\}/g, vars.professional || "your professional");
+const fill = (text, vars) => text.replace(/\{parent\}/g, vars.parent || "there").replace(/\{professional\}/g, vars.professional || "your professional").replace(/\{video\}/g, PARENT_VIDEO_URL);
 
 // Three one-tap replies for the professional. Tap = fills the message box (still editable before sending); Edit = save your own wording.
+// {parent}, {professional} and {video} (link to the parents' court-order video) are filled in on tap.
 export function ReplyTemplates({ parentName, professionalName, onPick, thread }) {
   const [templates, setTemplates] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -32,6 +34,8 @@ export function ReplyTemplates({ parentName, professionalName, onPick, thread })
         {templates.map((t) => (
           <button key={t.key} type="button" onClick={() => onPick(fill(t.text, { parent: parentName, professional: professionalName }))} className="rounded-full border border-brand-purple/30 bg-brand-purple/5 px-3 py-1 text-xs font-medium text-brand-purple hover:bg-brand-purple/10" data-testid={`reply-template-${thread}-${t.key}`}>{t.label}</button>
         ))}
+        <button type="button" onClick={() => onPick(`Hello ${parentName || "there"}, this short video (3 min 46 s) explains what happens next on a court-ordered case: ${PARENT_VIDEO_URL}`)} className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/10" data-testid={`reply-template-${thread}-video`}><PlayCircle className="h-3 w-3" /> Video link</button>
+        <button type="button" onClick={() => navigator.clipboard?.writeText(PARENT_VIDEO_URL).then(() => toast.success("Video link copied")).catch(() => toast.error("Could not copy — the link is " + PARENT_VIDEO_URL))} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" aria-label="Copy the parent video link" data-testid={`reply-video-copy-${thread}`}><Copy className="h-3 w-3" /> Copy link</button>
         <button type="button" onClick={() => { setDraft(Object.fromEntries(templates.map((t) => [t.key, t.text]))); setEditing((v) => !v); }} className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" data-testid={`reply-templates-edit-${thread}`}><Pencil className="h-3 w-3" /> {editing ? "Close" : "Edit replies"}</button>
       </div>
       {editing && (
