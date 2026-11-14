@@ -6,7 +6,7 @@ import api, { formatApiError } from "@/lib/api";
 import { BrandLogo } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NoticeWithCheckbox, allTicked, noticeIds } from "@/components/CourtNotices";
+import { NoticeWithCheckbox, ConfirmSend, allTicked, noticeIds } from "@/components/CourtNotices";
 
 // Public page reached from the "Read and acknowledge" button in the invitation email. The private-link token identifies the parent.
 export default function Acknowledge() {
@@ -16,10 +16,12 @@ export default function Acknowledge() {
   const [ticked, setTicked] = useState({});
   const [name, setName] = useState("");
   const [attorney, setAttorney] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get(`/invitations/${token}/notice`).then((r) => setInfo(r.data)).catch((e) => setError(formatApiError(e))); }, [token]);
 
   const sign = async () => {
+    setConfirming(false);
     setBusy(true);
     try {
       const { data } = await api.post(`/invitations/${token}/notice-ack`, { signature_name: name, accepted: noticeIds(info), attorney_email: attorney });
@@ -54,12 +56,13 @@ export default function Acknowledge() {
                 <label htmlFor="ack-name" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Type your full name to sign all three</label>
                 <Input id="ack-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className="mt-1 h-11" autoComplete="name" data-testid="acknowledge-signature-input" />
               </div>
-              <Button onClick={sign} disabled={!allTicked(info, ticked) || name.trim().length < 2 || busy} className="h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90" data-testid="acknowledge-sign-btn">{busy ? "Saving…" : "I understand — sign"}</Button>
+              <Button onClick={() => (attorney.trim() ? setConfirming(true) : sign())} disabled={!allTicked(info, ticked) || name.trim().length < 2 || busy || confirming} className="h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90" data-testid="acknowledge-sign-btn">{busy ? "Saving…" : "I understand — sign"}</Button>
             </div>
             <div className="mt-3">
               <label htmlFor="ack-attorney" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Also send a signed copy to my attorney (optional)</label>
               <Input id="ack-attorney" type="email" value={attorney} onChange={(e) => setAttorney(e.target.value)} placeholder="attorney@lawfirm.com" className="mt-1 h-11 sm:max-w-sm" autoComplete="email" data-testid="acknowledge-attorney-input" />
             </div>
+            {confirming && <ConfirmSend email={attorney} label="Sign and send a copy of the signed PDF to" onYes={sign} onNo={() => setConfirming(false)} testPrefix="acknowledge-attorney-confirm" />}
             <p className="mt-2 text-xs text-muted-foreground">Only your typed name, the date and the notice version are recorded. No case information is shown on this page. Your attorney receives the signed PDF only — never your private link.</p>
           </div>
         )}

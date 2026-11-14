@@ -54,12 +54,24 @@ export function NoticeWithCheckbox({ notices, id, checked, onChange, testPrefix 
 export const allTicked = (notices, ticked) => (notices?.notices || []).every((n) => ticked[n.id]);
 export const noticeIds = (notices) => (notices?.notices || []).map((n) => n.id);
 
+// "Send to jsmith@lawfirm.com?" — one explicit confirmation before a signed PDF leaves for counsel.
+export function ConfirmSend({ email, label, onYes, onNo, testPrefix }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-brand-purple/40 bg-brand-purple/5 p-3 text-sm" role="alertdialog" aria-live="polite" data-testid={testPrefix}>
+      <span>{label} <strong className="break-all" data-testid={`${testPrefix}-email`}>{email.trim()}</strong>? Please check the spelling — the PDF goes to this address.</span>
+      <Button size="sm" onClick={onYes} className="h-8 rounded-full bg-brand-purple px-4 text-white hover:bg-brand-purple/90" data-testid={`${testPrefix}-yes`}>Yes, send</Button>
+      <Button size="sm" variant="outline" onClick={onNo} className="h-8 rounded-full" data-testid={`${testPrefix}-no`}>Fix the address</Button>
+    </div>
+  );
+}
+
 // Parent's case page: the three notices, each with an "I have read and understand" box, one typed signature. Stored per parent per case (backend court-notice-ack).
 export function CourtNoticeGate({ caseId, onState }) {
   const [state, setState] = useState(null);
   const [ticked, setTicked] = useState({});
   const [name, setName] = useState("");
   const [attorney, setAttorney] = useState("");
+  const [confirmTo, setConfirmTo] = useState(null); // {mode: "sign" | "resend"} — "Send to …?" step guards against a mistyped attorney address
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => { api.get(`/joint/reports/${caseId}/court-notice`).then((r) => { setState(r.data); setAttorney(r.data.attorney_email || ""); }).catch(() => setState({ required: false })); }, [caseId]);
@@ -67,6 +79,7 @@ export function CourtNoticeGate({ caseId, onState }) {
   useEffect(() => { onState?.(gateOpen); }, [gateOpen, onState]);
   if (!state?.required) return null;
   const confirm = async () => {
+    setConfirmTo(null);
     setBusy(true);
     try {
       const { data } = await api.post(`/joint/reports/${caseId}/court-notice-ack`, { signature_name: name, accepted: noticeIds(state), attorney_email: attorney });
@@ -74,6 +87,7 @@ export function CourtNoticeGate({ caseId, onState }) {
     } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
   const sendAttorney = async () => {
+    setConfirmTo(null);
     setBusy(true);
     try {
       const { data } = await api.post(`/joint/reports/${caseId}/court-notice-receipt/attorney`, { email: attorney });
@@ -81,6 +95,10 @@ export function CourtNoticeGate({ caseId, onState }) {
     } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
   const receipt = `${process.env.REACT_APP_BACKEND_URL}/api/joint/reports/${caseId}/court-notice-receipt.pdf`;
+  const confirmBox = confirmTo && (
+    <ConfirmSend email={attorney} onYes={confirmTo.mode === "sign" ? confirm : sendAttorney} onNo={() => setConfirmTo(null)} testPrefix="court-notice-attorney-confirm"
+      label={confirmTo.mode === "sign" ? "Sign and send a copy of the signed PDF to" : "Send the signed PDF to"} />
+  );
   if (state.acknowledged) {
     const a = state.acknowledged;
     return (
@@ -93,9 +111,10 @@ export function CourtNoticeGate({ caseId, onState }) {
             <label htmlFor="court-notice-attorney-email" className="text-[11px] font-semibold uppercase tracking-wide text-green-900/70">Send a copy to my attorney</label>
             <Input id="court-notice-attorney-email" type="email" value={attorney} onChange={(e) => setAttorney(e.target.value)} placeholder="attorney@lawfirm.com" className="mt-0.5 h-9 w-64 bg-white" autoComplete="email" data-testid="court-notice-attorney-input" />
           </div>
-          <Button size="sm" variant="outline" onClick={sendAttorney} disabled={busy || !attorney.trim()} className="h-9 rounded-full border-green-700/40 bg-white text-green-900 hover:bg-green-100" data-testid="court-notice-attorney-send-btn">{busy ? "Sending…" : a.attorney_sent_at ? "Send again" : "Send to my attorney"}</Button>
+          <Button size="sm" variant="outline" onClick={() => setConfirmTo({ mode: "resend" })} disabled={busy || !attorney.trim() || !!confirmTo} className="h-9 rounded-full border-green-700/40 bg-white text-green-900 hover:bg-green-100" data-testid="court-notice-attorney-send-btn">{busy ? "Sending…" : a.attorney_sent_at ? "Send again" : "Send to my attorney"}</Button>
           {a.attorney_sent_at && <span className="text-xs" data-testid="court-notice-attorney-sent">Sent to {a.attorney_email} · {a.attorney_sent_at.slice(0, 10)}</span>}
         </div>
+        {confirmBox}
         {open && <div className="mt-3"><CourtNoticesText notices={state} compact /></div>}
       </div>
     );
@@ -113,12 +132,13 @@ export function CourtNoticeGate({ caseId, onState }) {
           <label htmlFor="court-notice-signature" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Type your full name to sign all three</label>
           <Input id="court-notice-signature" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className="mt-1 h-11" autoComplete="name" data-testid="court-notice-signature-input" />
         </div>
-        <Button onClick={confirm} disabled={!allTicked(state, ticked) || name.trim().length < 2 || busy} className="h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90" data-testid="court-notice-ack-btn">{busy ? "Saving…" : "I understand — sign and continue"}</Button>
+        <Button onClick={() => (attorney.trim() ? setConfirmTo({ mode: "sign" }) : confirm())} disabled={!allTicked(state, ticked) || name.trim().length < 2 || busy || !!confirmTo} className="h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90" data-testid="court-notice-ack-btn">{busy ? "Saving…" : "I understand — sign and continue"}</Button>
       </div>
       <div className="mt-3">
         <label htmlFor="court-notice-attorney" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Also send a signed copy to my attorney (optional)</label>
         <Input id="court-notice-attorney" type="email" value={attorney} onChange={(e) => setAttorney(e.target.value)} placeholder="attorney@lawfirm.com" className="mt-1 h-11 sm:max-w-sm" autoComplete="email" data-testid="court-notice-attorney-input" />
       </div>
+      {confirmBox}
       <p className="mt-2 text-xs text-muted-foreground">Your typed name, the date and the notice version are recorded with your case. Nothing else is added. Your attorney receives the signed PDF only — never your private link.</p>
     </div>
   );

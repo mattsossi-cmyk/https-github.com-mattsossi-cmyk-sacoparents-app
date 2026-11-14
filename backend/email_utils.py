@@ -48,6 +48,12 @@ def _same_site(shown: str, real: str) -> bool:
 
 
 class _EmailScan(HTMLParser):
+    @classmethod
+    def urls_of(cls, html: str) -> list[str]:
+        s = cls()
+        s.feed(html)
+        return s.urls
+
     def __init__(self):
         super().__init__()
         self.tags, self.urls, self.anchors = set(), [], []
@@ -204,7 +210,8 @@ async def send_email_detailed(*, to: str, subject: str, html: str, reply_to: str
             provider_id, provider = await _post_with_retry(_email_payload(to, subject, html, reply_to)), "emergent"
     if case_id and _COMM_LOGGER:
         try:
-            await _COMM_LOGGER({"case_id": case_id, "kind": kind or "email", "to": to, "to_role": to_role, "subject": subject, "provider": provider, "provider_id": provider_id})
+            await _COMM_LOGGER({"case_id": case_id, "kind": kind or "email", "to": to, "to_role": to_role, "subject": subject, "provider": provider, "provider_id": provider_id,
+                                "attachments": [a["filename"] for a in (attachments or [])], "links": sorted(set(_EmailScan.urls_of(html)))})
         except Exception as exc:
             logger.warning("communications log failed: %s", exc)
     return provider_id, provider

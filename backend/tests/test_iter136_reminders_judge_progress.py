@@ -138,7 +138,11 @@ def test_court_notice_acknowledgement_flow():
     # attorney copy: logged as its own communication to counsel, attachment only (no private link in the body); the address is remembered on the parent's profile
     comm = MONGO.communications.find_one({"case_id": cid, "kind": "notice_ack_attorney_copy"})
     assert comm and comm["to_role"] == "Attorney for Parent A" and comm["to"] == "counsel@example.org"
+    assert comm["attachments"] == [f"important-notices-acknowledgment-{case['case_code']}.pdf"] and comm["links"] == []  # the PDF only — no private link, no link at all
     assert "/acknowledge/" not in cn_mod._attorney_html("Ann", "SA-1", r.json()["acknowledged"]) and "invitations/" not in cn_mod._attorney_html("Ann", "SA-1", r.json()["acknowledged"])
+    receipt_comm = MONGO.communications.find_one({"case_id": cid, "kind": "notice_ack_receipt"})
+    assert receipt_comm["attachments"] and any("/api/invitations/" in u for u in receipt_comm["links"])  # the parent's own receipt carries their private download link
+    assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "emailed to their attorney \\(counsel@example.org\\) at the parent's request on 20"}}) == 1
     assert MONGO.communications.count_documents({"case_id": cid, "kind": "notice_ack_receipt"}) == 1
     assert pa.get(f"{API}/joint/reports/{cid}/court-notice").json()["attorney_email"] == "counsel@example.org"
     assert pa.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 429  # same address within 10 min
@@ -147,6 +151,8 @@ def test_court_notice_acknowledgement_flow():
     assert pb.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 400  # B has not signed
     assert pro.post(f"{API}/joint/reports/{cid}/court-notice-receipt/attorney", json={"email": "counsel@example.org"}).status_code == 403
     assert MONGO.communications.count_documents({"case_id": cid, "kind": "notice_ack_attorney_copy"}) == 2
+    hist = MONGO.joint_reports.find_one({"id": cid}, {"court_notice_ack": 1})["court_notice_ack"]["a"]["attorney_sends"]
+    assert [h["to"] for h in hist] == ["counsel@example.org", "other.counsel@example.org"] and all(h["at"] for h in hist)  # each send recorded for the professional and the court
     assert pa.get(f"{API}/joint/reports/{cid}/court-notice").json()["acknowledged"]["at"]
     assert pa.post(f"{API}/joint/reports/{cid}/court-notice-ack", json={"signature_name": "Other", **both}).json()["acknowledged"]["at"] == r.json()["acknowledged"]["at"]  # idempotent
     pdf = pa.get(f"{API}/joint/reports/{cid}/court-notice-receipt.pdf")
@@ -170,10 +176,14 @@ def test_court_notice_acknowledgement_flow():
     single = judge.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf")
     assert combined.status_code == 200 and len(PdfReader(BytesIO(combined.content)).pages) == len(PdfReader(BytesIO(single.content)).pages) >= 4
     assert "important-notices-acknowledgments-" in combined.headers["content-disposition"]
-    assert new_user(API, "judge", "Other J2").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf").status_code == 404
+    other_judge = new_user(API, "judge", "Other J2").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf")
+    assert other_judge.status_code == 403 and "not referred by you" in other_judge.json()["detail"]
     assert pro.get(f"{API}/court-dashboard/cases/{ref['id']}/notice-acks.pdf").status_code == 403
+    # every court download is written to the case log (single + combined), and never for the refused judge
+    assert MONGO.access_events.count_documents({"report_id": cid, "by_role": "Court", "kind": "download"}) == 3
+    assert MONGO.access_events.count_documents({"report_id": cid, "kind": "download", "action": {"$regex": "^Court downloaded the signed Important Notices acknowledgments \\(Parent A\\)"}}) == 1
     assert new_user(API, "professional", "Other").get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 404
-    assert new_user(API, "judge", "Other J").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf").status_code == 404
+    assert new_user(API, "judge", "Other J").get(f"{API}/court-dashboard/cases/{ref['id']}/notice-ack/a.pdf").status_code == 403  # a judge who did not refer the case: access denied
     assert pa.get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 403
     # professional nudges the parent who has not signed; once a day; never the one who signed
     assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-nudge/a").status_code == 400
@@ -219,7 +229,16 @@ def test_sign_from_invitation_email_carries_over_on_join():
     r = requests.post(f"{API}/invitations/{tok}/notice-ack", json={"signature_name": "Pre Join", "accepted": ["confidentiality", "professional", "ai"]}, timeout=20)
     assert r.status_code == 200 and r.json()["acknowledged"]["via"] == "invitation email"
     assert requests.get(f"{API}/invitations/{tok}/notice", timeout=20).json()["acknowledged"]["signature_name"] == "Pre Join"
-    assert requests.get(f"{API}/invitations/not-a-token/notice", timeout=20).status_code == 404
+    assert requests.get(f"{API}/invitations/not-a-token/notice", timeout=20).json()["detail"] == "This link is not valid"
+    assert requests.get(f"{API}/invitations/{'x' * 300}/notice", timeout=20).status_code == 404
+    # an expired (never accepted) private link reads exactly the same as a bad one
+    tok_b = next(i["link"].split("invite=")[-1] for i in case["invitations"] if i["role"] == "b")
+    MONGO.invitations.update_one({"token": tok_b}, {"$set": {"created_at": "2020-01-01T00:00:00+00:00"}})
+    for path in (f"/invitations/{tok_b}/notice", f"/invitations/{tok_b}/notice-receipt.pdf"):
+        resp = requests.get(f"{API}{path}", timeout=20)
+        assert resp.status_code == 404 and resp.json()["detail"] == "This link is not valid", path
+    assert requests.post(f"{API}/invitations/{tok_b}/notice-ack", json={"signature_name": "Late", "accepted": ["confidentiality", "professional", "ai"]}, timeout=20).json()["detail"] == "This link is not valid"
+    MONGO.invitations.update_one({"token": tok_b}, {"$set": {"created_at": datetime.now(timezone.utc).isoformat()}})
     # the signature is on the case straight away: portals and the signed PDF see it before the parent joins; the nudge button refuses
     o = pro.get(f"{API}/professional/orders/{ref['id']}").json()
     assert o["case"]["participants"]["a"]["progress"]["notice_ack_at"] and o["case"]["participants"]["b"]["progress"]["notice_ack_at"] is None

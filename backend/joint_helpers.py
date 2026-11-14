@@ -184,8 +184,8 @@ def court_ordered_video_html() -> str:
     """Email block: thumbnail + link to the parents' court-order explainer video (replaces the general overview for parents)."""
     base = app_url()
     return (f'<table role="presentation" style="margin:14px 0"><tr><td><a href="{base}/court-ordered" style="display:block;text-decoration:none">'
-            f'<img src="{base}/court-ordered-parents-thumb.jpg" width="480" alt="Watch: You have received a court order - what happens next? (3 min 46 s)" style="display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid #e5e2ee"/></a>'
-            f'<p style="margin:6px 0 0;font-size:13px;color:#555"><a href="{base}/court-ordered" style="color:#5B2A86;font-weight:bold">Watch first (3 min 46 s):</a> what happens next, step by step - from creating your account to the final report. Captioned.</p></td></tr></table>')
+            f'<img src="{base}/court-ordered-parents-thumb.jpg" width="480" alt="Watch: The Six Step Path - what happens after your court order (4 min 20 s)" style="display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid #e5e2ee"/></a>'
+            f'<p style="margin:6px 0 0;font-size:13px;color:#555"><a href="{base}/court-ordered" style="color:#5B2A86;font-weight:bold">Watch first (4 min 20 s):</a> the Six Step Path - what happens next, from creating your account to the report going to court. Captioned.</p></td></tr></table>')
 
 
 def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:

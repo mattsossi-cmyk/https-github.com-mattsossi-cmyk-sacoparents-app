@@ -1,4 +1,4 @@
-"""Render the parent-facing 'You've received a court order — what happens next?' video: brand slides timed to the ElevenLabs
+"""Render the parent-facing 'Six Step Path' (Part 2) video: brand slides timed to the ElevenLabs
 narration (Lauren), full audio preserved. Output: frontend/public/court-ordered-parents.mp4 + poster + VTT + transcript JS."""
 import json
 import os
@@ -21,34 +21,42 @@ FONT_I = "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf"
 
 # (start_seconds, kind, payload). Steps carry a title and bullets that reveal at their own times.
 TIMELINE = [
-    (0.00, "intro", {"kicker": "FOR PARENTS", "title": "You've received a court order\nto complete a co-parenting assessment.", "sub": "So what happens next?"}),
-    (5.60, "intro", {"kicker": "FOR PARENTS", "title": "The court has appointed a neutral\nprofessional to work with your family.", "sub": "Understand your concerns · identify your child's needs · help the court make informed decisions"}),
-    (18.24, "intro", {"kicker": "FOR PARENTS", "title": "Let's walk through the process together.", "sub": "Six steps, from your first sign-in to the final report."}),
-    (21.10, "step", {"n": 1, "title": "Getting started", "bullets": [(21.10, "Getting started is easy."), (24.80, "Download the free SA CoParents app from the App Store."),
-                                                                  (28.96, "No smartphone? Use your computer at sacoparentsalign.com."), (35.52, "Create your personal account to begin.")]}),
-    (38.40, "step", {"n": 2, "title": "Select your court-ordered path", "bullets": [(38.40, "Go to your dashboard after creating your account."), (44.00, "Select the SA CoParents court-ordered path."),
-                                                                                 (47.50, "This is where your court-ordered assessment journey begins."), (50.88, "Follow the instructions to access your assessments.")]}),
-    (54.56, "step", {"n": 3, "title": "Complete your assessments", "bullets": [(54.56, "Questionnaires about your family, your parenting concerns, your relationship with the other parent and your child's needs."),
-                                                                             (65.60, "Take your time. Answer honestly. Share as much as you can."), (71.84, "This is your opportunity to share your perspective — there are no right or wrong answers."),
-                                                                             (80.40, "Complete your assessments within the time the court requires.")]}),
-    (85.70, "step", {"n": 4, "title": "Connect with your professional", "bullets": [(85.70, "Your court-appointed professional guides you through the process."),
-                                                                                 (91.50, "Review scheduled interviews, receive reminders and message your professional — all inside the platform."),
-                                                                                 (98.32, "Your information stays in one place, with access managed by the assessment process."),
-                                                                                 (105.40, "You never have to communicate directly with the other parent to complete your own assessments.")]}),
-    (116.90, "step", {"n": 5, "title": "Review and sign your assessments", "bullets": [(116.90, "Your professional prepares a draft reflecting your responses, concerns and perspective."),
-                                                                                    (126.80, "Review the draft with your attorney and request corrections or clarifications."),
-                                                                                    (136.96, "Then electronically sign the assessments you created."),
-                                                                                    (142.56, "Your signature confirms the assessment reflects your voice — it does not mean you agree with the other parent."),
-                                                                                    (156.00, "It means you've had the opportunity to be heard. Every parent deserves that; every child deserves to have their needs understood.")]}),
-    (166.60, "step", {"n": 6, "title": "The final report to the court", "bullets": [(166.60, "After review, your professional prepares the final report for the court."),
-                                                                                 (177.36, "It identifies where parents agree, where they see things differently, and the needs of the children."),
-                                                                                 (186.00, "It may also point to options and resources that help your family move forward."),
-                                                                                 (192.50, "The purpose isn't to decide who is right or wrong — it's to help the court make informed, child-focused decisions.")]}),
-    (201.70, "intro", {"kicker": "YOUR NEXT STEP STARTS TODAY", "title": "Download the free SA CoParents app\nor visit sacoparentsalign.com.", "sub": "Create your account · select the court-ordered path · begin your assessments"}),
-    (214.00, "intro", {"kicker": "", "title": "Two parents. Two perspectives.\nOne child-focused process.", "sub": ""}),
-    (220.56, "brand", {}),
+    (0.00, "intro", {"kicker": "PART 2 · FOR PARENTS", "title": "Let's take you through the process.", "sub": "Welcome back to SA CoParents Align. Now that you know how to get started, here is what happens next — six simple steps."}),
+    (12.88, "step", {"n": 1, "title": "Create your account", "bullets": [(12.88, "Download the free SA CoParents app or visit sacoparentsalign.com."), (18.72, "Create your account using your own information.")]}),
+    (24.24, "step", {"n": 2, "title": "Choose the court-ordered path", "bullets": [(24.24, "Open the SA CoParents app and select the court-ordered path."),
+                                                                                (30.64, "The court has asked you to prepare specific assessments and statements."),
+                                                                                (39.36, "Your voice helps the court understand your goals, concerns and needs.")]}),
+    (45.52, "step", {"n": 2, "title": "Your designated professional", "bullets": [(45.52, "The court assigned you a designated SA CoParents professional."),
+                                                                               (50.72, "A licensed attorney or a licensed mental health professional."),
+                                                                               (56.00, "No attorney-client or therapeutic relationship is created in the app."),
+                                                                               (66.16, "They help you generate Foundation Statements and Co-Parenting Agreements."),
+                                                                               (77.04, "Editing and reviewing them with your attorney is your responsibility."),
+                                                                               (93.04, "The professional then writes an alignment report for the court.")]}),
+    (98.40, "intro", {"kicker": "STEP 2", "title": "Make sure your voice is heard.", "sub": "Follow the instructions on your screen."}),
+    (104.64, "step", {"n": 3, "title": "Answer your questions", "bullets": [(104.64, "Tell us about your family, your concerns and your child's needs."),
+                                                                          (111.84, "There are no right or wrong answers about your own feelings."),
+                                                                          (118.32, "Be honest. Take your time. We want to hear your side of the story."),
+                                                                          (125.20, "Finish your questions by the date ordered by the court.")]}),
+    (131.84, "step", {"n": 4, "title": "Stay in touch", "bullets": [(131.84, "The professional chosen by the court will help guide you."),
+                                                                  (134.50, "See your meeting times, get reminders and send messages in the app."),
+                                                                  (140.00, "If you need help, ask your professional.")]}),
+    (145.20, "step", {"n": 5, "title": "Read and sign", "bullets": [(145.20, "After your questions are complete, a draft is prepared for your review."),
+                                                                  (150.72, "A draft is not yet final — read it carefully, with your attorney if you wish."),
+                                                                  (156.80, "If something is wrong or missing, ask for a correction. Then sign."),
+                                                                  (163.12, "Your signature means the document reflects what you shared."),
+                                                                  (168.80, "It does not mean you agree with the other parent — your voice was heard."),
+                                                                  (175.20, "Finish the ordered work; non-compliance may be seen as unwillingness.")]}),
+    (186.32, "step", {"n": 6, "title": "The report goes to court", "bullets": [(186.32, "The professional prepares a report for the court."),
+                                                                             (192.72, "It may show where parents agree, where they differ, and what your child needs."),
+                                                                             (198.16, "It may also suggest ways to help your family move forward."),
+                                                                             (204.56, "The goal is not to pick a winner — it is to help the court understand your family.")]}),
+    (210.88, "intro", {"kicker": "SIX SIMPLE STEPS", "title": "You don't have to do everything at once.\nJust take it one step at a time.", "sub": ""}),
+    (217.76, "intro", {"kicker": "", "title": "Two parents. Two points of view.\nOne child whose needs matter.", "sub": "SA CoParents Align · Agreement starts with alignment."}),
+    (230.00, "intro", {"kicker": "YOUR INFORMATION IS PROTECTED", "title": "We work hard to protect your information.", "sub": "Anything in your SA CoParents app that the court order did not request is not seen by your court-appointed professional, nor shared with your child's other parent."}),
+    (249.20, "intro", {"kicker": "YOUR INFORMATION IS PROTECTED", "title": "Court-ordered assessment information\nis handled separately.", "sub": "Shared only as allowed or required by law and court order."}),
+    (256.00, "brand", {}),
 ]
-END = 226.0
+END = 259.6
 
 
 def font(path, size):

@@ -197,8 +197,9 @@ async def send_attorney_copy(doc: dict, role: str, ack: dict, to: str) -> dict:
                      attachments=[{"filename": f"important-notices-acknowledgment-{code}.pdf", "content": build_receipt_pdf(doc, role, ack)}])
     ack = {**ack, "attorney_email": to, "attorney_sent_at": datetime.now(timezone.utc).isoformat()}
     await db.joint_reports.update_one({"id": doc["id"]}, {"$set": {f"court_notice_ack.{role}.attorney_email": to, f"court_notice_ack.{role}.attorney_sent_at": ack["attorney_sent_at"]}})
-    await db.access_events.insert_one({"report_id": doc["id"], "kind": "lifecycle", "action": f"Parent {role.upper()}'s signed Important Notices acknowledgment was emailed to their attorney at the parent's request",
+    await db.access_events.insert_one({"report_id": doc["id"], "kind": "lifecycle", "action": f"Parent {role.upper()}'s signed Important Notices acknowledgment was emailed to their attorney ({to}) at the parent's request on {ack['attorney_sent_at'][:16].replace('T', ' ')} UTC",
                                        "at": ack["attorney_sent_at"], "by": None, "by_name": ack.get("name", ""), "by_role": "Parent"})
+    await db.joint_reports.update_one({"id": doc["id"]}, {"$push": {f"court_notice_ack.{role}.attorney_sends": {"to": to, "at": ack["attorney_sent_at"]}}})
     return ack
 
 
@@ -355,16 +356,29 @@ async def run_notice_ack_nudges(db_, send_email_unused=None, app_url_unused=None
 def build_router(get_current_user) -> APIRouter:
     r = APIRouter()
 
+    async def _live_invitation(token: str, projection: dict) -> dict:
+        """Private-link token → invitation. Unknown, malformed or expired (never accepted) links all read the same: not valid."""
+        from joint_helpers import invite_expired
+        inv = await db.invitations.find_one({"token": token}, projection) if token and len(token) <= 64 else None
+        if not inv or (inv.get("status") != "accepted" and invite_expired(inv)):
+            raise HTTPException(status_code=404, detail="This link is not valid")
+        return inv
+
     @r.get("/court-notices")
     async def court_notices():
         return notices_payload()
 
+    @r.get("/court-notices/review.pdf")
+    async def court_notices_review_pdf():
+        """The three notices as one labelled document for the reviewing family-law attorney (public text; no case data)."""
+        from notice_review_pdf import build_review_pdf
+        pdf = build_review_pdf(NOTICES, COURT_NOTICE_VERSION, "Signed acknowledgments record the notice version, so a published change means parents sign the new version before anything further is finalized.")
+        return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="sa-coparents-align-important-notices-v{COURT_NOTICE_VERSION}-legal-review.pdf"'})
+
     @r.get("/invitations/{token}/notice")
     async def invitation_notice(token: str):
         """From the invitation email (no account yet): who the notice is for and whether it is already signed. Token = the parent's private link."""
-        inv = await db.invitations.find_one({"token": token}, {"_id": 0, "report_id": 1, "role": 1, "invitee_name": 1, "status": 1, "notice_ack": 1})
-        if not inv:
-            raise HTTPException(status_code=404, detail="This link is not valid")
+        inv = await _live_invitation(token, {"_id": 0, "report_id": 1, "role": 1, "invitee_name": 1, "status": 1, "notice_ack": 1, "created_at": 1})
         doc = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0, "id": 1, "case_code": 1, "court_referral_id": 1, "court_notice_ack": 1, "professional_id": 1, "created_by": 1}) or {}
         pro = await db.users.find_one({"_id": doc.get("professional_id") or doc.get("created_by")}, {"name": 1}) or {}
         ack = current_ack(doc, inv["role"]) or (inv.get("notice_ack") if (inv.get("notice_ack") or {}).get("version") == COURT_NOTICE_VERSION else None)
@@ -375,9 +389,7 @@ def build_router(get_current_user) -> APIRouter:
     @r.post("/invitations/{token}/notice-ack")
     async def invitation_notice_ack(token: str, body: AckIn):
         """Sign from the invitation email. Stored on the invitation and, once the parent has joined, on the case."""
-        inv = await db.invitations.find_one({"token": token}, {"_id": 0})
-        if not inv:
-            raise HTTPException(status_code=404, detail="This link is not valid")
+        inv = await _live_invitation(token, {"_id": 0})
         doc = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0}) or {}
         if not doc.get("court_referral_id"):
             raise HTTPException(status_code=400, detail="This case is not court-referred")
@@ -457,6 +469,18 @@ def build_router(get_current_user) -> APIRouter:
         code = re.sub(r"[^A-Za-z0-9-]", "", doc.get("case_code") or rid[:8])
         return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="important-notice-acknowledgment-{code}-parent-{role}.pdf"'})
 
+    async def _judge_case(ref_id: str, user: dict) -> dict:
+        """The referral must exist AND have been made by this judge — any other judge is refused outright (never a silent not-found)."""
+        ref = await db.court_referrals.find_one({"id": ref_id}, {"_id": 0, "case_id": 1, "judge_id": 1})
+        if not ref:
+            raise HTTPException(status_code=404, detail="Referral not found")
+        if ref.get("judge_id") != user["_id"]:
+            raise HTTPException(status_code=403, detail="Access denied — this case was not referred by you")
+        doc = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref.get("case_id") else None
+        if not doc:
+            raise HTTPException(status_code=404, detail="This referral has no case yet")
+        return doc
+
     async def _ack_pdf_for(doc: dict, role: str, viewer: dict, viewer_role: str) -> Response:
         ack = (doc.get("court_notice_ack") or {}).get(role)
         if not ack:
@@ -484,10 +508,7 @@ def build_router(get_current_user) -> APIRouter:
         """The referring judge's copy of a parent's signed acknowledgment (portal document)."""
         if user.get("role") != "judge" or role not in ("a", "b"):
             raise HTTPException(status_code=403, detail="Court users only")
-        ref = await db.court_referrals.find_one({"id": ref_id, "judge_id": user["_id"]}, {"_id": 0, "case_id": 1})
-        doc = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref and ref.get("case_id") else None
-        if not doc:
-            raise HTTPException(status_code=404, detail="Referral not found")
+        doc = await _judge_case(ref_id, user)
         return await _ack_pdf_for(doc, role, user, "Court")
 
     @r.get("/court-dashboard/cases/{ref_id}/notice-acks.pdf")
@@ -495,10 +516,7 @@ def build_router(get_current_user) -> APIRouter:
         """One PDF for the court file: every parent's signed acknowledgment on this case (A then B)."""
         if user.get("role") != "judge":
             raise HTTPException(status_code=403, detail="Court users only")
-        ref = await db.court_referrals.find_one({"id": ref_id, "judge_id": user["_id"]}, {"_id": 0, "case_id": 1})
-        doc = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref and ref.get("case_id") else None
-        if not doc:
-            raise HTTPException(status_code=404, detail="Referral not found")
+        doc = await _judge_case(ref_id, user)
         signed = [(role, ack) for role in ("a", "b") if (ack := (doc.get("court_notice_ack") or {}).get(role))]
         if not signed:
             raise HTTPException(status_code=404, detail="Neither parent has signed the Important Notices yet")
@@ -561,9 +579,7 @@ def build_router(get_current_user) -> APIRouter:
     @r.get("/invitations/{token}/notice-receipt.pdf")
     async def invitation_notice_receipt(token: str):
         """The parent's own signed PDF via their private-link token (from the receipt email; no account needed)."""
-        inv = await db.invitations.find_one({"token": token}, {"_id": 0, "report_id": 1, "role": 1})
-        if not inv:
-            raise HTTPException(status_code=404, detail="This link is not valid")
+        inv = await _live_invitation(token, {"_id": 0, "report_id": 1, "role": 1, "created_at": 1, "status": 1})
         doc = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0}) or {}
         ack = (doc.get("court_notice_ack") or {}).get(inv["role"])
         if not ack:

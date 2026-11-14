@@ -20,8 +20,8 @@ export const CourtOrderedVideoCard = ({ page, compact = false, className = "" })
   <OverviewVideoCard
     className={className} testIdPrefix="court-ordered-video" page={page} video="court-ordered-parents"
     src="/court-ordered-parents.mp4" poster="/court-ordered-parents-poster.jpg" captions={`${process.env.REACT_APP_BACKEND_URL}/api/media/captions/court-ordered-parents.vtt`} transcript={COURT_ORDERED_TRANSCRIPT}
-    title="You've received a court order — what happens next?"
-    blurb={compact ? "Six steps, from creating your account to the final report. 3 min 46 s, captioned." : "A calm, step-by-step walkthrough for parents: creating your account, the court-ordered path, your assessments, your professional, review and signature, and the final report. 3 min 46 s, captioned, with a full transcript."}
+    title="The Six Step Path — what happens after your court order"
+    blurb={compact ? "Part 2: six simple steps, from creating your account to the report going to court. 4 min 20 s, voice only, captioned." : "Part 2, a calm step-by-step walkthrough for parents: creating your account, the court-ordered path and your designated professional, your questions, staying in touch, read and sign, and the report to the court — plus how your information is protected. 4 min 20 s, voice only, captioned, with a full transcript."}
   />
 );
 
