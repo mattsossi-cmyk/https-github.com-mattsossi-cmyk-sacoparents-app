@@ -106,6 +106,20 @@ def _label(role: str) -> str:
     return f"Parent {role.upper()}"
 
 
+def _receipt_email_html(ref: dict, filed: dict, pro_name: str) -> str:
+    from html import escape
+    from core import app_url
+    from email_utils import EMAIL_FROM_NAME
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            f"<p>Hello {escape(pro_name or '')},</p>"
+            f"<p>Your final report <strong>{escape(filed.get('filename', ''))}</strong> was filed with the court for <strong>Cause No. {escape(ref.get('cause_number') or '')}</strong>"
+            f"{(' (Case ID ' + escape(ref['case_code']) + ')') if ref.get('case_code') else ''} on {escape(filed.get('filed_at', '')[:16].replace('T', ' '))} UTC. "
+            f"{escape(ref.get('judge_name') or 'The referring judge')} has been notified in the Judicial Portal and the order has moved to Orders Processed.</p>"
+            "<p>Your stamped filing receipt is attached as a PDF for your records. It lists the document name, size and SHA-256 fingerprint so the exact file delivered can always be verified.</p>"
+            f'<p><a href="{app_url()}/orders" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:6px">Open your Orders</a></p>'
+            f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. This receipt confirms delivery inside SA CoParents Align; it is not a clerk\'s file stamp. No parent answers or messages are included.</p></td></tr></table>')
+
+
 async def build_timeline(ref: dict) -> list[dict]:
     """Neutral, dated history of the order. Message entries carry who/when only — never the text."""
     case = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref.get("case_id") else None
@@ -238,6 +252,15 @@ def build_router(get_current_user) -> APIRouter:
             rblob = build_filing_receipt_pdf(ref, filed, case, user.get("name", ""))
             stored = await put_object(f"sa-coparents-align/filed-reports/{ref_id}/receipt-{uuid.uuid4()}.pdf", rblob, "application/pdf")
             filed["receipt"] = {"storage_path": stored["path"], "filename": f"Filing receipt - Cause {re.sub(r'[^A-Za-z0-9-]', '', ref.get('cause_number') or '')}.pdf", "size": len(rblob)}
+            # Email the stamped receipt to the professional right away (attachment; no links to private material).
+            if user.get("email"):
+                from email_utils import send_email_detailed
+                try:
+                    await send_email_detailed(to=user["email"], case_id=ref.get("case_id") or ref_id, kind="filing_receipt", to_role="Professional", attachments=[{"filename": filed["receipt"]["filename"], "content": rblob}],
+                                              subject=f"Filed with the court - receipt for Cause No. {ref.get('cause_number') or ''}", html=_receipt_email_html(ref, filed, user.get("name", "")))
+                    filed["receipt"]["emailed_at"] = _now()
+                except Exception as exc:
+                    logger.warning("filing receipt email failed for %s: %s", ref_id, exc)
         except Exception as exc:
             logger.warning("filing receipt not generated for %s: %s", ref_id, exc)
         await db.court_referrals.update_one({"id": ref_id, "status": "accepted"}, {"$set": {"filed_report": filed, "status": "submitted", "submitted_at": now}, "$unset": {"report_draft": ""}})

@@ -1243,7 +1243,7 @@ async def resend_parent_link(rid: str, role: str, user=Depends(get_current_user)
                       child_name=report["child_name"], subject_label=report["subject_label"], code=inv.get("code", ""), via_professional=True, court_ordered=bool(report.get("court_referral_id")))
     if invite_expired(inv):
         await db.invitations.update_one({"id": inv["id"]}, {"$set": {"status": "expired", "expired_at": now}})
-        await create_invitation(spec)
+        inv = await create_invitation(spec)
     else:
         try:
             await send_invite_email(spec, inv["token"])
@@ -1251,8 +1251,24 @@ async def resend_parent_link(rid: str, role: str, user=Depends(get_current_user)
             logger.warning("resend-link email failed for %s/%s: %s", rid, role, exc)
             await db.joint_reports.update_one({"id": rid}, {"$set": {f"link_resent_at.{role}": last}} if last else {"$unset": {f"link_resent_at.{role}": ""}})
             raise HTTPException(status_code=503, detail="The email could not be sent right now — please try again in a moment")
-    await db.access_events.insert_one({"report_id": rid, "kind": "lifecycle", "action": f"Private link re-sent to Parent {role.upper()} by the professional", "at": now, "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
-    return {"ok": True, "role": role, "sent_to": inv["invitee_email"], "at": now}
+    # Two ways when the court chose texts for this parent: same per-parent content rule the judge picked (none | neutral | link).
+    text = {"sent": False, "reason": "not a court-referred case"}
+    if report.get("court_referral_id"):
+        from sms import parent_text_body, send_sms, sms_configured
+        from core import invite_link
+        ref = await db.court_referrals.find_one({"id": report["court_referral_id"]}, {"_id": 0, f"parent_{role}_phone": 1, f"parent_{role}_text_mode": 1}) or {}
+        phone, mode = ref.get(f"parent_{role}_phone") or "", ref.get(f"parent_{role}_text_mode") or "neutral"
+        if not phone:
+            text = {"sent": False, "reason": "no mobile number on the order"}
+        elif mode == "none":
+            text = {"sent": False, "reason": "the court chose no text for this parent"}
+        elif not sms_configured():
+            text = {"sent": False, "reason": "texting not configured"}
+        else:
+            res = await send_sms(phone, parent_text_body(mode, user.get("name", "your professional"), invite_link(inv["token"]), inv.get("code", "")), case_id=rid, kind="invitation_sms", to_role=f"Parent {role.upper()}")
+            text = {"sent": bool(res.get("ok")), "reason": None if res.get("ok") else res.get("error", "failed")}
+    await db.access_events.insert_one({"report_id": rid, "kind": "lifecycle", "action": f"Private link re-sent to Parent {role.upper()} by the professional" + (" (email + text)" if text["sent"] else " (email)"), "at": now, "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
+    return {"ok": True, "role": role, "sent_to": inv["invitee_email"], "at": now, "texted": text["sent"], "text_skipped": text["reason"]}
 
 
 
@@ -1428,7 +1444,7 @@ async def search_professional_notes(q: str = "", user=Depends(get_current_user))
     return out
 
 
-COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_order_closed", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message")
+COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_order_closed", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message", "filing_receipt")
 
 
 def _comm_public(c: dict) -> dict:
@@ -2044,6 +2060,8 @@ from court_notices import build_router as _build_court_notices_router  # noqa: E
 app.include_router(_build_court_notices_router(get_current_user), prefix="/api")
 from court_order_files import build_router as _build_court_order_files_router  # noqa: E402
 app.include_router(_build_court_order_files_router(get_current_user), prefix="/api")
+from judge_portal_digest import build_router as _build_judge_digest_router  # noqa: E402
+app.include_router(_build_judge_digest_router(get_current_user), prefix="/api")
 from court_auth import build_router as _build_court_auth_router  # noqa: E402
 app.include_router(_build_court_auth_router(get_current_user), prefix="/api")
 

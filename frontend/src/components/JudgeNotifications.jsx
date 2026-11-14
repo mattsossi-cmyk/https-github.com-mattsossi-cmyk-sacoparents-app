@@ -52,7 +52,8 @@ export function JudgeBell({ notifications, onOpenCase }) {
                   <div className="min-w-0 flex-1">
                     <p className="leading-snug">{n.text}</p>
                     <p className="text-[11px] text-muted-foreground">{when(n.at)}{n.read_at ? " · read" : ""}</p>
-                    {n.ref_id && <button type="button" onClick={() => { onOpenCase?.(n.ref_id); if (!n.read_at) markRead(n); setOpen(false); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-open-${n.id}`}>Open case</button>}
+                    {n.ref_id ? <button type="button" onClick={() => { onOpenCase?.(n.ref_id); if (!n.read_at) markRead(n); setOpen(false); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-open-${n.id}`}>Open case</button>
+                      : n.kind === "weekly_digest" && <button type="button" onClick={() => { if (!n.read_at) markRead(n); setOpen(false); const el = document.querySelector('[data-testid="judge-digest"]'); el?.setAttribute("open", ""); el?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-digest-${n.id}`}>View digest</button>}
                   </div>
                   {!n.read_at && <button type="button" onClick={() => markRead(n)} className="rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Mark as read" data-testid={`judge-bell-read-${n.id}`}><X className="h-3.5 w-3.5" /></button>}
                 </li>
@@ -80,7 +81,8 @@ export function JudgeNotifications({ notifications, onOpenCase }) {
               <p>{n.text}</p>
               <p className="text-[11px] text-muted-foreground">{when(n.at)}</p>
             </div>
-            {n.ref_id && <button type="button" onClick={() => { onOpenCase?.(n.ref_id); markRead(n); }} className="text-xs font-semibold text-brand-purple underline" data-testid={`judge-notification-open-${n.id}`}>Open case</button>}
+            {n.ref_id ? <button type="button" onClick={() => { onOpenCase?.(n.ref_id); markRead(n); }} className="text-xs font-semibold text-brand-purple underline" data-testid={`judge-notification-open-${n.id}`}>Open case</button>
+              : n.kind === "weekly_digest" && <a href="#judge-digest" onClick={() => { markRead(n); document.querySelector('[data-testid="judge-digest"]')?.setAttribute("open", ""); }} className="text-xs font-semibold text-brand-purple underline" data-testid={`judge-notification-digest-${n.id}`}>View digest</a>}
             <button type="button" onClick={() => markRead(n)} className="rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Mark as read" data-testid={`judge-notification-dismiss-${n.id}`}><X className="h-4 w-4" /></button>
           </li>
         ))}

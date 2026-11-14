@@ -90,6 +90,8 @@ async def cron_weekly_summary(request: Request):
         return ack
     asyncio.create_task(run_weekly_summaries())
     asyncio.create_task(run_judge_digests(db, send_email, app_url, EMAIL_FROM_NAME, logger))
+    from judge_portal_digest import store_weekly_digests
+    asyncio.create_task(store_weekly_digests())
     from research import run_provider_freshness
     asyncio.create_task(run_provider_freshness(db, send_email, app_url, EMAIL_FROM_NAME, logger))
     from video_stats import run_video_digest
@@ -104,6 +106,8 @@ async def cron_judge_digest(request: Request):
     if ack.get("duplicate"):
         return ack
     asyncio.create_task(run_judge_digests(db, send_email, app_url, EMAIL_FROM_NAME, logger))
+    from judge_portal_digest import store_weekly_digests
+    asyncio.create_task(store_weekly_digests())
     return ack
 
 

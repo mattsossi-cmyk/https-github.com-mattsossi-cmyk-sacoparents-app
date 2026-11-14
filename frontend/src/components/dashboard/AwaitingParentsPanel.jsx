@@ -16,7 +16,7 @@ function ResendLink({ caseId, role, parent, lastSent, onSent }) {
   const cool = recent(lastSent);
   const send = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/joint/reports/${caseId}/parents/${role}/resend-link`); toast.success(`Private link re-sent to ${parent.name || `Parent ${role.toUpperCase()}`}`); onSent?.(role, data.at); }
+    try { const { data } = await api.post(`/joint/reports/${caseId}/parents/${role}/resend-link`); toast.success(`Private link re-sent to ${parent.name || `Parent ${role.toUpperCase()}`}${data.texted ? " — by email and text" : data.text_skipped && data.text_skipped !== "not a court-referred case" ? ` by email (no text: ${data.text_skipped})` : ""}`); onSent?.(role, data.at); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
   return (
