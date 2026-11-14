@@ -55,13 +55,15 @@ export const allTicked = (notices, ticked) => (notices?.notices || []).every((n)
 export const noticeIds = (notices) => (notices?.notices || []).map((n) => n.id);
 
 // Parent's case page: both notices, each with an "I have read and understand" box, one typed signature. Stored per parent per case (backend court-notice-ack).
-export function CourtNoticeGate({ caseId }) {
+export function CourtNoticeGate({ caseId, onState }) {
   const [state, setState] = useState(null);
   const [ticked, setTicked] = useState({});
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => { api.get(`/joint/reports/${caseId}/court-notice`).then((r) => setState(r.data)).catch(() => setState({ required: false })); }, [caseId]);
+  const gateOpen = !!state?.required && !state?.acknowledged;
+  useEffect(() => { onState?.(gateOpen); }, [gateOpen, onState]);
   if (!state?.required) return null;
   const confirm = async () => {
     setBusy(true);

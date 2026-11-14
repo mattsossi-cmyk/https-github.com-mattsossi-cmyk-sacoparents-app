@@ -1,0 +1,52 @@
+{
+  "summary": "E2E UI testing of the court-notice acknowledgment feature (public /acknowledge page, carry-over on join, case-page two-checkbox gate, assessment block, pro Orders portal rows/PDF/reminders, Judge portal rows/PDF, /court-ordered page, mobile 390px). Found and FIXED one critical backend bug (Orders list never showed signed status). One frontend bug remains open: blocked assessment submit shows '[object Object]' toast and doesn't redirect to the gate.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/professional/orders", "issue": "FIXED by testing agent: the joint_reports projection in orders.py list_orders (line 312) did not include court_referral_id or court_notice_ack, so _progress() always returned notice_ack_at=None. The Orders portal showed 'Important Notice not yet signed' + 'Send reminder' for parents who HAD signed, and the Signed PDF link never appeared. Added both fields to the projection; checked in the UI and with a regression test.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/professional/orders, GET /api/court-dashboard/*, notice-ack PDFs", "issue": "If a parent signs from the invitation email but hasn't joined yet, the signature is stored only on invitations.notice_ack. The Orders and Judge portals show 'not yet signed' for them and their PDFs return 404 until they join. The status should fall back to invitations.notice_ack (the way signed_from_email() does)."},
+      {"endpoint": "POST /api/professional/orders/{ref_id}/notice-nudge/{role}", "issue": "The manual nudge only checks current_ack(doc), not signed_from_email(), so a pro can send a 'please sign' reminder to a parent who already signed from the email. It also returns ok for a parent who hasn't joined (it emails the invitee). That's acceptable, but it should skip email-signed parents."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "JointAssessment.jsx submit()", "issue": "When PUT /responses returns 409 {detail:{code:'notice_ack_required', message}}, the toast reads '[object Object]' and the page stays on /assess. The expected toast 'acknowledge the Important Notice' and redirect to /joint/<id> are missing. formatApiError (lib/api.js) only handles detail.msg, not detail.message, and submit() has no 409/notice_ack_required branch. Reproduced: parent skips safety → /joint/<id>/assess → fills 6 answers → Submit.", "selector": "[data-testid='assess-submit-btn']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/joint/<case_id> with gate shown", "issues": ["'Complete My Assessment' stays clickable under the unsigned gate, so the parent is led into the broken 409 path above. Consider disabling it until the parent signs, or adding a hint."]},
+      {"screen": "/court-ordered", "issues": ["The sub-copy under 'The two Important Notices…' says 'It is included in your invitation email' (singular) while the heading talks about two notices."]},
+      {"screen": "/orders card header", "issues": ["'Next: Send both parents their private links' still shows after both parents have joined and signed (invites_sent_at never set because the links were never emailed). Minor."]}
+    ]
+  },
+  "passed_flows": [
+    "F1 /acknowledge/<token>: form, both blocks, both checkboxes; sign button disabled until both boxes are ticked AND the name is at least 2 chars; signing shows acknowledge-done with the continue link (the link goes to the App's ?invite= URL by design); reload shows done again; /acknowledge/not-a-token shows 'This link is not valid'",
+    "F2 carry-over: Parent A registers and accepts; /joint/<id> shows court-notice-acknowledged ('signed Ann Test'), not the gate; receipt PDF returns 200 application/pdf with the session",
+    "F3 Parent B gate: both blocks/checkboxes, button disabled rules correct, signing shows the acknowledged banner and the gate disappears",
+    "F4 API: PUT /responses returns 409 detail.code notice_ack_required for an unsigned court-referred parent",
+    "F5 Orders: after the fix, signed rows and PDF links work (200 application/pdf); unsigned rows show the copy; reminder shows toast 'Reminder sent' and the button changes to 'Reminder sent' and is disabled; after reload a second click shows the 429 toast 'A reminder went out in the last 24 hours — please wait a day'; pro PDF for an unsigned parent returns 404; another pro gets 404 for the PDF and the nudge and doesn't see the order",
+    "F6 Judge: court-parent-notice-a/b signed with PDF links (200 application/pdf); unsigned copy correct; judge PDF for an unsigned parent returns 404; another judge gets 404; a pro on the judge route and a parent on the pro/judge routes get 403; a parent from another case gets 404 for the receipt",
+    "F7 /court-ordered: court-notices-text contains court-notice-important and court-notice-ai; heading present",
+    "Mobile 390px: /acknowledge, /joint gate and /court-ordered have no horizontal overflow (scrollWidth 390)"
+  ],
+  "test_report_links": ["/app/backend/tests/test_iter138_orders_notice_ack.py", "/app/backend/tests/iter138_setup.py", "/app/backend/tests/iter138_parents.py", "/app/backend/tests/iter138_inspect.py", "/app/test_reports/pytest/iter138.xml"],
+  "action_items": [
+    "JointAssessment.jsx submit(): on 409 with detail.code==='notice_ack_required', show detail.message in the toast and navigate(`/joint/${id}`). Also make formatApiError handle detail.message so object details never show '[object Object]'.",
+    "Orders/Judge progress and the notice-ack PDFs: fall back to invitations.notice_ack for parents who signed from the email but haven't joined.",
+    "pro_notice_nudge: refuse or skip when signed_from_email(case_id, role) is true.",
+    "Optional: disable 'Complete My Assessment' while the notice gate is unsigned; fix the singular 'It is included…' copy on /court-ordered."
+  ],
+  "critical_code_review_comments": [
+    "orders.py list_orders uses a hand-written projection that silently drops fields _progress() needs. A shared CASE_LIST_FIELDS constant next to _progress would stop this kind of drift. The backend suite missed it because it never checks notice_ack_at in the list endpoint (now covered by test_iter138_orders_notice_ack.py).",
+    "formatApiError ignores {detail:{message}}. Any HTTPException whose detail is an object with 'message' (notice_ack_required, and possibly others) shows '[object Object]' everywhere in the app."
+  ],
+  "updated_files": ["/app/backend/orders.py (line 312 projection: added court_referral_id, court_notice_ack)", "/app/backend/tests/test_iter138_orders_notice_ack.py", "/app/backend/tests/iter138_setup.py", "/app/backend/tests/iter138_parents.py", "/app/backend/tests/iter138_inspect.py"],
+  "success_rate": {"backend": "100% after fix (7/7 incl. iter136 regression)", "frontend": "~88% (F4 UI toast/redirect failing; all other flows pass)"},
+  "test_credentials": "No pre-seeded accounts used. Throwaway @example.com judge/pro/parents created via /api/auth/register (casekit TEST_PASSWORD); setup recorded in /tmp/iter138.json",
+  "seed_data_creation": "Created 4 approved TEST_ judge/pro accounts, 2 court referrals/cases, 3 parent accounts (@example.com). Case2 parent A has a skipped safety step and progress counts saved. No deletion endpoint was used; data left in place (all @example.com).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Setup: python /app/backend/tests/iter138_setup.py, then iter138_parents.py (writes /tmp/iter138.json). Logging in as a pro first shows /privacy-notice then /professional-notice (testids privacy-ack-checkbox/privacy-continue-btn, pro-notice-ack-checkbox/pro-notice-continue-btn). The judge dashboard shows a tour overlay; click the 'Skip tour' text first. Order cards are collapsed; click order-toggle-<refId>. Pro orders API returns {items, counts}. To reach the assess submit button, a parent can click \"I'd rather not answer these right now\" on /start-with-safety. Retest F4 once JointAssessment handles the 409.",
+  "rca of the issue": "Orders bug: orders.py:312 projection lacked court_notice_ack/court_referral_id, so _progress() returned notice_ack_at=None. Fixed by adding both fields. F4 bug: JointAssessment.submit catches every error with toast.error(formatApiError(e)); formatApiError returns String(detail) for an object with 'message', which gives '[object Object]'. There is no 409-specific redirect. Repro: unsigned parent on a court case, skip safety, go to /joint/<id>/assess, answer all questions, Submit."
+}

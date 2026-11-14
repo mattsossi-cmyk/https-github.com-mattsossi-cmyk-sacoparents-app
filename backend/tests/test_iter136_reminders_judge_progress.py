@@ -178,6 +178,11 @@ def test_sign_from_invitation_email_carries_over_on_join():
     assert r.status_code == 200 and r.json()["acknowledged"]["via"] == "invitation email"
     assert requests.get(f"{API}/invitations/{tok}/notice", timeout=20).json()["acknowledged"]["signature_name"] == "Pre Join"
     assert requests.get(f"{API}/invitations/not-a-token/notice", timeout=20).status_code == 404
+    # the signature is on the case straight away: portals and the signed PDF see it before the parent joins; the nudge button refuses
+    o = pro.get(f"{API}/professional/orders/{ref['id']}").json()
+    assert o["case"]["participants"]["a"]["progress"]["notice_ack_at"] and o["case"]["participants"]["b"]["progress"]["notice_ack_at"] is None
+    assert pro.get(f"{API}/professional/orders/{ref['id']}/notice-ack/a.pdf").status_code == 200
+    assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-nudge/a").status_code == 400
     pa, pb, case = _join(pro, ref)
     st = pa.get(f"{API}/joint/reports/{case['id']}/court-notice").json()
     assert st["acknowledged"] and st["acknowledged"]["signature_name"] == "Pre Join" and st["acknowledged"]["via"] == "invitation email"

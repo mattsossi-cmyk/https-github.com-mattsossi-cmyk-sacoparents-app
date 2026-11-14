@@ -107,6 +107,7 @@ export default function JointAssessment() {
       navigate(`/joint/${id}`);
     } catch (e) {
       toast.error(formatApiError(e));
+      if (e?.response?.status === 409 && e.response.data?.detail?.code === "notice_ack_required") navigate(`/joint/${id}`);
     } finally {
       setBusy(false);
     }

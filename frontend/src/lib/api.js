@@ -42,6 +42,7 @@ export function formatApiError(e) {
     return detail.map((x) => (x && typeof x.msg === "string" ? x.msg : JSON.stringify(x))).join(" ");
   }
   if (typeof detail === "object" && typeof detail.msg === "string") return detail.msg;
+  if (typeof detail === "object" && typeof detail.message === "string") return detail.message;
   return String(detail);
 }
 

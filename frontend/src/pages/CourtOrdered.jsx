@@ -43,7 +43,7 @@ export default function CourtOrdered() {
         <div className="mt-8"><CourtOrderedVideoCard page="court-ordered" /></div>
         <section className="mt-8" data-testid="court-ordered-professional-notice">
           <h2 className="text-base font-semibold text-[#1F2A44] md:text-lg">The two Important Notices every court-referred parent acknowledges</h2>
-          <p className="mt-1 text-sm text-muted-foreground">It is included in your invitation email, and you confirm you have read it — with a checkbox and your typed name — when you open your case. A signed copy is yours to download for your attorney.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Both are included in your invitation email, and you confirm you have read each one — with a checkbox under each and your typed name — from the email or when you open your case. A signed copy is yours to download for your attorney.</p>
           <div className="mt-4"><CourtNoticesText notices={notices} /></div>
         </section>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2" data-testid="court-ordered-steps">

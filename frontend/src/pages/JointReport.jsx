@@ -37,6 +37,7 @@ function Section({ num, title, children, testId }) {
 export default function JointReport() {
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [unread, setUnread] = useState(undefined);
   const [report, setReport] = useState(null);
   const [subjects, setSubjects] = useState([]);
@@ -147,7 +148,7 @@ export default function JointReport() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
-        {detail.my_role && <CourtNoticeGate caseId={id} />}
+        {detail.my_role && <CourtNoticeGate caseId={id} onState={setNoticeOpen} />}
         <div className="no-print bg-white border border-border rounded-lg p-6 mb-8" data-testid="joint-status-card">
           <p className="text-xs uppercase tracking-widest text-accent font-semibold">{detail.subject_label}</p>
           <h1 className="text-2xl font-semibold mt-1" data-testid="joint-status-title">{detail.child_name ? `${detail.child_name} — Joint Report` : "Joint Report"}</h1>
@@ -167,7 +168,9 @@ export default function JointReport() {
           </div>
           <div className="mt-5 flex flex-wrap gap-2 items-center">
             {detail.my_role && !detail.participants[detail.my_role].completed && detail.participants[detail.my_role].accepted && (
-              <Link to={detail.kind === "foundation" ? "/foundation" : `/joint/${id}/assess`}><Button size="sm" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"}</Button></Link>
+              noticeOpen
+                ? <Button size="sm" disabled title="Sign both Important Notices above first" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"} · sign the notices first</Button>
+                : <Link to={detail.kind === "foundation" ? "/foundation" : `/joint/${id}/assess`}><Button size="sm" data-testid="status-complete-btn">{detail.kind === "foundation" ? "Write My Foundation Statement" : "Complete My Assessment"}</Button></Link>
             )}
             {detail.is_creator && detail.invitation && detail.invitation.status === "pending" && (
               <>

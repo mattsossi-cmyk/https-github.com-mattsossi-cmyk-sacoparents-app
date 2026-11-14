@@ -55,7 +55,7 @@ def order_stage(ref: dict, case: dict | None) -> tuple[str, str | None]:
         return "in_progress", "report_in_review"
     if responses.get("a") and responses.get("b"):
         return "in_progress", "parents_complete"
-    if ref.get("invites_emailed") or case.get("invites_sent_at"):
+    if ref.get("invites_emailed") or case.get("invites_sent_at") or all(((case.get("participants") or {}).get(r) or {}).get("user_id") for r in ("a", "b")):
         return "in_progress", "awaiting_parents"
     return "in_progress", "links_not_sent"
 
@@ -309,7 +309,7 @@ def build_router(get_current_user) -> APIRouter:
         _require_pro(user)
         refs = await db.court_referrals.find({"professional_id": user["_id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
         case_ids = [x["case_id"] for x in refs if x.get("case_id")]
-        cases = {c["id"]: c async for c in db.joint_reports.find({"id": {"$in": case_ids}}, {"_id": 0, "id": 1, "case_code": 1, "status": 1, "kind": 1, "subject_label": 1, "child_name": 1, "participants": 1, "responses": 1, "progress": 1, "foundation_imports": 1, "report_generated_at": 1, "invites_sent_at": 1, "court_submissions": 1, "professional_statement": 1})} if case_ids else {}
+        cases = {c["id"]: c async for c in db.joint_reports.find({"id": {"$in": case_ids}}, {"_id": 0, "id": 1, "case_code": 1, "status": 1, "kind": 1, "subject_label": 1, "child_name": 1, "participants": 1, "responses": 1, "progress": 1, "foundation_imports": 1, "report_generated_at": 1, "invites_sent_at": 1, "court_submissions": 1, "professional_statement": 1, "court_referral_id": 1, "court_notice_ack": 1})} if case_ids else {}
         unread, seen, stmts = await _unread_for_pro(case_ids), await _seen_for_pro(case_ids), await _statements_for(list(cases.values()))
         items = [order_view(x, cases.get(x.get("case_id")), unread.get(x.get("case_id"), {}), seen.get(x.get("case_id"), {}), stmts) for x in refs]
         counts = {s: sum(1 for i in items if i["stage"] == s) for s in STAGES}

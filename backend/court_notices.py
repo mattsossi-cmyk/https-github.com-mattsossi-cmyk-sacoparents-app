@@ -212,12 +212,6 @@ async def send_notice_nudge(doc: dict, role: str, pro_name: str, manual: bool = 
 NUDGE_FIRST_AFTER_DAYS, NUDGE_EVERY_DAYS, NUDGE_MAX = 2, 3, 3
 
 
-async def signed_from_email(report_id: str, role: str) -> bool:
-    """Signed from the invitation email but not joined yet — carries over on join, so no nudge."""
-    inv = await db.invitations.find_one({"report_id": report_id, "role": role}, {"_id": 0, "notice_ack": 1})
-    return bool(inv and (inv.get("notice_ack") or {}).get("version") == COURT_NOTICE_VERSION)
-
-
 async def run_notice_ack_nudges(db_, send_email_unused=None, app_url_unused=None, logger_=None) -> int:
     """Daily: nudge court-referred parents who have not signed — first after 2 days, then every 3 days, at most 3 automatic nudges."""
     from datetime import datetime, timedelta, timezone
@@ -226,7 +220,7 @@ async def run_notice_ack_nudges(db_, send_email_unused=None, app_url_unused=None
     async for doc in db_.joint_reports.find({"court_referral_id": {"$exists": True, "$ne": None}, "closed_at": None, "archived": {"$ne": True}}, {"_id": 0}):
         pro = await db_.users.find_one({"_id": doc.get("professional_id") or doc.get("created_by")}, {"name": 1}) or {}
         for role in ("a", "b"):
-            if current_ack(doc, role) or await signed_from_email(doc["id"], role):
+            if current_ack(doc, role):
                 continue
             p = (doc.get("participants") or {}).get(role) or {}
             since = p.get("joined_at") or doc.get("invites_sent_at")
@@ -277,12 +271,7 @@ def build_router(get_current_user) -> APIRouter:
         pre = {"version": COURT_NOTICE_VERSION, "at": datetime.now(timezone.utc).isoformat(), "signature_name": typed, "via": "invitation email", "notices": list(NOTICE_IDS)}
         await db.invitations.update_one({"id": inv["id"]}, {"$set": {"notice_ack": pre}})
         uid = ((doc.get("participants") or {}).get(inv["role"]) or {}).get("user_id")
-        if uid:
-            ack = await record_ack(doc["id"], inv["role"], uid, inv.get("invitee_name", ""), typed, "invitation email")
-        else:
-            ack = pre
-            await db.access_events.insert_one({"report_id": doc["id"], "kind": "lifecycle", "action": f"Parent {inv['role'].upper()} signed the Important Notice from the invitation email (v{COURT_NOTICE_VERSION}, '{typed}') — carries over when they join",
-                                               "at": pre["at"], "by": None, "by_name": inv.get("invitee_name", ""), "by_role": "Parent"})
+        ack = await record_ack(doc["id"], inv["role"], uid, inv.get("invitee_name", ""), typed, "invitation email")  # on the case at once, so portals, PDFs and nudges see it before the parent joins
         return {"acknowledged": ack}
 
     @r.get("/joint/reports/{rid}/court-notice")
