@@ -1,0 +1,39 @@
+{
+  "summary": "Tested the new Court Orders portal (/orders), parent-professional messaging, and the regression items, both end to end in the browser and through the API. All requested flows work. Professional: the dashboard summary card shows the stage chips and an unread chip, and its button opens /orders. Filters and counts are correct and a row expands to show what the court ordered (Family Violence marked 'runs first'), the 6-step status list and Accept & send / Accept only / Decline. 'Accept order & send parent links' showed the toast 'emailed to 2 parents', the row moved to IN PROGRESS, 'Parent links sent' was checked, the Next text appeared, the links box showed 'emailed … by the professional', and the Parent A/B threads (each with the not-joined notice) and the court thread appeared. Parent A (registered with the invite token) saw 'Messages with Orders Preview Pro', sent a message that showed '· unread', and saw no safety/triage text. The pro then saw the 'order-unread' badge ('1 new') and the dashboard/orders unread totals, and /orders?case= opened the order automatically. The badge cleared once the threads were opened. The pro's reply showed '· unread'; after Parent A reloaded it showed '· read' to the pro, and Parent A's unread count went 1→0. Parent B saw only their own empty thread b; A's text never appeared. A message with danger wording was triaged urgent_safety (non-deterministic): the pro saw the red 'Safety wording · review' badge, the parent saw nothing, and content-free 'parent_message_flagged' (to Professional) and 'parent_message_nudge' (to Parent A) entries were logged. Access checks (API): every outsider got 404 and the judge got 403 on orders. Regression: the judge portal (video card, Refer form with 6 assessment tiles), the professional dashboard without the old inbox, and the captions route (200 text/vtt, starts with WEBVTT) all work. Backend: 6/6 pytest pass (3 existing + 3 new gap tests).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "tests/conftest.py (session purge)", "issue": "Every pytest run deletes ALL users whose email ends in @example.com, along with their joint reports and invitations. The seeded preview account orders.pro.preview@example.com (and its seeded NEW order's owner) was deleted by my first pytest run. I recreated it (same password testpass123, approved) and seeded a new NEW order from judge.ui.preview. It will be deleted again by the next pytest run unless it moves to a non-fixture domain (e.g. @sacoparentsalign.com, like the judge account). It is also missing from /app/memory/test_credentials.md."},
+      {"endpoint": "court_workflow.py lines ~480/711 (emails)", "issue": "Referral emails still link to /dashboard#court-referrals. The anchor still works because OrdersSummaryCard keeps id='court-referrals', but they should probably deep-link to /orders (or /orders?case=)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Live messaging", "issue": "Threads have no polling or refresh. A new message from the other side appears only after a page reload or after re-expanding the order. Acceptable for an MVP; consider a light poll or a refresh button.", "affected_selectors": ["parent-thread-list-a", "parent-thread-list-b"]}
+    ],
+    "design_issues": [
+      {"screen": "/orders expanded order (desktop)", "issues": ["The 'Court ordered' box stretches to the height of the Status box, leaving a large empty area under the judge's note", "Decline uses the browser's native window.prompt for the reason instead of an in-app dialog", "If the 'New order' filter is active, the card disappears right after accepting (it moves to In progress) and only the toast confirms it; consider switching the filter to In progress or the order's new stage"]},
+      {"screen": "ParentLinks box", "issues": ["Both parents show the same 'code SA-26-COP-…' (the case code), so the per-parent 'Code' copy button looks identical for A and B. Check that this is intended, since the private link token is what is per-parent"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter78_orders_gaps.py", "/app/backend/tests/test_iter134_orders_messaging.py", "/app/backend/tests/ui_setup_iter78.py", "/app/test_reports/pytest/iter78_orders.xml"],
+  "action_items": [
+    "Move the preview professional account to a non-@example.com email (or exclude it in conftest._purge_fixture_accounts) and add it to /app/memory/test_credentials.md. Right now any pytest run deletes it.",
+    "Optional: point referral email links to /orders instead of /dashboard#court-referrals",
+    "Optional UX: thread auto-refresh; replace window.prompt on Decline with a dialog; tighten the 'Court ordered' box height"
+  ],
+  "critical_code_review_comments": [
+    "orders.py: access checks are correct (assigned pro determined by professional_id/created_by, and the parent's role must match the thread, otherwise 404). Triage and flag_alert_sent_at are removed for parents in _msg_public.",
+    "orders.py post_message: had_unread is computed before the insert, so de-duplicating nudges is correct; nudge and flag emails are content-free (verified in the communications log).",
+    "orders.py /me/unread-messages for parents makes one count query per case (N+1); fine at the current scale.",
+    "CaseThreads onLoaded={onChange} reloads the whole orders list every time threads load, so expanding an order costs two API calls. It is intentional (it clears the badge) but chatty.",
+    "PRO_ROLES includes admin; /orders allows admin, but an admin is never the 'assigned pro', so admin thread access gets 404 unless they are the case owner. Fine, just noting it."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter78_orders_gaps.py (new)", "/app/backend/tests/ui_setup_iter78.py (new helper)"],
+  "success_rate": {"backend": "100% (6/6)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Recreated orders.pro.preview@example.com / testpass123 (approved professional, name 'Orders Preview Pro') after the conftest purge deleted it. Created a fresh NEW order for it from judge.ui.preview (ref c39efb3b-c51a-4a5f-ab91-ab20c0226209). The UI-test order (ref 1474a516…, case 2ac70867…, TEST_ prefixed parents) was created by an @example.com judge and was purged by the second pytest run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Pro login: use page.request.post /api/auth/login, then on /privacy-notice and /professional-notice tick the checkboxes and click Continue. Parents can only register with invite=<token> and the exact invitee_email. Do NOT run pytest before UI tests that rely on orders.pro.preview@example.com, because the conftest session purge deletes all @example.com users. Afterwards, recreate the account with casekit.new_user(API,'professional','Orders Preview Pro',email='orders.pro.preview@example.com')."
+}

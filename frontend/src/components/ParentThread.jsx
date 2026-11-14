@@ -47,10 +47,15 @@ export function ParentThread({ caseId, thread, side, title, hint, messages, join
 }
 
 // Loads /threads for a case and renders the right view for the signed-in side.
-export function CaseThreads({ caseId, compact = false, onLoaded }) {
+export function CaseThreads({ caseId, compact = false, onLoaded, pollMs = 20000 }) {
   const [data, setData] = useState(null);
   const load = () => api.get(`/joint/reports/${caseId}/threads`).then((r) => { setData(r.data); onLoaded?.(r.data); }).catch(() => setData({ side: "none" }));
-  useEffect(() => { load(); }, [caseId]);
+  useEffect(() => {
+    load();
+    if (!pollMs) return undefined;
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, pollMs);
+    return () => clearInterval(t);
+  }, [caseId]);
   if (!data) return <p className="text-sm text-muted-foreground" data-testid="case-threads-loading">Loading messages…</p>;
   if (data.side === "parent") {
     return (

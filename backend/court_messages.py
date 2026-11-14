@@ -83,7 +83,7 @@ class Threads:
     async def _recipient(self, ref: dict, role: str) -> tuple[str | None, str, str]:
         if role == "court":
             pro = await self.db.users.find_one({"_id": ref["professional_id"]}, {"email": 1, "name": 1}) or {}
-            return pro.get("email"), "Professional", f"{self.app_url()}/dashboard#court-referrals"
+            return pro.get("email"), "Professional", f"{self.app_url()}/orders"
         return ref.get("judge_email"), "Court", f"{self.app_url()}/court/case/{ref['id']}"
 
     async def notify(self, ref: dict, user: dict, role: str, text: str, triage: dict | None = None) -> str | None:

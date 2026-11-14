@@ -477,7 +477,7 @@ async def _email_hearing_set(c: "Ctx", x: dict, user: dict, hd: str) -> None:
                            html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
                                  f"<p>Hi {escape(pro.get('name', ''))},</p><p>{escape(user.get('name', 'The court'))} has set the hearing for Cause No. {escape(x['cause_number'])} on <strong>{hd}</strong>. "
                                  "Align will remind you one week before if the Joint Report and Professional Statement have not yet been submitted.</p>"
-                                 f'<p><a href="{c.app_url()}/dashboard#court-referrals" style="color:#5B2A86">Open Court-Referred Cases</a></p>'
+                                 f'<p><a href="{c.app_url()}/orders" style="color:#5B2A86">Open Court Orders</a></p>'
                                  f'<p style="font-size:12px;color:#888">Sent by {escape(c.email_from_name)}.</p></td></tr></table>'))
     except Exception as exc:
         c.logger.warning("hearing date email failed: %s", exc)
@@ -708,7 +708,7 @@ async def run_hearing_reminders(db, send_email, app_url, email_from_name, logger
                 await send_email(to=pro["email"], case_id=x.get("case_id") or x["id"], kind="hearing_reminder", to_role="Professional", subject=f"Hearing in {days} days - Cause No. {x['cause_number']} not yet submitted",
                                  html=(head + f"<p>Hi {escape(pro.get('name', ''))},</p><p>The hearing for Cause No. {cause} ({escape(x.get('court_name') or 'court')}) is on <strong>{x['hearing_date']}</strong>. "
                                        "The Joint Alignment Report and Professional Assessment Statement have not yet been submitted to the court.</p>"
-                                       f'<p><a href="{app_url()}/dashboard#court-referrals" style="color:#5B2A86">Open Court-Referred Cases</a></p>' + foot))
+                                       f'<p><a href="{app_url()}/orders" style="color:#5B2A86">Open Court Orders</a></p>' + foot))
             await send_email(to=x["judge_email"], case_id=x.get("case_id") or x["id"], kind="hearing_reminder", to_role="Court", subject=f"Hearing in {days} days - Cause No. {x['cause_number']} awaiting submission",
                              html=(head + f"<p>Your Honor,</p><p>The hearing for Cause No. {cause} is on <strong>{x['hearing_date']}</strong>. The referred professional, {escape(x.get('professional_name', ''))}, "
                                    "has not yet submitted the Joint Alignment Report and Professional Assessment Statement. The professional has been reminded as well.</p>"

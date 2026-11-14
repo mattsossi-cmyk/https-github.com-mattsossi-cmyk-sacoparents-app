@@ -36,18 +36,18 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
     try {
       await api.post(`/professional/court-referrals/${o.id}/accept`);
       const { data } = await api.post(`/professional/court-referrals/${o.id}/send-invites`);
-      toast.success(`Order accepted — private links emailed to ${data.sent} parent${data.sent === 1 ? "" : "s"}`); setOpen(true); onChange();
+      toast.success(`Order accepted — private links emailed to ${data.sent} parent${data.sent === 1 ? "" : "s"}`); setOpen(true); onChange("in_progress");
     } catch (e) { toast.error(formatApiError(e)); onChange(); } finally { setBusy(false); }
   };
   const acceptOnly = async () => {
     setBusy(true);
-    try { await api.post(`/professional/court-referrals/${o.id}/accept`); toast.success("Order accepted — send the parents their links when you are ready"); setOpen(true); onChange(); }
+    try { await api.post(`/professional/court-referrals/${o.id}/accept`); toast.success("Order accepted — send the parents their links when you are ready"); setOpen(true); onChange("in_progress"); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
   const decline = async () => {
     const reason = window.prompt(`Decline the court order for Cause No. ${o.cause_number}? Give the court a brief reason:`);
     if (reason === null) return;
-    try { await api.post(`/professional/court-referrals/${o.id}/decline`, { reason }); toast.success("Order declined — the court has been notified"); onChange(); }
+    try { await api.post(`/professional/court-referrals/${o.id}/decline`, { reason }); toast.success("Order declined — the court has been notified"); onChange("declined"); }
     catch (e) { toast.error(formatApiError(e)); }
   };
 
@@ -71,7 +71,7 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
       {open && (
         <div className="border-t border-border px-5 py-5 space-y-5" data-testid={`order-detail-${o.id}`}>
           <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
-            <div className="rounded-md border border-brand-purple/20 bg-brand-purple/5 p-4" data-testid={`order-court-ordered-${o.id}`}>
+            <div className="rounded-md border border-brand-purple/20 bg-brand-purple/5 p-4 md:self-start" data-testid={`order-court-ordered-${o.id}`}>
               <p className="text-[11px] font-bold uppercase tracking-widest text-brand-purple flex items-center gap-1"><Gavel className="h-3.5 w-3.5" /> Court ordered</p>
               <ul className="mt-2 space-y-1 text-sm" data-testid={`court-referral-reports-${o.id}`}>
                 {o.court_ordered.reports.map((r) => <li key={r.key} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-purple" /> {r.label}{r.key === "family_violence" && <span className="text-[10px] font-semibold uppercase text-muted-foreground">runs first</span>}</li>)}

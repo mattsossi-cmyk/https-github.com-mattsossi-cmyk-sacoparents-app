@@ -13,7 +13,10 @@ export default function Orders() {
   const [params] = useSearchParams();
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState(params.get("stage") || "all");
-  const load = () => api.get("/professional/orders").then((r) => setData(r.data)).catch(() => setData({ items: [], counts: {} }));
+  const load = (nextStage) => {
+    if (typeof nextStage === "string") setFilter((f) => (f === "all" ? f : nextStage));
+    return api.get("/professional/orders").then((r) => setData(r.data)).catch(() => setData({ items: [], counts: {} }));
+  };
   useEffect(() => { load(); }, []);
   const items = useMemo(() => (data?.items || []).filter((o) => filter === "all" || o.stage === filter), [data, filter]);
   const focusCase = params.get("case");
