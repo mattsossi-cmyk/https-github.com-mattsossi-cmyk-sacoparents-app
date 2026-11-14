@@ -155,7 +155,7 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             <p className="text-sm" data-testid={`order-filed-report-${o.id}`}><span className="font-semibold">Filed with the court {o.filed_report.filed_at?.slice(0, 10)}:</span> <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/orders/${o.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`order-filed-report-link-${o.id}`}>{o.filed_report.filename}</a></p>
           )}
 
-          {o.case_id && o.stage !== "new" && o.stage !== "declined" && !o.closed && <ParentLinks refId={o.id} onSent={onChange} />}
+          {o.case_id && o.stage !== "new" && o.stage !== "declined" && !o.closed && !o.filed_report && <ParentLinks refId={o.id} onSent={onChange} />}
 
           {o.case_id && o.stage !== "new" && o.stage !== "declined" && (
             <div data-testid={`order-parent-communication-${o.id}`}>
@@ -173,7 +173,7 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
           )}
           {o.stage !== "new" && o.stage !== "declined" && <CourtThread baseUrl={`/professional/court-referrals/${o.id}`} side="professional" />}
 
-          <OrderTimeline baseUrl={`/professional/orders/${o.id}`} testId={`order-timeline-${o.id}`} />
+          <OrderTimeline baseUrl={`/professional/orders/${o.id}`} testId={`order-timeline-${o.id}`} refreshKey={`${o.status}|${o.filed_report?.filed_at}|${o.court_order_pdf?.uploaded_at}|${o.court_ordered?.instructions_updated_at}|${o.invites_emailed_at}|${o.unread?.a}|${o.unread?.b}`} />
         </div>
       )}
     </li>

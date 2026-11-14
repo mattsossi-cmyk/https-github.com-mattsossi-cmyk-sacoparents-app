@@ -38,6 +38,7 @@ import { InviteReminderPanel } from "@/components/InviteReminderPanel";
 import { TrainingRefresherBanner } from "@/components/TrainingRefresherBanner";
 import { SenderStatusBadge } from "@/components/SenderStatusBadge";
 import { ProTopNav } from "@/components/dashboard/ProTopNav";
+import { AwaitingParentsPanel } from "@/components/dashboard/AwaitingParentsPanel";
 import { ProHero } from "@/components/dashboard/ProHero";
 import { PipelineStepper } from "@/components/dashboard/PipelineStepper";
 import { AlignAssistant } from "@/components/AlignAssistant";
@@ -84,6 +85,7 @@ export default function Dashboard() {
     courtPending: awaitingSubmit, overdue: overdueCount, referrals: pendingReferrals,
   };
   const [selectedCase, setSelectedCase] = useState(null);
+  const [awaitingOpen, setAwaitingOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [trigger, setTrigger] = useState(null);
   const activeCase = realCases.find((j) => j.id === selectedCase) || realCases[0] || null;
@@ -418,7 +420,8 @@ export default function Dashboard() {
             <div className="lg:hidden"><ProTopNav cases={realCases} /></div>
             <div className="flex justify-end"><TourButton onClick={proTour.start} testId="pro-tour-start-btn" /></div>
             {proTour.open && <SampleTour steps={proTourSteps} storageKey={`pro-tour-${user?.id || "anon"}`} onDone={proTour.close} label="Dashboard tour" prefix="pro-tour" />}
-            <ProHero counts={heroCounts} reviewTo={reviewTo} reportTo={reportTo} onTrigger={fireTrigger} />
+            <ProHero counts={heroCounts} reviewTo={reviewTo} reportTo={reportTo} onTrigger={fireTrigger} onOpenAwaiting={() => { setAwaitingOpen(true); setTimeout(() => document.getElementById("awaiting-parents")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
+            {awaitingOpen && <AwaitingParentsPanel cases={realCases.filter((j) => ["DRAFT", "INVITED", "ONE_COMPLETE"].includes(j.case_status))} onClose={() => setAwaitingOpen(false)} />}
             <PipelineStepper cases={realCases} selectedId={activeCase?.id} onSelect={setSelectedCase} onTrigger={fireTrigger} />
             <AlignAssistant userId={user?.id || "anon"} caseId={activeCase?.id} caseLabel={activeCase?.case_code} trigger={trigger} open={assistantOpen} onOpenChange={setAssistantOpen} />
           </>

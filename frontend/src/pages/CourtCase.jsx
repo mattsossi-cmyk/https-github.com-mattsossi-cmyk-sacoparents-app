@@ -183,7 +183,7 @@ export default function CourtCase({ sample = false }) {
                     <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${ref.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid="court-case-filed-report-link">{ref.filed_report.filename}</a>
                   </div>
                 )}
-                <div className="mt-4"><OrderTimeline baseUrl={`/court-dashboard/cases/${ref.id}`} testId="court-case-timeline" /></div>
+                <div className="mt-4"><OrderTimeline baseUrl={`/court-dashboard/cases/${ref.id}`} testId="court-case-timeline" refreshKey={`${ref.status}|${ref.filed_report?.filed_at}|${ref.court_order_pdf?.uploaded_at}|${ref.instructions_updated_at}`} /></div>
               </Section>
             )}
           </>

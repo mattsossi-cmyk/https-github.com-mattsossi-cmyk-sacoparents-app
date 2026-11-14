@@ -77,7 +77,7 @@ export function CourtCaseCard({ x, packets, onOpenPacket, onUpdate }) {
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid={`court-filed-report-${x.id}`}>
           <span className="font-semibold">Final report filed by {x.professional_name} on {x.filed_report.filed_at?.slice(0, 10)}:</span>
           <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referrals/${x.id}/filed-report`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`court-filed-report-link-${x.id}`}>{x.filed_report.filename}</a>
-          <span className="text-xs text-muted-foreground">· {(x.filed_report.size / 1024).toFixed(0)} KB</span>
+          <span className="text-xs text-muted-foreground">· {x.filed_report.size < 1024 ? "<1" : (x.filed_report.size / 1024).toFixed(0)} KB</span>
         </div>
       )}
       <CourtStatusSummary referralId={x.id} summary={x.status_summary} onRefreshed={(s) => onUpdate({ ...x, status_summary: s })} />

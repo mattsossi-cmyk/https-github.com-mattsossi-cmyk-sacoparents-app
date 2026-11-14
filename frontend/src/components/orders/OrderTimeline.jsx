@@ -6,9 +6,9 @@ const ICON = { court: Gavel, order: FileText, parent: Users, signature: PenLine,
 const TONE = { court: "bg-brand-purple text-white", order: "bg-align-blue/15 text-align-blue", parent: "bg-secondary text-[#1F2A44]", signature: "bg-align-green/20 text-green-900", message: "bg-amber-50 text-amber-900", filing: "bg-[#1F2A44] text-white" };
 
 // One dated history for an order: referral → acceptance → links → parents → signatures → messages (who/when only) → filing.
-export function OrderTimeline({ baseUrl, testId = "order-timeline" }) {
+export function OrderTimeline({ baseUrl, testId = "order-timeline", refreshKey }) {
   const [items, setItems] = useState(null);
-  useEffect(() => { api.get(`${baseUrl}/timeline`).then((r) => setItems(r.data.items)).catch(() => setItems([])); }, [baseUrl]);
+  useEffect(() => { api.get(`${baseUrl}/timeline`).then((r) => setItems(r.data.items)).catch(() => setItems([])); }, [baseUrl, refreshKey]);
   return (
     <section className="rounded-lg border border-border bg-white p-5" data-testid={testId}>
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Clock className="h-4 w-4" /> Order history</h3>

@@ -18,11 +18,17 @@ export const SampleTour = ({ steps, storageKey, onDone, label = "How this sectio
     return () => { clearTimeout(t); window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
   }, [step.id]);
   const finish = () => { localStorage.setItem(storageKey, "1"); onDone(); };
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") finish(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const pad = 8;
   return (
-    <div className="fixed inset-0 z-50" data-testid={`${prefix}-overlay`}>
+    <div className="fixed inset-0 z-50" data-testid={`${prefix}-overlay`} onClick={(e) => { if (e.target === e.currentTarget) finish(); }} role="presentation">
       {rect && <div className="absolute rounded-xl ring-4 ring-brand-purple pointer-events-none transition-all duration-300" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: "0 0 0 9999px rgba(20,10,40,0.6)" }} />}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-xl rounded-xl bg-white p-5 shadow-2xl" data-testid={`${prefix}-card`}>
+        <p className="mb-2 text-[11px] text-muted-foreground" data-testid={`${prefix}-dismiss-hint`}>Click anywhere outside this card, or press Esc, to leave the tour.</p>
         <div className="flex items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-widest text-brand-purple" data-testid={`${prefix}-progress`}>Step {i + 1} of {steps.length} · {label}</p><h3 className="text-lg font-bold mt-0.5" data-testid={`${prefix}-title`}>{step.title}</h3></div>
           <button onClick={finish} aria-label="Close tour" className="text-muted-foreground hover:text-foreground" data-testid={`${prefix}-close`}><X className="h-5 w-5" /></button>
@@ -42,7 +48,8 @@ export const SampleTour = ({ steps, storageKey, onDone, label = "How this sectio
 
 export const useSampleTour = (ready, storageKey) => {
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (ready && !localStorage.getItem(storageKey)) setOpen(true); }, [ready, storageKey]);
+  // Auto-opens once per browser; marked seen immediately so a reload never traps the user behind the overlay again.
+  useEffect(() => { if (ready && !localStorage.getItem(storageKey)) { localStorage.setItem(storageKey, "1"); setOpen(true); } }, [ready, storageKey]);
   return { open, start: () => setOpen(true), close: () => setOpen(false) };
 };
 

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { Mail, ClipboardList, GitCompare, Scale, FileOutput, Gavel } from "lucide-react";
 
-const Action = ({ n, to, icon: Icon, title, desc, count, countLabel, tint, danger, onTrigger, trigger, testId }) => (
-  <Link to={to} onMouseEnter={() => onTrigger?.(trigger, "hover")} onClick={() => onTrigger?.(trigger, "click")}
+const Action = ({ n, to, icon: Icon, title, desc, count, countLabel, tint, danger, onTrigger, trigger, testId, onOpen }) => (
+  <Link to={to} onMouseEnter={() => onTrigger?.(trigger, "hover")} onClick={(e) => { if (onOpen) { e.preventDefault(); onOpen(); return; } onTrigger?.(trigger, "click"); }}
     className={`group flex flex-col rounded-2xl border-2 bg-white p-5 transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple ${danger ? "border-red-400" : tint.border}`}
     aria-label={`${title}${count != null ? `, ${count} ${countLabel}` : ""}`} data-testid={testId}>
     <div className="flex items-center justify-between gap-3">
@@ -26,8 +26,9 @@ const TINT = {
   amber: { border: "border-amber-400/50 hover:border-amber-500", badge: "bg-amber-600", icon: "bg-amber-50 text-amber-700" },
 };
 
-export const ProHero = ({ counts, reviewTo, reportTo, onTrigger }) => {
+export const ProHero = ({ counts, reviewTo, reportTo, onTrigger, onOpenAwaiting }) => {
   const c = counts || {};
+  const awaiting = c.awaitingParents > 0 && onOpenAwaiting;
   return (
     <section className="space-y-8" data-testid="pro-hero">
       <div className="rounded-2xl border border-border bg-white p-6 sm:p-10">
@@ -38,7 +39,7 @@ export const ProHero = ({ counts, reviewTo, reportTo, onTrigger }) => {
         <p className="mt-4 text-sm text-muted-foreground" data-testid="pro-hero-text">Five steps, in order. Counts update as parents complete their part.</p>
       </div>
       <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" data-testid="primary-cta-bar" aria-label="Workflow actions">
-        <li><Action n={1} to="/joint/new" icon={Mail} title="Invite Parents" desc="Open a case and send each parent a private assessment link." count={c.awaitingParents} countLabel="awaiting" tint={TINT.teal} trigger="invite" onTrigger={onTrigger} testId="cta-invite-parents" /></li>
+        <li><Action n={1} to={awaiting ? "#awaiting-parents" : "/joint/new"} icon={Mail} title="Invite Parents" desc={awaiting ? `${c.awaitingParents} case${c.awaitingParents === 1 ? " is" : "s are"} waiting on a parent — open the list, or start a new case.` : "Open a case and send each parent a private assessment link."} count={c.awaitingParents} countLabel="awaiting" tint={TINT.teal} trigger="invite" onTrigger={onTrigger} onOpen={awaiting ? onOpenAwaiting : undefined} testId="cta-invite-parents" /></li>
         <li><Action n={2} to={reviewTo} icon={ClipboardList} title="Review Assessments" desc="See which parent has completed, and the private safety screening status." count={c.assessmentsIn} countLabel="received" tint={TINT.purple} trigger="review" onTrigger={onTrigger} testId="cta-review-assessments" /></li>
         <li><Action n={3} to={reviewTo} icon={GitCompare} title="Joint Report" desc="Where the two perspectives align and where they differ." count={c.jointReady} countLabel="ready" tint={TINT.purple} trigger="review" onTrigger={onTrigger} testId="cta-joint-report" /></li>
         <li><Action n={4} to={reportTo} icon={Scale} title="Legal Lens Review" desc="Review the Six Questions, label sources, and add your professional statement." count={c.lensReady} countLabel="to review" tint={TINT.blue} trigger="report" onTrigger={onTrigger} testId="cta-legal-lens" /></li>

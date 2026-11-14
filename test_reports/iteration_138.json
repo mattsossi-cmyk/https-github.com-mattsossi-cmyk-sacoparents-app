@@ -1,0 +1,45 @@
+{
+  "summary": "Iter139 batch (order types, signed court-order PDF + instructions, ask-the-court on pending orders, order timeline, file-with-court + judge in-portal notification, protective order) tested end-to-end. Backend: the 5 existing iter139 tests pass, plus 3 new authz/validation tests (8/8). UI (desktop 1920 and mobile 390): the judge referral form showed 7 tiles with the correct labels, Family Violence locked first, and the protective checkbox. A referral sent with protective + 3 extra types worked (TEST-2026-UI-25C01). The judge case detail showed the protective banner, a working PDF upload (link opens application/pdf) and instruction saving (toast + updated stamp). The timeline is correct after a reload, and /court/case Section 6 shows the order card and 4 timeline items. Pro /orders: chips, PROTECTIVE badge, banner, instructions, PDF link (200 application/pdf), ask-court thread on a pending order (message saved and seen by the judge), then Accept only, upload report, File with court and confirm. The order moved to Finished with a filed-report link (200 PDF). The judge saw the notification strip (count 1); Open case selected the case and marked it read (unread 0), and the filed-report link returned 200 PDF. No 'filed' email in communications. Protective /joint page shows jr-protective-banner and no session-prep-btn. Regression (accept & send links, parent A thread message, Finish order with closing note) works. No horizontal overflow on mobile. No critical bugs found; a few minor UX issues are listed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/*/order-pdf/chunk, /report/chunk", "issue": "Abandoned uploads leave chunks in upload_chunks forever (no TTL index or cleanup). Add a TTL index on 'at' or a periodic purge."},
+      {"endpoint": "POST /api/professional/court-referrals/{id}/messages", "issue": "Each send takes about 2.5-3s because the LLM triage and summary run synchronously. It works, but it feels slow; consider moving the summary to a background task."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OrderTimeline (OrderCard + CourtDashboard CaseDetail)", "issue": "The timeline loads only on mount (useEffect on baseUrl), so it is stale after in-page actions. After the judge attaches a PDF or saves instructions, court-timeline-<id> still shows 2 items until a reload. After the pro sends an ask-court message, accepts or files, order-timeline-<id> does not update. Fix: pass a refresh key (e.g. order.updated/status/filed_report/court_order_pdf/instructions_updated_at) or reload after onChange.", "selector": "[data-testid^='court-timeline-'], [data-testid^='order-timeline-']", "priority": "MEDIUM"},
+      {"component": "JudgeNotifications", "issue": "Fetches once on mount and never polls, so a judge with the portal open won't see a new filing until they reload.", "selector": "[data-testid='judge-notifications']", "priority": "LOW"},
+      {"component": "OrderCard toggle (automation note)", "issue": "The 'first click did not expand' report comes from the card being open already, not from a click bug. Orders.jsx sets defaultOpen when there is exactly one order and it is new (items.length === 1 && stage === 'new'), so the first click collapses it. With 2+ orders a single click expanded every time (aria-expanded false -> true). Desktop and mobile both verified.", "selector": "[data-testid^='order-toggle-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "CourtOrderUpload / FileWithCourt / judge filed-report strip", "issues": ["File size shows '0 KB' for files under 512 bytes ((size/1024).toFixed(0)). Show bytes, or at least '<1 KB'."]},
+      {"screen": "/orders submitted (filed) order", "issues": ["After filing, the order still shows the 'Parents' private links · not yet sent' panel with an active 'Email both parents' button, and the parent threads stay writable. ParentLinks is only hidden when closed, not when submitted, which is odd on a finished order."]},
+      {"screen": "/orders finished-without-submission order", "issues": ["The status pipeline ticks 'Parents complete' and 'Report in review' even when the parents never joined (pipelineIndex returns 5 for every finished order). This predates this batch."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter139_orders_court_files.py", "/app/backend/tests/test_iter140_orders_court_files_authz.py", "/app/test_reports/pytest/iter140.xml"],
+  "action_items": [
+    "Make OrderTimeline refresh after in-page actions (PDF attached, instructions saved, message sent, accepted, filed)",
+    "Optional: poll or refresh JudgeNotifications (e.g. on window focus)",
+    "Optional: hide ParentLinks / 'Email both parents' once an order is submitted (filed)",
+    "Optional: show the real size for files under 1 KB instead of '0 KB'",
+    "Optional: add a TTL cleanup for upload_chunks"
+  ],
+  "critical_code_review_comments": [
+    "court_order_files.py: authorization is correct. Assigned pro uses professional_id (404 for others); the referring judge uses judge_id (403 for other judges); the pro is 403 on judge endpoints and the judge is 403 on pro endpoints; notifications are scoped by judge_id, and another judge cannot mark them read.",
+    "_receive_chunk checks the %PDF magic bytes and size only after reassembly, and deletes the chunks before raising 400. Good.",
+    "pro_order_pdf writes a _court_event on every GET, so repeated opens flood the case access log. Consider de-duplicating.",
+    "build_timeline never includes message text (verified with a SECRET token in the court thread and the parent B thread).",
+    "Protective guard covers only session_prep_pdf and save_session_outcome. If other joint/shared-contact endpoints are added later (e.g. joint pause or group messaging), they also need assert_no_joint_contact."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter140_orders_court_files_authz.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% of requested flows pass; 1 medium + 2 low UX issues"},
+  "seed_data_creation": "Via the UI and API with the smoke accounts: referral 155ced4d-7995-4383-8a8a-56974bcf7544 (TEST-2026-UI-25C01, protective, PDF attached, filed with court; notification f946197e read) and referral 42c49a62-62ba-4e26-8b15-0fb85d7e7dac (TEST-2026-REG-*, accepted+links sent, finished with a closing note). The original smoke order 2026-CI-SMOKE139 was left pending and untouched (only expanded and its PDF opened). The pytest tests create throwaway @example.com users.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Smoke pro now has 3 orders (1 new, 2 finished), so defaultOpen no longer triggers on /orders. The judge dashboard auto-starts a tour; click the 'Skip tour' text first. The sidebar case pick is court-case-pick-<refId>. Opening the PDF link in a new tab hangs page load in Playwright; use page.request.get(href) instead. The ask-court send takes about 3s (LLM). ReferCaseForm pre-checks co_parenting by default, so clicking it unchecks it.",
+  "rca of the issue": "The 'double click needed to expand' report: Orders.jsx passes defaultOpen={items.length === 1 && o.stage === 'new'}. When the smoke pro had a single new order, the card started open and the first click collapsed it. This is expected behaviour, not a click/overlay bug."
+}
