@@ -1,14 +1,17 @@
 """Anonymous watch counters for the narrated overview video + an OG-tagged share page for /overview + weekly admin digest.
 No user id, IP, cookie or user agent is stored: each event is {video, page, event, day}; each share-link visit is {video, kind, day}."""
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from core import app_url
+
+CAPTIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "captions")
 
 VIDEOS = {"align-overview", "judge-walkthrough"}
 PAGES = {"landing", "dashboard", "overview", "court-dashboard"}
@@ -118,6 +121,13 @@ async def run_video_digest(db, send_email, from_name: str, logger) -> None:
 
 def build_router(db, get_current_user, send_email=None, from_name: str = "SA CoParents Align") -> APIRouter:
     r = APIRouter()
+
+    @r.get("/media/captions/{name}.vtt")
+    async def captions(name: str):
+        """Serve WebVTT with the correct MIME type (static hosting returns octet-stream, which some browsers reject for <track>)."""
+        if not re.fullmatch(r"[a-z0-9-]{1,60}", name) or not os.path.exists(os.path.join(CAPTIONS_DIR, f"{name}.vtt")):
+            raise HTTPException(status_code=404, detail="Captions not found")
+        return FileResponse(os.path.join(CAPTIONS_DIR, f"{name}.vtt"), media_type="text/vtt", headers={"Cache-Control": "public, max-age=3600"})
 
     def _admin(user):
         if user.get("role") != "admin":

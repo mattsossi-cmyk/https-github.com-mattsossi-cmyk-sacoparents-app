@@ -17,7 +17,7 @@ const Tile = ({ to, icon: Icon, title, desc, count, countLabel, accent, danger, 
 export const PrimaryTiles = ({ activeCount, readyCount, referralCount, submitCount, overdueCount = 0 }) => (
   <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="primary-actions-grid">
     <Tile to="/joint/new" icon={FolderKanban} title="Manage a Case" desc="Option 1 · Not court-ordered: open a case and invite both parents yourself." count={activeCount} countLabel="active" testId="tile-manage-case" />
-    <Tile to="#court-referrals" icon={Gavel} title="Judge Referrals" desc="Option 2 · Court-ordered: a judge sends you the referral; accept it, then invite the parents." count={referralCount} countLabel="new" accent={referralCount > 0} testId="tile-court-cases" />
+    <Tile to="/orders" icon={Gavel} title="Court Orders" desc="Option 2 · Court-ordered: a judge sends you the order; accept it, send the parents their links, and message them inside Align." count={referralCount} countLabel="new" accent={referralCount > 0} testId="tile-court-cases" />
     <Tile to="#cases" icon={FileText} title="Review Joint Reports" desc="Reports ready to generate or review." count={readyCount} countLabel="ready" testId="tile-review-reports" />
     <Tile to="#court-referrals" icon={Send} title="Submit to Court" desc={overdueCount > 0 ? `${overdueCount} hearing${overdueCount === 1 ? "" : "s"} within 7 days with nothing submitted.` : "Accepted court cases awaiting your Professional Statement and final submission."} count={overdueCount > 0 ? overdueCount : submitCount} countLabel={overdueCount > 0 ? "OVERDUE" : "pending"} accent={overdueCount > 0} danger={overdueCount > 0} testId="tile-submit-court" />
   </section>

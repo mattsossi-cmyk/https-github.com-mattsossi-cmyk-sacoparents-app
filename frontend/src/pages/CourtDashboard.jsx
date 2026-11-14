@@ -129,7 +129,7 @@ export default function CourtDashboard() {
         {!active && (
           <OverviewVideoCard
             video="judge-walkthrough" page="court-dashboard" testIdPrefix="judge-walkthrough"
-            src="/judge-walkthrough.mp4" poster="/judge-walkthrough-poster.jpg" captions="/judge-walkthrough.vtt" transcript={JUDGE_WALKTHROUGH_TRANSCRIPT}
+            src="/judge-walkthrough.mp4" poster="/judge-walkthrough-poster.jpg" captions={`${process.env.REACT_APP_BACKEND_URL}/api/media/captions/judge-walkthrough.vtt`} transcript={JUDGE_WALKTHROUGH_TRANSCRIPT}
             title="How to submit a case to your SA CoParents professional"
             blurb="A narrated, captioned walkthrough of the Judicial Portal: sign in, choose the professional, enter the case, pick the assessments, add the parents and send. Under two minutes."
           />

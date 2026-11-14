@@ -70,6 +70,7 @@ import FamilyMatters from "@/pages/FamilyMatters";
 import Verify from "@/pages/Verify";
 import CourtPacket from "@/pages/CourtPacket";
 import CourtDashboard from "@/pages/CourtDashboard";
+import Orders from "@/pages/Orders";
 import CourtCase from "@/pages/CourtCase";
 
 function Protected({ children }) {
@@ -111,6 +112,7 @@ function AppRoutes() {
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+            <Route path="/orders" element={<Protected><Orders /></Protected>} />
             <Route path="/court-dashboard" element={<Protected><CourtDashboard /></Protected>} />
             <Route path="/court/case/:refId" element={<Protected><CourtCase /></Protected>} />
             <Route path="/court/sample" element={<CourtCase sample />} />

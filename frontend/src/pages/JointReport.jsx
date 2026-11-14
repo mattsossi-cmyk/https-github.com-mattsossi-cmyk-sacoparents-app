@@ -16,6 +16,7 @@ import { ShareFoundation } from "@/components/ShareFoundation";
 import { SafetyScreeningPanel } from "@/components/SafetyScreeningPanel";
 import { SharedProfessionals } from "@/components/SharedProfessionals";
 import { InviteCadenceSettings } from "@/components/InviteCadenceSettings";
+import { CaseThreads } from "@/components/ParentThread";
 const NO_REPORT = new Set(["agreement", "foundation"]);
 import { CompareView } from "@/components/CompareView";
 import { SampleWalkthrough } from "@/components/SampleWalkthrough";
@@ -179,6 +180,11 @@ export default function JointReport() {
             </p>
           )}
           {detail.kind !== "foundation" && <SafetyScreeningPanel rid={id} />}
+          {detail.kind !== "foundation" && (detail.my_role || detail.is_creator) && (
+            <div id="messages" className="mt-5 pt-4 border-t border-border scroll-mt-6" data-testid="joint-messages-section">
+              <CaseThreads caseId={id} compact />
+            </div>
+          )}
           {!detail.my_role && detail.kind !== "foundation" && <InviteCadenceSettings rid={id} />}
           {detail.my_role && !detail.is_creator && <ShareFoundation rid={id} shared={detail.my_foundation_shared} imported={detail.my_foundation_import} onShared={() => setDetail((d) => ({ ...d, my_foundation_shared: true, my_foundation_import: d.my_foundation_import ? { ...d.my_foundation_import, included: true } : d.my_foundation_import }))} onWithdrawn={(heldDeleted) => setDetail((d) => ({ ...d, my_foundation_shared: false, my_foundation_import: heldDeleted || !d.my_foundation_import ? undefined : { ...d.my_foundation_import, included: false } }))} />}
           {ready && detail.my_role && (

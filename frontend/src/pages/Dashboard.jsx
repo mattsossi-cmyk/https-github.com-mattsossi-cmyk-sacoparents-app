@@ -21,7 +21,7 @@ import { InviteProfessional } from "@/components/InviteProfessional";
 import { PendingCredentialActions } from "@/components/PendingCredentialActions";
 import { CredentialUpload } from "@/components/CredentialUpload";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { CourtReferralsInbox } from "@/components/CourtReferralsInbox";
+import { OrdersSummaryCard } from "@/components/orders/OrdersSummaryCard";
 import { ForcePasswordChange } from "@/components/ForcePasswordChange";
 import { ParentRequestStatus } from "@/components/ParentRequestStatus";
 import { CasesTable } from "@/components/CasesTable";
@@ -575,7 +575,7 @@ export default function Dashboard() {
                 </>
               )}
             </section>
-            <CourtReferralsInbox refs={courtRefs} onChange={loadCourtRefs} alwaysShow />
+            <OrdersSummaryCard />
             {user?.approved !== false && <SampleReports cases={joints} onLoadSample={loadSample} loading={sampleLoading} canLoad />}
           </>
         )}
