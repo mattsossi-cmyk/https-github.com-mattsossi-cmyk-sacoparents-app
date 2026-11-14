@@ -13,10 +13,10 @@ from core import app_url
 
 CAPTIONS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "captions")
 
-VIDEOS = {"align-overview", "judge-walkthrough"}
-PAGES = {"landing", "dashboard", "overview", "court-dashboard"}
+VIDEOS = {"align-overview", "judge-walkthrough", "court-ordered-parents"}
+PAGES = {"landing", "dashboard", "overview", "court-dashboard", "court-ordered", "parent-dashboard"}
 EVENTS = ("play", "q25", "q50", "q75", "complete")
-PAGE_LABEL = {"landing": "Landing page", "dashboard": "Dashboard", "overview": "/overview page", "court-dashboard": "Judicial Portal (judge walkthrough)", "total": "All pages"}
+PAGE_LABEL = {"landing": "Landing page", "dashboard": "Dashboard", "overview": "/overview page", "court-dashboard": "Judicial Portal (judge walkthrough)", "court-ordered": "/court-ordered (parents' explainer)", "parent-dashboard": "Parent dashboard (parents' explainer)", "total": "All pages"}
 # link-preview fetchers (LinkedIn, Facebook, Slack, X, iMessage...) are counted apart from people; the UA string itself is never stored
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|embed|facebookexternalhit|linkedin|twitter|slack|whatsapp|telegram|discord|skype|pinterest|curl|wget|python-requests|httpx|headless", re.I)
 SHARE_KINDS = ("visitor", "preview_bot", "bio_link")
@@ -77,7 +77,7 @@ def digest_html(name: str, week: dict, all_time: dict, from_name: str) -> str:
                 f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;{bold}">{w["complete"]}</td>'
                 f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;{bold}">{rate}</td>'
                 f'<td style="padding:6px 8px;border-top:1px solid #eee;text-align:right;color:#666;{bold}">{a["play"]} / {a["complete"]}</td></tr>')
-    rows = "".join(row(p) for p in ("landing", "dashboard", "overview", "court-dashboard", "total"))
+    rows = "".join(row(p) for p in ("landing", "dashboard", "overview", "court-dashboard", "court-ordered", "parent-dashboard", "total"))
     ws, als = week.get("share", {}), all_time.get("share", {})
     share_line = (f"<p style=\"font-size:14px\">Share link (<code>/api/share/align-overview</code>): <strong>{ws.get('visitor', 0)}</strong> visitor{'s' if ws.get('visitor', 0) != 1 else ''} in the last 7 days "
                   f"({ws.get('preview_bot', 0)} link-preview fetch{'es' if ws.get('preview_bot', 0) != 1 else ''} by social networks), {als.get('visitor', 0)} visitors all time. "

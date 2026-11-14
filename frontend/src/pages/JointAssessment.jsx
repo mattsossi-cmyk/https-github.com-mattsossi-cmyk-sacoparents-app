@@ -82,6 +82,12 @@ export default function JointAssessment() {
   const questionList = detail?.kind === "agreement" ? config?.agreement_areas || [] : config?.questions || [];
   const answered = questionList.filter((q) => (answers[q.key] || "").trim()).length;
   const total = questionList.length;
+  // Progress as counts only (never draft content) so the professional can see percent done in Court Orders.
+  useEffect(() => {
+    if (!detail?.my_role || !total || detail.participants?.[detail.my_role]?.completed) return undefined;
+    const t = setTimeout(() => { api.put(`/joint/reports/${id}/progress`, { answered, total }).catch(() => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [answered, total, id, detail?.my_role]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyWellnessTemplate = (t, section) => {
     setAnswers((prev) => {

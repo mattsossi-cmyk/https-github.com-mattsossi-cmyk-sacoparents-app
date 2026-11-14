@@ -600,7 +600,7 @@ async def list_joint_reports(user=Depends(get_current_user)):
     if own_ids:
         async for i in db.invitations.find({"report_id": {"$in": own_ids}, "status": "pending"}, {"_id": 0}):
             inv_map.setdefault(i["report_id"], []).append(i)
-    return [
+    items = [
         joint_public(
             d, user,
             (inv_map.get(d["id"]) or [None])[0] if d.get("created_by") == uid else None,
@@ -608,6 +608,16 @@ async def list_joint_reports(user=Depends(get_current_user)):
         )
         for d in docs
     ]
+    roles = {d["id"]: t for d in docs for t in ("a", "b") if ((d.get("participants") or {}).get(t) or {}).get("user_id") == uid}
+    if roles:
+        unread = {}
+        async for row in db.parent_messages.aggregate([{"$match": {"case_id": {"$in": list(roles)}, "from": "professional", "read_at": None}}, {"$group": {"_id": {"c": "$case_id", "t": "$thread"}, "n": {"$sum": 1}}}]):
+            if roles.get(row["_id"]["c"]) == row["_id"]["t"]:
+                unread[row["_id"]["c"]] = row["n"]
+        for it in items:
+            if it["id"] in roles:
+                it["unread_messages"] = unread.get(it["id"], 0)
+    return items
 
 
 def _verify_info(doc: dict) -> dict | None:
@@ -1371,7 +1381,7 @@ async def search_professional_notes(q: str = "", user=Depends(get_current_user))
     return out
 
 
-COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message")
+COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_order_closed", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message")
 
 
 def _comm_public(c: dict) -> dict:
@@ -1401,7 +1411,7 @@ async def court_referral_communications(ref_id: str, user=Depends(get_current_us
 
 COMM_KIND_LABELS = {
     "invitation": "Parent invitation", "completion_nudge": "Completion nudge", "report_ready": "Report ready notice", "follow_up_reminder": "Follow-up reminder",
-    "court_referral": "Court referral", "court_referral_declined": "Referral declined", "court_referral_accepted": "Referral accepted", "court_parents_complete": "Both parents completed", "court_report_ready": "Joint Report ready (professional review)", "court_submission": "Submission to court", "hearing_date": "Hearing date notice",
+    "court_referral": "Court referral", "court_referral_declined": "Referral declined", "court_referral_accepted": "Referral accepted", "court_parents_complete": "Both parents completed", "court_report_ready": "Joint Report ready (professional review)", "court_order_closed": "Order closed by professional", "court_submission": "Submission to court", "hearing_date": "Hearing date notice",
     "hearing_reminder": "Hearing reminder", "court_packet": "Court Packet sent", "court_packet_code": "Court Packet access code", "court_response": "Court response", "court_message": "Court–professional message",
 }
 

@@ -161,6 +161,15 @@ class InviteSpec:
     code: str = ""
     via_professional: bool = False
     notify: bool = True  # False: create the token/code only (court-opened cases email parents later or by the court)
+    court_ordered: bool = False  # True: include the parents' "You've received a court order — what happens next?" video
+
+
+def court_ordered_video_html() -> str:
+    """Email block: thumbnail + link to the parents' court-order explainer video (replaces the general overview for parents)."""
+    base = app_url()
+    return (f'<table role="presentation" style="margin:14px 0"><tr><td><a href="{base}/court-ordered" style="display:block;text-decoration:none">'
+            f'<img src="{base}/court-ordered-parents-thumb.jpg" width="480" alt="Watch: You have received a court order - what happens next? (3 min 46 s)" style="display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid #e5e2ee"/></a>'
+            f'<p style="margin:6px 0 0;font-size:13px;color:#555"><a href="{base}/court-ordered" style="color:#5B2A86;font-weight:bold">Watch first (3 min 46 s):</a> what happens next, step by step - from creating your account to the final report. Captioned.</p></td></tr></table>')
 
 
 def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:
@@ -182,6 +191,7 @@ def _invite_email_content(spec: InviteSpec, token: str) -> tuple[str, str]:
         "<p>Your private participation code is:</p>"
         f'<p><strong style="font-size:18px;letter-spacing:2px">{escape(spec.code)}</strong></p>'
         "<p>This invitation includes a private check-in before the assessment. Please complete it on a device only you can access.</p>"
+        + (court_ordered_video_html() if spec.court_ordered else "") +
         "<p>Please use the link below to complete your individual SA CoParents assessment.</p>"
         "<p>Your individual responses are completed privately. Your co-parent will complete their own "
         "assessment separately. The Joint Alignment process is designed to identify areas of shared "

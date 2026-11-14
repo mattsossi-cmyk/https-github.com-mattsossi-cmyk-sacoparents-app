@@ -43,6 +43,8 @@ import { PipelineStepper } from "@/components/dashboard/PipelineStepper";
 import { AlignAssistant } from "@/components/AlignAssistant";
 import { SampleTour, useSampleTour, TourButton, PRO_TOUR } from "@/components/SampleTour";
 import { OverviewVideoCard } from "@/components/OverviewVideoCard";
+import { CourtOrderedVideoCard } from "@/pages/CourtOrdered";
+import { UnreadMessagesPill } from "@/components/UnreadMessagesPill";
 import { EmailSignatureCard } from "@/components/EmailSignatureCard";
 import { VideoStatsCard } from "@/components/VideoStatsCard";
 
@@ -595,6 +597,7 @@ export default function Dashboard() {
 
         {!isPro && (
         <div data-testid="joint-reports-section">
+          {user?.role === "parent" && <div className="mb-6"><CourtOrderedVideoCard page="parent-dashboard" compact /></div>}
           <h2 className="text-2xl font-semibold mb-4">Joint Reports</h2>
           {joints === null ? (
             <p className="text-muted-foreground" data-testid="joints-loading">Loading…</p>
@@ -614,6 +617,7 @@ export default function Dashboard() {
                 return (
                   <div key={j.id} className="bg-white border border-border rounded-lg p-6" data-testid={`joint-card-${j.id}`}>
                     <p className="text-xs uppercase tracking-widest text-accent font-semibold">{j.subject_label}</p>
+                    {j.unread_messages > 0 && <div className="mt-2" data-testid={`joint-unread-${j.id}`}><UnreadMessagesPill caseId={j.id} count={j.unread_messages} href={`/joint/${j.id}#messages`} /></div>}
                     <h3 className="text-xl font-semibold mt-1" data-testid={`joint-title-${j.id}`}>{j.child_name ? `For ${j.child_name}` : "Joint Report"}</h3>
                     {j.professional_name && <p className="text-xs text-muted-foreground mt-1">Created by {j.professional_name} (professional)</p>}
                     {j.case_code && <p className="text-xs text-muted-foreground mt-1" data-testid={`joint-case-code-${j.id}`}>Alignment Case: <span className="font-semibold tracking-widest">{j.case_code}</span></p>}

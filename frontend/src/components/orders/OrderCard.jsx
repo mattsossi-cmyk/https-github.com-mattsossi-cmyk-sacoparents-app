@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { CourtThread } from "@/components/CourtThread";
 import { ParentLinks } from "@/components/ParentLinks";
 import { CaseThreads } from "@/components/ParentThread";
+import { ParentProgress } from "@/components/orders/ParentProgress";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/AuthContext";
 
 export const STAGE_META = {
   new: { label: "New order", cls: "bg-align-yellow text-yellow-950" },
@@ -23,13 +26,38 @@ function pipelineIndex(o) {
   return { links_not_sent: 1, awaiting_parents: 2, parents_complete: 3, report_in_review: 4 }[o.step] ?? 1;
 }
 
+function FinishOrder({ order: o, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const finish = async () => {
+    setBusy(true);
+    try { await api.post(`/professional/orders/${o.id}/finish`, { note }); toast.success("Order marked finished — the court has your closing note"); onDone(); }
+    catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
+  };
+  if (!open) return <Button variant="ghost" onClick={() => setOpen(true)} data-testid={`order-finish-btn-${o.id}`}>Mark finished…</Button>;
+  return (
+    <div className="w-full rounded-md border border-border bg-secondary/30 p-3" data-testid={`order-finish-form-${o.id}`}>
+      <p className="text-sm font-semibold">Finish this order without a court submission</p>
+      <p className="text-xs text-muted-foreground">Your closing note goes to the judge and is kept on the order. The case is archived; nothing else is sent.</p>
+      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Parents reached a mediated agreement outside this process; no further assessment is required." className="mt-2 min-h-[64px]" data-testid={`order-finish-note-${o.id}`} />
+      <div className="mt-2 flex gap-2">
+        <Button size="sm" onClick={finish} disabled={busy || note.trim().length < 5} data-testid={`order-finish-confirm-${o.id}`}>{busy ? "Finishing…" : "Confirm · mark finished"}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)} data-testid={`order-finish-cancel-${o.id}`}>Cancel</Button>
+      </div>
+    </div>
+  );
+}
+
 export function OrderCard({ order: o, onChange, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
   const meta = STAGE_META[o.stage];
   const unread = (o.unread?.a || 0) + (o.unread?.b || 0);
   const idx = pipelineIndex(o);
+  const pipeline = o.closed ? [...PIPELINE.slice(0, 5), "Finished — closed without court submission"] : PIPELINE;
 
   const acceptAndSend = async () => {
     setBusy(true);
@@ -82,16 +110,23 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             <div className="rounded-md border border-border p-4" data-testid={`order-status-${o.id}`}>
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Status</p>
               <ol className="mt-2 space-y-1.5 text-sm">
-                {PIPELINE.map((s, i) => (
+                {pipeline.map((s, i) => (
                   <li key={s} className={`flex items-center gap-2 ${i <= idx && o.stage !== "declined" ? "text-[#1F2A44]" : "text-muted-foreground"}`} data-testid={`order-step-${o.id}-${i}`}>
                     {i <= idx && o.stage !== "declined" ? <CheckCircle2 className="h-4 w-4 text-align-green" /> : <Circle className="h-4 w-4" />}
                     <span className={i === idx && o.stage === "in_progress" ? "font-semibold" : ""}>{s}</span>
                   </li>
                 ))}
               </ol>
-              {o.case && <p className="mt-2 text-xs text-muted-foreground">Parent A {o.case.participants.a.completed ? "complete" : o.case.participants.a.joined ? "in progress" : "not joined"} · Parent B {o.case.participants.b.completed ? "complete" : o.case.participants.b.joined ? "in progress" : "not joined"}</p>}
+              {o.closed && <p className="mt-2 text-xs text-[#1F2A44]" data-testid={`order-closing-note-${o.id}`}><span className="font-semibold">Closed {o.closed_at?.slice(0, 10)}:</span> {o.closing_note}</p>}
+              {o.case && !o.closed && <p className="mt-2 text-xs text-muted-foreground">Parent A {o.case.participants.a.completed ? "complete" : o.case.participants.a.joined ? "in progress" : "not joined"} · Parent B {o.case.participants.b.completed ? "complete" : o.case.participants.b.joined ? "in progress" : "not joined"}</p>}
             </div>
           </div>
+
+          {o.case && o.stage !== "new" && (
+            <div className="grid gap-3 sm:grid-cols-2" data-testid={`order-progress-${o.id}`}>
+              {["a", "b"].map((r) => <ParentProgress key={r} orderId={o.id} role={r} participant={o.case.participants[r]} seen={o.parent_seen?.[r]} />)}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-2" data-testid={`order-actions-${o.id}`}>
             {o.stage === "new" && (<>
@@ -101,15 +136,16 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
             </>)}
             {o.case_id && o.stage !== "new" && o.stage !== "declined" && <Button variant="outline" onClick={() => navigate(`/joint/${o.case_id}`)} data-testid={`court-referral-open-case-${o.id}`}>Open case</Button>}
             {o.stage === "in_progress" && !o.case_id && <Button variant="outline" onClick={() => navigate(`/joint/new?referral=${o.id}`)} data-testid={`court-referral-continue-${o.id}`}>Invite parents</Button>}
+            {o.stage === "in_progress" && <FinishOrder order={o} onDone={() => onChange("finished")} />}
           </div>
 
-          {o.case_id && o.stage !== "new" && o.stage !== "declined" && <ParentLinks refId={o.id} onSent={onChange} />}
+          {o.case_id && o.stage !== "new" && o.stage !== "declined" && !o.closed && <ParentLinks refId={o.id} onSent={onChange} />}
 
           {o.case_id && o.stage !== "new" && o.stage !== "declined" && (
             <div data-testid={`order-parent-communication-${o.id}`}>
               <h3 className="text-sm font-semibold">Parent communication</h3>
-              <p className="mb-3 text-xs text-muted-foreground">Everything with the parents happens here, not by email. Each parent sees only their own thread.</p>
-              <CaseThreads caseId={o.case_id} compact onLoaded={onChange} />
+              <p className="mb-3 text-xs text-muted-foreground">Everything with the parents happens here, not by email. Each parent sees only their own thread, and you can see when they open yours.</p>
+              <CaseThreads caseId={o.case_id} compact onLoaded={onChange} professionalName={user?.name || ""} />
             </div>
           )}
 

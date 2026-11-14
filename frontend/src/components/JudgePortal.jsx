@@ -22,6 +22,7 @@ export function PortalCard({ title, children, testId, action }) {
 
 export const caseStatus = (x) => {
   if (x.status === "declined") return "Declined";
+  if (x.status === "closed") return "Closed by professional";
   if (x.status === "pending") return "Awaiting acceptance";
   const idx = x.stage?.index ?? 0;
   return idx >= 6 ? "Submitted" : idx >= 5 ? "Ready for Review" : "In Progress";

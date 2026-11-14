@@ -17,6 +17,7 @@ import { SafetyScreeningPanel } from "@/components/SafetyScreeningPanel";
 import { SharedProfessionals } from "@/components/SharedProfessionals";
 import { InviteCadenceSettings } from "@/components/InviteCadenceSettings";
 import { CaseThreads } from "@/components/ParentThread";
+import { UnreadMessagesPill } from "@/components/UnreadMessagesPill";
 const NO_REPORT = new Set(["agreement", "foundation"]);
 import { CompareView } from "@/components/CompareView";
 import { SampleWalkthrough } from "@/components/SampleWalkthrough";
@@ -35,6 +36,7 @@ function Section({ num, title, children, testId }) {
 export default function JointReport() {
   const { id } = useParams();
   const [detail, setDetail] = useState(null);
+  const [unread, setUnread] = useState(undefined);
   const [report, setReport] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [shareEmail, setShareEmail] = useState("");
@@ -125,6 +127,7 @@ export default function JointReport() {
             <ArrowLeft className="h-4 w-4" /> Dashboard
           </Link>
           <BrandLogo size="text-xl" />
+          {detail.kind !== "foundation" && (detail.my_role || detail.is_creator) && <UnreadMessagesPill caseId={id} count={unread} />}
           {ready && report && detail.kind !== "foundation" && (
             <Button size="sm" className="gap-2" asChild data-testid="joint-print-btn">
               <a href={`${process.env.REACT_APP_BACKEND_URL}/api/joint/reports/${id}/pdf`} download aria-label="Download PDF">
@@ -182,7 +185,7 @@ export default function JointReport() {
           {detail.kind !== "foundation" && <SafetyScreeningPanel rid={id} />}
           {detail.kind !== "foundation" && (detail.my_role || detail.is_creator) && (
             <div id="messages" className="mt-5 pt-4 border-t border-border scroll-mt-6" data-testid="joint-messages-section">
-              <CaseThreads caseId={id} compact />
+              <CaseThreads caseId={id} compact onLoaded={(d) => setUnread(d?.side === "parent" ? d.new_count || 0 : 0)} professionalName={detail.professional_name || ""} />
             </div>
           )}
           {!detail.my_role && detail.kind !== "foundation" && <InviteCadenceSettings rid={id} />}

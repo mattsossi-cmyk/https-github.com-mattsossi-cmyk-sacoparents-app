@@ -5,7 +5,7 @@ Messaging: two private threads per case (parent A ⇄ professional, parent B ⇄
 thread; only the assigned professional answers. Parents get a neutral nudge email (never the content); professionals rely on
 the in-app badge except for an advisory safety flag, which emails the professional immediately (content-free)."""
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +20,12 @@ REPORT_LABELS = {"family_violence": "Family Violence / Safety Assessment", "co_p
 STAGES = ("new", "in_progress", "finished", "declined")
 STEPS = {"links_not_sent": "Send both parents their private links", "awaiting_parents": "Waiting for the parents to complete their assessments",
          "parents_complete": "Both parents complete — open the Joint Report", "report_in_review": "Joint Report in your review — write the Professional Statement and submit to the court"}
+DEFAULT_REPLY_TEMPLATES = {
+    "welcome": "Hello {parent}, I'm {professional}, the professional assigned to your family's case. Everything we need to discuss happens here inside SA CoParents Align — not by email. Your first step is the private safety check-in, then your assessment. Take your time, and ask me anything here.",
+    "reminder": "Hello {parent}, a gentle reminder that your assessment is still waiting. It takes about 20–30 minutes and you can pause and come back. Once both parents have finished, I can prepare the Joint Report.",
+    "next_steps": "Hello {parent}, thank you — your part is complete. Next, I review the Joint Report and prepare my Professional Statement for the court. I'll message you here if I need anything else, and you'll see here when the report goes to the court.",
+}
+TEMPLATE_LABELS = {"welcome": "Welcome", "reminder": "Reminder", "next_steps": "Next steps"}
 
 
 def _now() -> str:
@@ -38,7 +44,7 @@ def order_stage(ref: dict, case: dict | None) -> tuple[str, str | None]:
     st = ref.get("status")
     if st == "declined":
         return "declined", None
-    if st == "submitted":
+    if st in ("submitted", "closed"):
         return "finished", None
     if st == "pending":
         return "new", None
@@ -64,32 +70,104 @@ async def _unread_for_pro(case_ids: list[str]) -> dict[str, dict[str, int]]:
     return out
 
 
-def _case_view(case: dict | None) -> dict | None:
+async def _seen_for_pro(case_ids: list[str]) -> dict[str, dict[str, dict]]:
+    """Per case/thread: when the parent last opened the professional's messages, and how many are still unopened."""
+    out: dict[str, dict[str, dict]] = {}
+    if not case_ids:
+        return out
+    pipeline = [{"$match": {"case_id": {"$in": case_ids}, "from": "professional"}},
+                {"$group": {"_id": {"c": "$case_id", "t": "$thread"}, "last_seen": {"$max": "$read_at"}, "unseen": {"$sum": {"$cond": [{"$eq": ["$read_at", None]}, 1, 0]}}, "sent": {"$sum": 1}}}]
+    async for row in db.parent_messages.aggregate(pipeline):
+        out.setdefault(row["_id"]["c"], {})[row["_id"]["t"]] = {"last_seen_at": row["last_seen"], "unseen": row["unseen"], "sent": row["sent"]}
+    return out
+
+
+FOUNDATION_FIELD_COUNT = 13  # foundation.TEXT_FIELDS (7) + LIST_FIELDS (6)
+
+
+def _foundation_pct(stmt: dict | None) -> int:
+    if not stmt:
+        return 0
+    from foundation import LIST_FIELDS, TEXT_FIELDS
+    f = stmt.get("fields") or {}
+    filled = sum(1 for k in TEXT_FIELDS if (f.get(k) or "").strip()) + sum(1 for k in LIST_FIELDS if [x for x in (f.get(k) or []) if str(x).strip()])
+    return min(100, round(filled * 100 / FOUNDATION_FIELD_COUNT))
+
+
+def _progress(case: dict, role: str, stmt: dict | None) -> dict:
+    """Percent of work done per parent — counts only, never content. Assessment % comes from the parent's saved draft counts until submission."""
+    responses, prog = case.get("responses") or {}, (case.get("progress") or {}).get(role) or {}
+    if responses.get(role):
+        assessment = 100
+    elif prog.get("total"):
+        assessment = min(99, round(int(prog.get("answered", 0)) * 100 / int(prog["total"])))
+    else:
+        assessment = 0
+    shared = bool((responses.get(role) or {}).get("foundation")) or bool((case.get("foundation_imports") or {}).get(role))
+    return {"assessment": assessment, "assessment_label": "Co-Parenting Agreement" if case.get("kind") == "agreement" else (case.get("subject_label") or "Assessment"),
+            "foundation": 100 if shared else _foundation_pct(stmt), "foundation_shared": shared, "updated_at": prog.get("updated_at")}
+
+
+async def _statements_for(cases: list[dict]) -> dict[str, dict]:
+    uids = [((c.get("participants") or {}).get(r) or {}).get("user_id") for c in cases for r in ("a", "b")]
+    uids = [u for u in uids if u]
+    return {s["user_id"]: s async for s in db.foundation_statements.find({"user_id": {"$in": uids}}, {"_id": 0, "user_id": 1, "fields": 1})} if uids else {}
+
+
+def _case_view(case: dict | None, stmts: dict | None = None) -> dict | None:
     if not case:
         return None
-    parts, responses = case.get("participants") or {}, case.get("responses") or {}
-    return {"id": case["id"], "case_code": case.get("case_code"), "status": case.get("status"), "child_name": case.get("child_name", ""),
-            "participants": {r: {"name": (parts.get(r) or {}).get("name", ""), "joined": bool((parts.get(r) or {}).get("user_id")), "completed": bool(responses.get(r))} for r in ("a", "b")},
+    parts, responses, stmts = case.get("participants") or {}, case.get("responses") or {}, stmts or {}
+    return {"id": case["id"], "case_code": case.get("case_code"), "status": case.get("status"), "child_name": case.get("child_name", ""), "kind": case.get("kind"),
+            "participants": {r: {"name": (parts.get(r) or {}).get("name", ""), "joined": bool((parts.get(r) or {}).get("user_id")), "completed": bool(responses.get(r)),
+                                 "progress": _progress(case, r, stmts.get((parts.get(r) or {}).get("user_id")))} for r in ("a", "b")},
             "report_generated_at": case.get("report_generated_at"), "invites_sent_at": case.get("invites_sent_at"),
             "submitted_to_court_at": ((case.get("court_submissions") or [{}])[-1].get("at") if case.get("court_submissions") else None),
             "professional_statement": ((case.get("professional_statement") or {}).get("status") or "none")}
 
 
-def order_view(ref: dict, case: dict | None, unread: dict[str, int]) -> dict:
+def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[str, dict] | None = None, stmts: dict | None = None) -> dict:
     stage, step = order_stage(ref, case)
+    seen = seen or {}
     return {
         "id": ref["id"], "status": ref.get("status"), "stage": stage, "step": step, "step_label": STEPS.get(step) if step else None,
         "cause_number": ref.get("cause_number"), "court_name": ref.get("court_name"), "judge_name": ref.get("judge_name"), "case_code": ref.get("case_code"),
         "child_initials": ref.get("child_initials"), "parent_a_name": ref.get("parent_a_name"), "parent_b_name": ref.get("parent_b_name"),
         "created_at": ref.get("created_at"), "responded_at": ref.get("responded_at"), "submitted_at": ref.get("submitted_at"), "hearing_date": ref.get("hearing_date"),
         "decline_reason": ref.get("decline_reason"), "invites_emailed": bool(ref.get("invites_emailed")), "invites_emailed_at": ref.get("invites_emailed_at"), "invites_emailed_by": ref.get("invites_emailed_by"),
+        "closed": ref.get("status") == "closed", "closing_note": ref.get("closing_note"), "closed_at": ref.get("closed_at"),
         "court_ordered": {"reports": [{"key": k, "label": REPORT_LABELS.get(k, k)} for k in (ref.get("requested_reports") or [])], "note": ref.get("note") or "", "hearing_date": ref.get("hearing_date")},
-        "case_id": ref.get("case_id"), "case": _case_view(case), "unread": {"a": unread.get("a", 0), "b": unread.get("b", 0)},
+        "case_id": ref.get("case_id"), "case": _case_view(case, stmts), "unread": {"a": unread.get("a", 0), "b": unread.get("b", 0)},
+        "parent_seen": {t: seen.get(t) or {"last_seen_at": None, "unseen": 0, "sent": 0} for t in ("a", "b")},
     }
 
 
 class MessageIn(BaseModel):
     text: str
+
+
+class FinishIn(BaseModel):
+    note: str
+
+
+class ProgressIn(BaseModel):
+    answered: int
+    total: int
+
+
+class TemplatesIn(BaseModel):
+    welcome: str = ""
+    reminder: str = ""
+    next_steps: str = ""
+
+
+def _closed_email_html(ref: dict, pro_name: str, note: str) -> str:
+    return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+            f"<p>Your Honor,</p><p><strong>{escape(pro_name)}</strong> has closed the order for <strong>Cause No. {escape(ref.get('cause_number') or '')}</strong>"
+            f"{' · Case ID <span style=&quot;font-family:monospace&quot;>' + escape(ref['case_code']) + '</span>' if ref.get('case_code') else ''} without a court submission.</p>"
+            f'<p style="font-size:13px;font-weight:bold;margin-bottom:4px">Closing note from the professional</p><blockquote style="border-left:3px solid #5B2A86;margin:0;padding:8px 12px;color:#333">{escape(note)}</blockquote>'
+            f'<p><a href="{app_url()}/court-dashboard" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:6px">Open the Judicial Portal</a></p>'
+            f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. Procedural notice only; parent answers are never emailed.</p></td></tr></table>')
 
 
 def _msg_public(m: dict, for_parent: bool) -> dict:
@@ -192,9 +270,9 @@ def build_router(get_current_user) -> APIRouter:
         _require_pro(user)
         refs = await db.court_referrals.find({"professional_id": user["_id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
         case_ids = [x["case_id"] for x in refs if x.get("case_id")]
-        cases = {c["id"]: c async for c in db.joint_reports.find({"id": {"$in": case_ids}}, {"_id": 0, "id": 1, "case_code": 1, "status": 1, "child_name": 1, "participants": 1, "responses": 1, "report_generated_at": 1, "invites_sent_at": 1, "court_submissions": 1, "professional_statement": 1})} if case_ids else {}
-        unread = await _unread_for_pro(case_ids)
-        items = [order_view(x, cases.get(x.get("case_id")), unread.get(x.get("case_id"), {})) for x in refs]
+        cases = {c["id"]: c async for c in db.joint_reports.find({"id": {"$in": case_ids}}, {"_id": 0, "id": 1, "case_code": 1, "status": 1, "kind": 1, "subject_label": 1, "child_name": 1, "participants": 1, "responses": 1, "progress": 1, "foundation_imports": 1, "report_generated_at": 1, "invites_sent_at": 1, "court_submissions": 1, "professional_statement": 1})} if case_ids else {}
+        unread, seen, stmts = await _unread_for_pro(case_ids), await _seen_for_pro(case_ids), await _statements_for(list(cases.values()))
+        items = [order_view(x, cases.get(x.get("case_id")), unread.get(x.get("case_id"), {}), seen.get(x.get("case_id"), {}), stmts) for x in refs]
         counts = {s: sum(1 for i in items if i["stage"] == s) for s in STAGES}
         counts["unread_messages"] = sum(i["unread"]["a"] + i["unread"]["b"] for i in items)
         return {"items": items, "counts": counts}
@@ -206,8 +284,73 @@ def build_router(get_current_user) -> APIRouter:
         if not ref:
             raise HTTPException(status_code=404, detail="Order not found")
         case = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref.get("case_id") else None
-        unread = (await _unread_for_pro([ref["case_id"]])).get(ref["case_id"], {}) if ref.get("case_id") else {}
-        return order_view(ref, case, unread)
+        ids = [ref["case_id"]] if ref.get("case_id") else []
+        unread, seen = (await _unread_for_pro(ids)).get(ref.get("case_id"), {}), (await _seen_for_pro(ids)).get(ref.get("case_id"), {})
+        return order_view(ref, case, unread, seen, await _statements_for([case]) if case else {})
+
+    @r.put("/joint/reports/{rid}/progress")
+    async def save_progress(rid: str, body: ProgressIn, user=Depends(get_current_user)):
+        """Parent's draft progress as COUNTS only (answered/total) so the professional can see percent done — never draft content."""
+        doc = await get_joint_report_doc(rid, user)
+        role = report_role(doc, user["_id"])
+        if not role:
+            raise HTTPException(status_code=404, detail="Not a participant on this case")
+        total, answered = max(0, min(500, body.total)), max(0, min(500, body.answered))
+        await db.joint_reports.update_one({"id": rid}, {"$set": {f"progress.{role}": {"answered": min(answered, total), "total": total, "updated_at": _now()}}})
+        return {"ok": True, "percent": (min(answered, total) * 100 // total) if total else 0}
+
+    @r.post("/professional/orders/{ref_id}/finish")
+    async def finish_order(ref_id: str, body: FinishIn, user=Depends(get_current_user)):
+        """Close an accepted order without a court submission. The closing note goes to the judge; the case is archived."""
+        _require_pro(user)
+        note = body.note.strip()[:500]
+        if len(note) < 5:
+            raise HTTPException(status_code=400, detail="Please give the court a brief closing note")
+        ref = await db.court_referrals.find_one({"id": ref_id, "professional_id": user["_id"]}, {"_id": 0})
+        if not ref:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if ref.get("status") != "accepted":
+            raise HTTPException(status_code=400, detail={"pending": "Accept or decline the order first", "submitted": "This order was already submitted to the court", "closed": "This order is already finished", "declined": "This order was declined"}.get(ref.get("status"), "This order cannot be finished"))
+        now = _now()
+        await db.court_referrals.update_one({"id": ref_id, "status": "accepted"}, {"$set": {"status": "closed", "closing_note": note, "closed_at": now, "closed_by": user["_id"]}})
+        if ref.get("case_id"):
+            await db.joint_reports.update_one({"id": ref["case_id"], "closed_at": None}, {"$set": {"closed_at": now, "closed_by": user["_id"], "closed_note": note, "archived": True, "archived_at": now}})
+            await db.access_events.insert_one({"report_id": ref["case_id"], "kind": "lifecycle", "action": "Order finished by the professional (no court submission)", "note": note, "at": now,
+                                               "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
+        if ref.get("judge_email"):
+            try:
+                await send_email(to=ref["judge_email"], case_id=ref["id"], kind="court_order_closed", to_role="Court", subject=f"Order closed by the professional - Cause No. {ref.get('cause_number') or ''}",
+                                 html=_closed_email_html(ref, user.get("name", ""), note))
+            except Exception as exc:
+                logger.warning("order closed email failed for %s: %s", ref_id, exc)
+        ref = await db.court_referrals.find_one({"id": ref_id}, {"_id": 0})
+        case = await db.joint_reports.find_one({"id": ref["case_id"]}, {"_id": 0}) if ref.get("case_id") else None
+        return order_view(ref, case, {}, {}, await _statements_for([case]) if case else {})
+
+    @r.get("/me/reply-templates")
+    async def get_templates(user=Depends(get_current_user)):
+        _require_pro(user)
+        saved = user.get("reply_templates") or {}
+        return {"templates": [{"key": k, "label": TEMPLATE_LABELS[k], "text": saved.get(k) or DEFAULT_REPLY_TEMPLATES[k], "custom": bool(saved.get(k))} for k in DEFAULT_REPLY_TEMPLATES]}
+
+    @r.put("/me/reply-templates")
+    async def put_templates(body: TemplatesIn, user=Depends(get_current_user)):
+        """Save the professional's three one-tap replies. Blank resets that reply to the default."""
+        _require_pro(user)
+        saved = {k: getattr(body, k).strip()[:1000] for k in DEFAULT_REPLY_TEMPLATES if getattr(body, k).strip()}
+        await db.users.update_one({"_id": user["_id"]}, {"$set": {"reply_templates": saved}})
+        return {"templates": [{"key": k, "label": TEMPLATE_LABELS[k], "text": saved.get(k) or DEFAULT_REPLY_TEMPLATES[k], "custom": k in saved} for k in DEFAULT_REPLY_TEMPLATES]}
+
+    @r.get("/joint/reports/{rid}/threads/unread")
+    async def thread_unread(rid: str, user=Depends(get_current_user)):
+        """Badge count for this case without marking anything read."""
+        doc = await get_joint_report_doc(rid, user)
+        if _is_assigned_pro(doc, user):
+            return {"unread": await db.parent_messages.count_documents({"case_id": rid, "from": "parent", "read_at": None}), "side": "professional"}
+        role = report_role(doc, user["_id"])
+        if not role:
+            return {"unread": 0, "side": "none"}
+        return {"unread": await db.parent_messages.count_documents({"case_id": rid, "thread": role, "from": "professional", "read_at": None}), "side": "parent", "thread": role}
 
     @r.get("/joint/reports/{rid}/threads")
     async def threads(rid: str, user=Depends(get_current_user)):
@@ -217,15 +360,23 @@ def build_router(get_current_user) -> APIRouter:
             out = {}
             for t in ("a", "b"):
                 await _mark_read(rid, t, "parent")
+                msgs = await _thread_messages(rid, t)
+                seen = [m["read_at"] for m in msgs if m["from"] == "professional" and m.get("read_at")]
                 out[t] = {"parent_name": ((doc.get("participants") or {}).get(t) or {}).get("name", ""), "joined": bool(((doc.get("participants") or {}).get(t) or {}).get("user_id")),
-                          "messages": [_msg_public(m, for_parent=False) for m in await _thread_messages(rid, t)]}
+                          "last_seen_at": max(seen) if seen else None, "unseen": sum(1 for m in msgs if m["from"] == "professional" and not m.get("read_at")),
+                          "messages": [_msg_public(m, for_parent=False) for m in msgs]}
             return {"side": "professional", "threads": out}
         role = report_role(doc, user["_id"])
         if not role:
             raise HTTPException(status_code=404, detail="No message thread on this case for your account")
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=90)).isoformat()
+        msgs = await _thread_messages(rid, role)
+        new_ids = {m["id"] for m in msgs if m["from"] == "professional" and (not m.get("read_at") or m["read_at"] >= cutoff)}  # survives a remount / quick refresh
         await _mark_read(rid, role, "professional")
         pro = await db.users.find_one({"_id": doc.get("professional_id") or doc.get("created_by")}, {"name": 1}) or {}
-        return {"side": "parent", "thread": role, "professional_name": pro.get("name", "your professional"), "messages": [_msg_public(m, for_parent=True) for m in await _thread_messages(rid, role)]}
+        msgs = await _thread_messages(rid, role)
+        return {"side": "parent", "thread": role, "professional_name": pro.get("name", "your professional"), "new_count": len(new_ids),
+                "messages": [{**_msg_public(m, for_parent=True), "new": m["id"] in new_ids} for m in msgs]}
 
     @r.post("/joint/reports/{rid}/threads/{thread}/messages")
     async def post(rid: str, thread: str, body: MessageIn, user=Depends(get_current_user)):
@@ -243,16 +394,20 @@ def build_router(get_current_user) -> APIRouter:
 
     @r.get("/me/unread-messages")
     async def unread(user=Depends(get_current_user)):
-        """Badge count: parent → unread professional messages on my cases; professional → unread parent messages on my cases."""
+        """Badge count + per-case breakdown: parent → unread professional messages on my cases; professional → unread parent messages on my cases."""
+        by_case: dict[str, int] = {}
         if user.get("role") in PRO_ROLES:
             ids = [c["id"] async for c in db.joint_reports.find({"$or": [{"professional_id": user["_id"]}, {"created_by": user["_id"]}]}, {"_id": 0, "id": 1})]
-            n = await db.parent_messages.count_documents({"case_id": {"$in": ids}, "from": "parent", "read_at": None}) if ids else 0
-            return {"unread": n}
+            if ids:
+                async for row in db.parent_messages.aggregate([{"$match": {"case_id": {"$in": ids}, "from": "parent", "read_at": None}}, {"$group": {"_id": "$case_id", "n": {"$sum": 1}}}]):
+                    by_case[row["_id"]] = row["n"]
+            return {"unread": sum(by_case.values()), "by_case": by_case}
         q = {"$or": [{"participants.a.user_id": user["_id"]}, {"participants.b.user_id": user["_id"]}]}
-        total = 0
         async for c in db.joint_reports.find(q, {"_id": 0, "id": 1, "participants": 1}):
             role = report_role(c, user["_id"])
-            total += await db.parent_messages.count_documents({"case_id": c["id"], "thread": role, "from": "professional", "read_at": None})
-        return {"unread": total}
+            n = await db.parent_messages.count_documents({"case_id": c["id"], "thread": role, "from": "professional", "read_at": None})
+            if n:
+                by_case[c["id"]] = n
+        return {"unread": sum(by_case.values()), "by_case": by_case}
 
     return r

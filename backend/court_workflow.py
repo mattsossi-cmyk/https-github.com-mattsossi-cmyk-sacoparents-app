@@ -48,6 +48,8 @@ def referral_stage(ref: dict, case: dict | None) -> dict:
     """Stage for a court referral: a court-opened case whose links have not gone out is still 'Court Referral' / 'Accepted'."""
     if ref.get("status") == "declined":
         return {"index": 0, "label": "Declined", "steps": STAGES, "court_referred": True}
+    if ref.get("status") == "closed":
+        return {"index": court_stage(case)["index"] if case else 1, "label": "Closed by professional", "steps": STAGES, "court_referred": True, "closed": True}
     if not case:
         return {"index": 0, "label": STAGES[0], "steps": STAGES, "court_referred": True}
     stage = court_stage(case)
@@ -232,6 +234,7 @@ def _stage_signature(ref: dict, case: dict | None, packets: list) -> str:
 HEADLINES = {
     "declined": ("Referral declined", "Declined the referral{reason}.", "Re-referral to another professional.", "Refer the matter to another approved professional."),
     "pending": ("Awaiting professional acceptance", "Referral sent; not yet accepted.", "Professional acceptance.", "None until the professional responds; consider a follow-up if no response within 5 business days."),
+    "closed": ("Closed by the professional", "The professional finished the order without a court submission{reason}.", "None — order closed.", "Review the professional's closing note; refer the matter again if further assessment is needed."),
     6: ("Ready for court review", "Referral accepted; documents submitted.", "Court review.", "Review the Joint Alignment Report and Professional Assessment Statement."),
     5: ("Submission pending", "Referral accepted; Professional Statement marked ready.", "Professional submission to the court.", "None; submission expected shortly."),
     3: ("Assessments complete; professional review in progress", "Referral accepted; reviewing the Joint Report.", "Professional Assessment Statement and submission.", "None; await submission."),
@@ -240,9 +243,10 @@ HEADLINES = {
 
 
 def _headline(ref: dict, idx: int) -> tuple:
-    if ref.get("status") in ("declined", "pending"):
+    if ref.get("status") in ("declined", "pending", "closed"):
         h = HEADLINES[ref["status"]]
-        reason = f": {ref['decline_reason']}" if ref.get("decline_reason") else ""
+        note = ref.get("decline_reason") or ref.get("closing_note")
+        reason = f": {note}" if note else ""
         return (h[0], h[1].format(reason=reason), h[2], h[3])
     return HEADLINES[6 if idx >= 6 else 5 if idx == 5 else 3 if idx >= 3 else 0]
 
@@ -376,7 +380,7 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
 
 def _case_checklist(x: dict, stage: dict, done: list) -> list[dict]:
     idx = stage["index"]
-    items = [("Court referral sent", True), ("Professional accepted", x["status"] in ("accepted", "submitted")), ("Parents invited", idx >= 2),
+    items = [("Court referral sent", True), ("Professional accepted", x["status"] in ("accepted", "submitted", "closed")), ("Parents invited", idx >= 2),
              ("Parent A completed assessment", done[0]), ("Parent B completed assessment", done[1]), ("Joint Report generated", idx >= 4),
              ("Professional Statement ready", idx >= 5), ("Submitted to court", idx >= 6)]
     return [{"label": label, "done": ok} for label, ok in items]
@@ -488,7 +492,7 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
 
     def referral_public(x: dict) -> dict:
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
-                                     "parent_b_name", "parent_b_email", "note", "professional_id", "professional_name", "status", "decline_reason", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
+                                     "parent_b_name", "parent_b_email", "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at")}
         out["overdue"] = hearing_overdue(x)
         out["requested_reports"] = [{"key": k, "label": REPORT_TYPES[k][0], "subjects": REPORT_TYPES[k][1]} for k in (x.get("requested_reports") or []) if k in REPORT_TYPES]
         return out
@@ -593,12 +597,14 @@ async def _open_case_for_referral(db, ref: dict, pro: dict) -> tuple[dict, list]
 
 def _court_invite_html(ref: dict, pro: dict, inv: dict, email_from_name: str) -> str:
     from core import invite_link
+    from joint_helpers import court_ordered_video_html
     link = invite_link(inv["token"])
     return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
             f"<p>Hi {escape(inv.get('invitee_name') or 'there')},</p>"
             f"<p>The <strong>{escape(ref.get('court_name') or 'court')}</strong> (Cause No. {escape(ref['cause_number'])}) has referred your family to SA CoParents Align and asked "
             f"<strong>{escape(pro.get('name', 'an approved professional'))}</strong> to guide the process. It begins with a short private check-in, then your own assessment, each completed on your own and in your own time. "
             "Nothing you enter is shown to the other parent.</p>"
+            + court_ordered_video_html() +
             "<p>Please complete it on a device only you can access.</p>"
             f'<p>Your private participation code is:</p><p><strong style="font-size:18px;letter-spacing:2px">{escape(inv["code"])}</strong></p>'
             f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px">Get started privately</a></p>'
@@ -783,7 +789,7 @@ def _pro_routes(c: Ctx) -> APIRouter:
         async for inv in db.invitations.find({"report_id": x["case_id"], "status": "pending"}, {"_id": 0}):
             try:
                 await send_invite_email(InviteSpec(report_id=inv["report_id"], role=inv["role"], invitee_name=inv["invitee_name"], invitee_email=inv["invitee_email"], inviter_name=user.get("name", ""),
-                                                   child_name=case.get("child_name", ""), subject_label=case.get("subject_label", ""), code=inv["code"]), inv["token"])
+                                                   child_name=case.get("child_name", ""), subject_label=case.get("subject_label", ""), code=inv["code"], via_professional=True, court_ordered=True), inv["token"])
                 sent += 1
             except Exception as exc:
                 logger.warning("referral invite email failed: %s", exc)

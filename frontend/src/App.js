@@ -71,6 +71,7 @@ import Verify from "@/pages/Verify";
 import CourtPacket from "@/pages/CourtPacket";
 import CourtDashboard from "@/pages/CourtDashboard";
 import Orders from "@/pages/Orders";
+import CourtOrdered from "@/pages/CourtOrdered";
 import CourtCase from "@/pages/CourtCase";
 
 function Protected({ children }) {
@@ -146,6 +147,7 @@ function AppRoutes() {
             <Route path="/sample-mediation" element={<SampleReport fixedKey="mediation" />} />
             <Route path="/samples" element={<Samples />} />
             <Route path="/overview" element={<Overview />} />
+            <Route path="/court-ordered" element={<CourtOrdered />} />
             <Route path="/go" element={<Go />} />
             <Route path="/samples/professional-report" element={<Navigate to="/samples/legal-lens-report" replace />} />
             <Route path="/samples/legal-lens-report" element={<SampleLegalLensReport />} />
