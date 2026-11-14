@@ -14,8 +14,10 @@ const Bar = ({ pct, label, testId, done }) => (
 );
 
 // Signed Important Notices: download the parent's signed PDF, or send one neutral reminder (once a day) / re-send the sign link (once an hour).
-function NoticeRow({ orderId, role, ackAt }) {
-  const [sent, setSent] = useState({});
+const within = (iso, hours) => !!iso && Date.now() - new Date(iso).getTime() < hours * 3600 * 1000;
+
+function NoticeRow({ orderId, role, ackAt, participant }) {
+  const [sent, setSent] = useState({ link: within(participant.notice_link_sent_at, 1), nudge: within(participant.notice_nudged_at, 24) });
   const [busy, setBusy] = useState("");
   const send = async (kind) => {
     setBusy(kind);
@@ -53,7 +55,7 @@ export function ParentProgress({ orderId, role, participant, seen }) {
       {seen && seen.sent > 0 && (
         <p className="mt-2 text-[11px]" data-testid={`order-parent-seen-${orderId}-${role}`}>{seen.last_seen_at ? <span className="text-green-800">Opened your messages · {seen.last_seen_at.slice(0, 16).replace("T", " ")}{seen.unseen ? ` · ${seen.unseen} not yet seen` : ""}</span> : <span className="text-yellow-900">Has not opened your messages yet</span>}</p>
       )}
-      {"notice_ack_at" in p && <NoticeRow orderId={orderId} role={role} ackAt={p.notice_ack_at} />}
+      {"notice_ack_at" in p && <NoticeRow orderId={orderId} role={role} ackAt={p.notice_ack_at} participant={participant} />}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export default function Acknowledge() {
         {info?.required && info.acknowledged && (
           <div className="mt-8 rounded-lg border border-green-200 bg-green-50 p-5 text-green-900" data-testid="acknowledge-done">
             <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-5 w-5" /> Thank you{info.first_name ? `, ${info.first_name}` : ""} — all three Important Notices are signed.</p>
-            <p className="mt-1 text-sm">Signed {info.acknowledged.at.slice(0, 10)}{info.acknowledged.signature_name ? ` as "${info.acknowledged.signature_name}"` : ""}. It is recorded with your case; a signed PDF copy for your attorney is available on your case page once you sign in.</p>
+            <p className="mt-1 text-sm">Signed {info.acknowledged.at.slice(0, 10)}{info.acknowledged.signature_name ? ` as "${info.acknowledged.signature_name}"` : ""}. It is recorded with your case, and a signed PDF copy for your attorney has been emailed to you — it is also available on your case page once you sign in.</p>
             <Button asChild className="mt-4 h-11 rounded-full bg-brand-purple px-6 text-white hover:bg-brand-purple/90"><a href={info.join_link} data-testid="acknowledge-continue-link">{info.joined ? "Go to your case" : "Continue — create your account with your private link"}</a></Button>
           </div>
         )}

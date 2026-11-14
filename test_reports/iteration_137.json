@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend E2E (with API setup and authorization checks) of the THREE-notice restructure, the judge list notice badge, the professional 'Resend sign link' button and the signed-receipt email with a tokenised PDF. All 6 requested flows (F1-F6) pass. Found one minor UX issue: the 'Sign link sent' button state is lost when the page is reloaded.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "orders/ParentProgress.jsx NoticeRow", "issue": "The 'Sign link sent' disabled state is kept only in local React state (sent.link). After a reload the button reads 'Resend sign link' again and is enabled, even though joint_reports.notice_link_sent.b is set and the backend returns 429 for the next hour. The UI does not read notice_link_sent, so a professional can click it again and only then get an error.", "selector": "[data-testid=order-parent-notice-link-<refId>-b]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/acknowledge/<token> done state", "issues": ["The copy says the signed PDF copy is 'available on your case page once you sign in'. A receipt email with the PDF attached is now sent right away, so the copy could mention the email (optional)."]}
+    ]
+  },
+  "verified": {
+    "F1": "/acknowledge/<tokenA>: 3 blocks and 3 checkboxes are shown. The sign button stays disabled with name only, with 2 boxes ticked plus a name, and with 3 boxes ticked but no name. It is enabled only with 3 boxes ticked plus a name. After signing, 'acknowledge-done' shows 'all three Important Notices are signed' with the continue link, and it persists after reload. Public notice-receipt.pdf: token A 200 application/pdf %PDF (51KB); token B (unsigned) 404; bogus token 404. Mongo communications: notice_ack_receipt to_role 'Parent A', provider 'skipped'.",
+    "F2": "Judge list: 'A signed' (bg-green-50 text-green-800) and 'B not signed' (bg-amber-50 text-amber-900). Parent status: A 'Important Notices signed 2026-11-14 · Signed PDF' (PDF with judge cookie 200 application/pdf); B 'Important Notices not yet signed — nothing can be finalized until they are', no PDF link. After B signed, the list shows 'B signed' in green.",
+    "F3": "/orders: A row shows signed + date and a Signed PDF link (200 pdf); no link or reminder buttons on the A row. B row shows the not-signed text plus 'Resend sign link' and 'Send reminder'. Clicking Resend gives the toast 'Sign link sent', and the button becomes 'Sign link sent' and disabled. Second POST /notice-link/b returns 429; /notice-link/a returns 400 'Parent A has already signed'. Another professional gets 404 on notice-link and on notice-ack pdf. Mongo: notice_link_sent.b is set; communications has notice_sign_link to_role 'Parent B'.",
+    "F4": "Parent B on /joint/<id>: court-notice-gate with 3 blocks and 3 checkboxes. The button stays disabled with 2 boxes plus a name and is enabled with 3 plus a name. While unsigned, status-complete-btn is disabled and reads 'Complete My Assessment · sign the notices first'. After signing: 'You signed the three Important Notices on 2026-11-14 (signed Ben Test).' The receipt link returns 200 pdf. status-complete-btn is enabled inside a link to /joint/<id>/assess. A notice_ack_receipt record for Parent B is logged.",
+    "F5": "/court-ordered: court-notices-text with confidentiality, professional and ai notices, and the expected heading.",
+    "F6": "390px: /acknowledge/<token> and the /joint/<id> gate have scrollWidth 390 and no overflowing elements."
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Low) ParentProgress NoticeRow: start sent.link from the order's notice_link_sent[role] when it is less than 1 hour old, for example by exposing notice_link_sent in the /professional/orders payload. Then the button stays 'Sign link sent' and disabled after a reload."
+  ],
+  "critical_code_review_comments": [
+    "court_notices.py is 569 lines and is getting large. It mixes notice text, PDF generation, email and routes. Consider splitting it before it passes 700 lines."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not run (per request)", "frontend": "100% (6/6 flows)"},
+  "seed_data_creation": "Throwaway @example.com accounts created via casekit.new_user. Main case: ref afacada3-d2d4-4ff9-b0b1-2ea0dfd17644, case a24bfba6-3e6a-4902-a4e0-e394782c8b79. Mobile case: case 82a18751-35ea-430d-8954-cdc610de1521. Also judge, professional, an extra 'TEST_Other' professional, and parent B users. Nothing was deleted (no delete endpoint was used). Helper scripts are in /tmp only.",
+  "test_credentials": "No pre-seeded accounts used; throwaway accounts with casekit TEST_PASSWORD.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Pros must accept /privacy-notice (#privacy-ack + privacy-continue-btn) and then /professional-notice (pro-notice-ack-checkbox + pro-notice-continue-btn) before reaching /orders. On /orders, click the Cause No. text to expand the card. Judges: 'Skip tour' button. Parent invitation acceptance needs register with invite token + POST /api/joint/invitations/accept."
+}

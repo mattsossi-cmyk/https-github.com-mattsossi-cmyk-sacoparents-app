@@ -162,6 +162,9 @@ def test_court_notice_acknowledgement_flow():
     assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-link/b").json()["ok"] is True
     assert pro.post(f"{API}/professional/orders/{ref['id']}/notice-link/b").status_code == 429
     assert MONGO.joint_reports.find_one({"id": cid}, {"notice_link_sent": 1})["notice_link_sent"]["b"]
+    ob = pro.get(f"{API}/professional/orders/{ref['id']}").json()["case"]["participants"]["b"]
+    assert ob["notice_link_sent_at"] and ob["notice_nudged_at"]  # so the Orders card keeps the buttons disabled after a reload
+    assert next(o for o in pro.get(f"{API}/professional/orders").json()["items"] if o["id"] == ref["id"])["case"]["participants"]["b"]["notice_link_sent_at"]
     assert new_user(API, "professional", "Other2").post(f"{API}/professional/orders/{ref['id']}/notice-link/b").status_code == 404
     assert MONGO.access_events.count_documents({"report_id": cid, "action": {"$regex": "re-sent Parent B the link"}}) == 1
     # the signed receipt went to Parent A the moment they signed (logged as a communication; fixture address so not actually delivered)
