@@ -1,0 +1,50 @@
+{
+  "summary": "Tested iter142 features: filing-receipt email copy, judge weekly digest (API + cron + UI + notifications), and texting on the Resend link nudge. What works: receipt email is logged (kind filing_receipt, to_role Professional, attachment PDF, stored links = only /orders) on both the pro and judge communications lists. Digest API grouping, totals, flags and 403 all work. Cron gives 401 without the secret and 200 with it. Running the judge-digest and weekly-summary crons at the same time still leaves exactly 1 weekly_digest notification. Resend-link reasons are correct (court chose no text / no mobile number / texting not configured), and the access event ends with '(email)'. UI: digest card, totals, Refresh, 'Open case', strip and bell 'View digest', mobile 390 (no overflow, chips wrap), Resend toast + 'Sent to B' disabled, /orders filing toast + order-filing-receipt PDF 200, and the judge court-filing-receipt PDF 200 all work. Found 2 real backend logic bugs (stale digest snapshot; past hearing dates grouped under 'within 7 days') and a few UX issues.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/court-dashboard/digest", "issue": "The digest goes stale. The first GET of the week saves a snapshot, and every later GET returns that snapshot with source 'weekly'. A referral created or filed after that does not show up until the judge clicks Refresh. Reproduced in the API (cases 1 instead of 2) and in the UI: a newly filed TEST-2026-T143-DD6C was missing (totals still said 6 cases) until Refresh. Fix: only serve the saved snapshot when the cron stored it (e.g. a flag source='cron'), otherwise build it live. Or rebuild when it is older than N minutes.", "priority": "HIGH"},
+      {"endpoint": "GET/POST /api/court-dashboard/digest(/refresh)", "issue": "_bucket() puts past hearing dates (days < 0) in 'week' because the check is days <= 7. A hearing 20 days ago shows as 'Hearing within 7 days' in red and counts in totals.hearings_7d. Fix: add a 'past' bucket (or 'none'/'Hearing date passed') for days < 0, and count hearings_7d only for 0 <= days <= 7.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/court-dashboard/digest", "issue": "A snapshot saved by GET or Refresh on a Saturday is returned as source 'weekly', so the UI labels it 'Monday snapshot <Saturday time>'. Misleading label."},
+      {"endpoint": "GET /api/joint/reports/{id}/communications & /court-dashboard/referrals/{id}/communications", "issue": "The filing_receipt entry in the response does not include links or attachments (they are only in the DB: links=[.../orders], attachments=[Filing receipt - Cause X.pdf]). That is fine if intended, but the 'links contain only /orders' check can only be verified in the DB."},
+      {"endpoint": "store_weekly_digests (cron)", "issue": "It checks with find_one and then calls insert_one, which is not atomic. The concurrent cron test gave 1 notification in our run, but a unique index on (judge_id, kind, week) or an upsert would make this safe."},
+      {"endpoint": "digest unsigned_notices", "issue": "It only counts parents who have joined. The judge case list shows 'A not signed / B not signed' for the same cases while the digest says '0 unsigned notices'. Works as coded, but the judge sees two different answers."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AwaitingParentsPanel", "issue": "A 'Resend link · A/B' button appears for every case awaiting parents, even when no invitation exists. Only one of the 10 smoke buttons (HKCWW3 B) worked. The others (EKVB3J, 9EQYNE, 2D7FBC, 6QJHNC, which includes pending-acceptance and filed orders) give the error toast 'No pending invitation for this parent'. Hide or disable the button when the case has no pending invitation, or offer 'Send invitations' instead.", "selector": "[data-testid^=awaiting-resend-]", "priority": "MEDIUM"},
+      {"component": "JudgeNotifications bell 'View digest'", "issue": "After clicking judge-bell-digest-<id>, the card ends up 146px above the top of the screen. The click marks the notification read, which removes it from the strip above, so the page shifts after scrollIntoView. The strip link (anchor #judge-digest) lands correctly (top 0). Scroll after the re-render (e.g. requestAnimationFrame/setTimeout) or scroll to an anchor below the strip.", "selector": "[data-testid^=judge-bell-digest-]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Judge digest card", "issue": "The card is fetched only when it first loads, and the backend returns the stale snapshot, so new referrals and filings don't appear until Refresh (see backend critical).", "affected_selectors": ["[data-testid=judge-digest]"]}
+    ],
+    "design_issues": [
+      {"screen": "/orders file-with-court toast", "issue": ["The toast says 'your stamped filing receipt is ready' but does not say it was also emailed to the professional. Consider adding '— a copy was emailed to you'."]},
+      {"screen": "/court-dashboard & /dashboard", "issue": ["The guided tour overlay opens automatically on every login and blocks clicks until Esc. This happened on both smoke accounts in every session."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter143_digest_receipt_text_extra.py", "/app/backend/tests/test_iter142_receipt_email_digest_text.py", "/app/test_reports/pytest/iter143.xml"],
+  "action_items": [
+    "Fix the stale digest: GET /court-dashboard/digest should build live unless the stored snapshot came from the Monday cron (or refresh it when it is old). Also make the 'Monday snapshot' label honest.",
+    "Fix _bucket for past hearing dates (days < 0): don't put them in 'week' or count them in hearings_7d.",
+    "AwaitingParentsPanel: only show Resend for parents who have a pending invitation.",
+    "Bell 'View digest': scroll after the strip re-renders so the card header stays visible.",
+    "Optional: add a unique index for weekly_digest notifications (judge_id, kind, week); mention the emailed copy in the filing toast."
+  ],
+  "critical_code_review_comments": [
+    "judge_portal_digest.get_digest: saving on a plain GET and then serving that copy as 'weekly' makes the digest stale for the rest of the week.",
+    "_bucket: days <= 7 also matches negative days (past hearings).",
+    "store_weekly_digests runs for every approved judge on each cron call. Tests that fire the cron (iter142, iter143) add weekly_digest notifications to other judges created in parallel tests. This made test_iter141_receipt_bell_resend_extra::test_receipt_and_notifications_flow fail under xdist (unread 2 != 1); it passes when run alone. Make the iter141 assertion count only kind != weekly_digest.",
+    "server.resend_parent_link: the text branch is correct (phone check, then 'none' mode, then sms_configured). The access event reports '(email)' or '(email + text)' correctly."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter143_digest_receipt_text_extra.py"],
+  "success_rate": {"backend": "85% (new file 4/6; iter140/141/142 7/7 when run in isolation, 1 parallel-run flake)", "frontend": "90%"},
+  "flaky_tests": ["tests/test_iter141_receipt_bell_resend_extra.py::test_receipt_and_notifications_flow fails about 1 time in 1 when run in parallel with iter142/iter143 (cron adds a weekly_digest notification). It passes when run alone."],
+  "seed_data_creation": "Created referral TEST-2026-T143-DD6C (ref bdbdc3a7-35ed-459f-b1e0-2fea14ccc922) from smoke139.judge to smoke139.pro: accepted, a TEST_Final143.pdf upload, and filed via the UI (a receipt email was actually sent through resend to smoke139.pro). Resent Parent B's link on case SA-26-PSY-HKCWW3. The cron runs re-saved the smoke judge's digest snapshot for week 2026-11-09. Clicking the smoke judge's weekly_digest notification (4772efb8...) marked it read; I set read_at back to null so it is unread again, as it was before testing. Other test users were created by casekit on example.com.",
+  "test_credentials": "smoke139.pro@qa-smoke-sacp.com / testpass123; smoke139.judge@qa-smoke-sacp.com / testpass123 (from /app/memory/test_credentials.md)",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests/test_iter143_digest_receipt_text_extra.py with the default xdist. test_digest_past_hearing_not_in_week_bucket and test_digest_not_stale_after_new_referral should pass after the fixes. Both smoke accounts get an automatic tour overlay; press Escape before clicking. Only HKCWW3 has pending invitations among the awaiting-parents cases. Pro Invite Parents panel: click cta-invite-parents on /dashboard. On /orders, cards must be expanded by clicking the 'Cause No. ...' text before the file-with-court-btn-<id> button appears."
+}

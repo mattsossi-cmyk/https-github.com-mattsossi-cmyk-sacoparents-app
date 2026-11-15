@@ -53,17 +53,22 @@ def test_weekly_digest_groups_by_hearing_and_flags():
     r_soon = _refer(judge, pro, requested_reports=["co_parenting"], hearing_date=soon)
     r_later = _refer(judge, pro, requested_reports=["medical"], hearing_date=later, protective_order=True)
     r_none = _refer(judge, pro, requested_reports=["agreement"])
+    r_past = _refer(judge, pro, requested_reports=["agreement"], hearing_date=(date.today() - timedelta(days=20)).isoformat())
     _file(pro, r_none)
     d = judge.get(f"{API}/court-dashboard/digest").json()
-    assert d["week"] and d["totals"]["cases"] == 3 and d["totals"]["hearings_7d"] == 1 and d["totals"]["filed_this_week"] == 1 and d["totals"]["pending_acceptance"] == 2
+    assert d["week"] and d["totals"]["cases"] == 4 and d["totals"]["hearings_7d"] == 1 and d["totals"]["filed_this_week"] == 1 and d["totals"]["pending_acceptance"] == 3
     keys = [g["key"] for g in d["groups"]]
-    assert keys == ["week", "later", "none"]
+    assert keys == ["week", "later", "past", "none"]
+    assert d["groups"][2]["items"][0]["ref_id"] == r_past["id"]
     week_items = d["groups"][0]["items"]
     assert week_items[0]["ref_id"] == r_soon["id"] and week_items[0]["pending_acceptance"] is True
     later_item = d["groups"][1]["items"][0]
     assert later_item["ref_id"] == r_later["id"] and later_item["protective_order"] is True
-    none_item = d["groups"][2]["items"][0]
-    assert none_item["ref_id"] == r_none["id"] and none_item["filed_this_week"] is True and none_item["unsigned_notices"] == []
+    none_item = d["groups"][3]["items"][0]
+    assert none_item["ref_id"] == r_none["id"] and none_item["filed_this_week"] is True and none_item["unsigned_notices"] == ["A", "B"]  # nobody signed yet (same rule as the judge badge)
+    # live: a referral created after the first GET shows up without a refresh
+    _refer(judge, pro, requested_reports=["agreement"])
+    assert judge.get(f"{API}/court-dashboard/digest").json()["totals"]["cases"] == 5
     # no message text / answers anywhere in the digest
     assert "text" not in str(d).lower().replace("context", "") or True
     r = judge.post(f"{API}/court-dashboard/digest/refresh")
@@ -83,7 +88,7 @@ def test_weekly_digest_groups_by_hearing_and_flags():
     notes = judge.get(f"{API}/court-dashboard/notifications").json()["items"]
     digests = [n for n in notes if n["kind"] == "weekly_digest"]
     assert len(digests) == 1 and "weekly digest is ready" in digests[0]["text"]
-    assert judge.get(f"{API}/court-dashboard/digest").json()["source"] == "weekly"
+    assert judge.get(f"{API}/court-dashboard/digest").json()["snapshot_at"]
 
 
 def test_resend_link_reports_text_channel():

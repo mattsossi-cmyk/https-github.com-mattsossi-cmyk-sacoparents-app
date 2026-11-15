@@ -7,10 +7,10 @@ const Chip = ({ children, tone = "bg-secondary text-[#1F2A44]", testId }) => <sp
 
 // Weekly in-portal digest for the judge: every referred case grouped by hearing date, with this week's filings,
 // unsigned Important Notices and orders awaiting acceptance. Snapshot each Monday; "Refresh" rebuilds it now.
-export function JudgeDigest({ onOpenCase }) {
+export function JudgeDigest({ onOpenCase, refreshKey }) {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api.get("/court-dashboard/digest").then((r) => setD(r.data)).catch(() => setD({ groups: [], totals: {} })); }, []);
+  useEffect(() => { api.get("/court-dashboard/digest").then((r) => setD(r.data)).catch(() => setD({ groups: [], totals: {} })); }, [refreshKey]);
   const refresh = async () => { setBusy(true); try { const { data } = await api.post("/court-dashboard/digest/refresh"); setD(data); } catch { /* keep the snapshot */ } finally { setBusy(false); } };
   if (!d) return null;
   const t = d.totals || {};
@@ -28,14 +28,14 @@ export function JudgeDigest({ onOpenCase }) {
           </p>
         </div>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> {d.source === "weekly" ? "Monday snapshot" : "Built"} {d.built_at?.slice(0, 16).replace("T", " ")} UTC
+          <Clock className="h-3.5 w-3.5" /> Live · {d.built_at?.slice(11, 16)} UTC{d.snapshot_at && <span data-testid="judge-digest-snapshot"> · Monday snapshot {d.snapshot_at.slice(0, 16).replace("T", " ")} UTC</span>}
           <Button size="sm" variant="outline" onClick={(e) => { e.preventDefault(); refresh(); }} disabled={busy} className="h-7 gap-1 text-xs" data-testid="judge-digest-refresh"><RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} /> Refresh</Button>
         </span>
       </summary>
       <div className="border-t border-border px-5 py-4">
         {(d.groups || []).length === 0 ? <p className="text-sm text-muted-foreground" data-testid="judge-digest-empty">No referred cases yet.</p> : (d.groups || []).map((g) => (
           <section key={g.key} className="mb-4 last:mb-0" data-testid={`judge-digest-group-${g.key}`}>
-            <h3 className={`text-xs font-bold uppercase tracking-widest ${g.key === "week" ? "text-red-700" : "text-muted-foreground"}`}>{g.label} <span className="font-normal">· {g.items.length}</span></h3>
+            <h3 className={`text-xs font-bold uppercase tracking-widest ${g.key === "week" ? "text-red-700" : g.key === "past" ? "text-amber-700" : "text-muted-foreground"}`}>{g.label} <span className="font-normal">· {g.items.length}</span></h3>
             <ul className="mt-2 divide-y divide-border">
               {g.items.map((it) => (
                 <li key={it.ref_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" data-testid={`judge-digest-row-${it.ref_id}`}>

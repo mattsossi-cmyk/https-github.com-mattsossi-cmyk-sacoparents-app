@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from core import db
 from court_workflow import referral_stage
 
-BUCKETS = (("week", "Hearing within 7 days"), ("month", "Hearing within 30 days"), ("later", "Later hearings"), ("none", "No hearing date set"))
+BUCKETS = (("week", "Hearing within 7 days"), ("month", "Hearing within 30 days"), ("later", "Later hearings"), ("past", "Hearing date passed"), ("none", "No hearing date set"))
 
 
 def _bucket(hd: str | None, today: date) -> str:
@@ -20,15 +20,15 @@ def _bucket(hd: str | None, today: date) -> str:
     except ValueError:
         return "none"
     days = (d - today).days
-    return "week" if days <= 7 else "month" if days <= 30 else "later"
+    return "past" if days < 0 else "week" if days <= 7 else "month" if days <= 30 else "later"
 
 
 def _unsigned(case: dict | None) -> list[str]:
-    """Joined parents who have not signed the current notices (procedural flag only)."""
-    if not case:
+    """Parents who have not signed the current Important Notices (same rule as the judge's 'A signed · B not signed' badge)."""
+    if not case or case.get("closed_at"):
         return []
     acks = case.get("court_notice_ack") or {}
-    return [r.upper() for r in ("a", "b") if ((case.get("participants") or {}).get(r) or {}).get("user_id") and not acks.get(r)]
+    return [r.upper() for r in ("a", "b") if not acks.get(r)]
 
 
 def _row(x: dict, case: dict | None, since: str) -> dict:
@@ -68,11 +68,11 @@ async def store_weekly_digests() -> int:
         if not await db.court_referrals.count_documents({"judge_id": j["_id"], "status": {"$ne": "declined"}}):
             continue
         d = await build_portal_digest(j["_id"])
-        await db.court_digests.update_one({"judge_id": j["_id"], "week": monday}, {"$set": {"digest": d, "built_at": d["built_at"]}}, upsert=True)
-        if not await db.court_notifications.find_one({"judge_id": j["_id"], "kind": "weekly_digest", "week": monday}):
-            t = d["totals"]
-            await db.court_notifications.insert_one({"id": str(uuid.uuid4()), "judge_id": j["_id"], "ref_id": None, "kind": "weekly_digest", "week": monday, "at": d["built_at"], "read_at": None,
-                                                     "text": f"Your weekly digest is ready: {t['cases']} case(s) · {t['hearings_7d']} hearing(s) within 7 days · {t['filed_this_week']} filed this week · {t['unsigned_notices']} unsigned notice(s) · {t['pending_acceptance']} awaiting acceptance."})
+        await db.court_digests.update_one({"judge_id": j["_id"], "week": monday}, {"$set": {"digest": d, "built_at": d["built_at"], "source": "cron"}}, upsert=True)
+        t = d["totals"]
+        await db.court_notifications.update_one({"judge_id": j["_id"], "kind": "weekly_digest", "week": monday},
+                                                {"$setOnInsert": {"id": str(uuid.uuid4()), "judge_id": j["_id"], "ref_id": None, "kind": "weekly_digest", "week": monday, "at": d["built_at"], "read_at": None,
+                                                                  "text": f"Your weekly digest is ready: {t['cases']} case(s) · {t['hearings_7d']} hearing(s) within 7 days · {t['filed_this_week']} filed this week · {t['unsigned_notices']} unsigned notice(s) · {t['pending_acceptance']} awaiting acceptance."}}, upsert=True)
         n += 1
     return n
 
@@ -84,23 +84,20 @@ def build_router(get_current_user) -> APIRouter:
         if user.get("role") != "judge":
             raise HTTPException(status_code=403, detail="Court users only")
 
+    async def _live(user: dict, source: str) -> dict:
+        """Always live (new referrals and filings appear at once); the Monday cron snapshot time rides along for the label."""
+        d = await build_portal_digest(user["_id"])
+        snap = await db.court_digests.find_one({"judge_id": user["_id"], "week": d["week"], "source": "cron"}, {"_id": 0, "built_at": 1})
+        return {**d, "source": source, "snapshot_at": (snap or {}).get("built_at")}
+
     @r.get("/court-dashboard/digest")
     async def get_digest(user=Depends(get_current_user)):
-        """This week's snapshot if the Monday cron stored one; otherwise built now (and stored) so the card is never empty."""
         _judge(user)
-        monday = (date.today() - timedelta(days=date.today().weekday())).isoformat()
-        doc = await db.court_digests.find_one({"judge_id": user["_id"], "week": monday}, {"_id": 0})
-        if doc:
-            return {**doc["digest"], "source": "weekly"}
-        d = await build_portal_digest(user["_id"])
-        await db.court_digests.update_one({"judge_id": user["_id"], "week": monday}, {"$set": {"digest": d, "built_at": d["built_at"]}}, upsert=True)
-        return {**d, "source": "built"}
+        return await _live(user, "live")
 
     @r.post("/court-dashboard/digest/refresh")
     async def refresh_digest(user=Depends(get_current_user)):
         _judge(user)
-        d = await build_portal_digest(user["_id"])
-        await db.court_digests.update_one({"judge_id": user["_id"], "week": d["week"]}, {"$set": {"digest": d, "built_at": d["built_at"]}}, upsert=True)
-        return {**d, "source": "refreshed"}
+        return await _live(user, "refreshed")
 
     return r

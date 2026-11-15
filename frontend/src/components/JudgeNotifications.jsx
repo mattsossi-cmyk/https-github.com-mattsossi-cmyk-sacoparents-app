@@ -53,7 +53,7 @@ export function JudgeBell({ notifications, onOpenCase }) {
                     <p className="leading-snug">{n.text}</p>
                     <p className="text-[11px] text-muted-foreground">{when(n.at)}{n.read_at ? " · read" : ""}</p>
                     {n.ref_id ? <button type="button" onClick={() => { onOpenCase?.(n.ref_id); if (!n.read_at) markRead(n); setOpen(false); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-open-${n.id}`}>Open case</button>
-                      : n.kind === "weekly_digest" && <button type="button" onClick={() => { if (!n.read_at) markRead(n); setOpen(false); const el = document.querySelector('[data-testid="judge-digest"]'); el?.setAttribute("open", ""); el?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-digest-${n.id}`}>View digest</button>}
+                      : n.kind === "weekly_digest" && <button type="button" onClick={() => { if (!n.read_at) markRead(n); setOpen(false); setTimeout(() => { const el = document.querySelector('[data-testid="judge-digest"]'); el?.setAttribute("open", ""); el?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350); }} className="mt-1 text-xs font-semibold text-brand-purple underline" data-testid={`judge-bell-digest-${n.id}`}>View digest</button>}
                   </div>
                   {!n.read_at && <button type="button" onClick={() => markRead(n)} className="rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Mark as read" data-testid={`judge-bell-read-${n.id}`}><X className="h-3.5 w-3.5" /></button>}
                 </li>

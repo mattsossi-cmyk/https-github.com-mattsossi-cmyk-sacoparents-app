@@ -9,10 +9,11 @@ const STATE = { DRAFT: "Links not sent yet", INVITED: "Waiting for both parents"
 const who = (p) => (p.completed ? "completed" : p.accepted ? "joined, not finished" : "not joined yet");
 const recent = (iso) => iso && Date.now() - new Date(iso).getTime() < 10 * 60 * 1000;
 
-// One-tap "Resend link" for a parent who has not joined yet (10-minute throttle mirrors the backend).
-function ResendLink({ caseId, role, parent, lastSent, onSent }) {
+// One-tap "Resend link" for a parent who has not joined yet and still has a pending private link (10-minute throttle mirrors the backend).
+function ResendLink({ caseId, role, parent, lastSent, hasInvite, onSent }) {
   const [busy, setBusy] = useState(false);
   if (parent.accepted) return null;
+  if (!hasInvite) return <span className="text-[11px] text-muted-foreground" data-testid={`awaiting-nolink-${caseId}-${role}`}>No link on file for {role.toUpperCase()} — open the case to send one</span>;
   const cool = recent(lastSent);
   const send = async () => {
     setBusy(true);
@@ -51,7 +52,7 @@ export function AwaitingParentsPanel({ cases, onClose }) {
                 <p className="mt-0.5 text-xs text-muted-foreground" data-testid={`awaiting-parents-state-${j.id}`}>{STATE[j.case_status] || j.case_status} · {j.participants?.a?.name || "Parent A"}: {who(j.participants?.a || {})} · {j.participants?.b?.name || "Parent B"}: {who(j.participants?.b || {})}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {["a", "b"].map((r) => <ResendLink key={r} caseId={j.id} role={r} parent={j.participants?.[r] || {}} lastSent={lastFor(j, r)} onSent={(role, at) => setSent((s) => ({ ...s, [`${j.id}-${role}`]: at }))} />)}
+                {["a", "b"].map((r) => <ResendLink key={r} caseId={j.id} role={r} parent={j.participants?.[r] || {}} hasInvite={(j.pending_invitations || []).some((i) => i.role === r)} lastSent={lastFor(j, r)} onSent={(role, at) => setSent((s) => ({ ...s, [`${j.id}-${role}`]: at }))} />)}
                 {j.court && <Button size="sm" variant="outline" asChild data-testid={`awaiting-parents-orders-${j.id}`}><Link to="/orders">Order & links</Link></Button>}
                 <Button size="sm" asChild data-testid={`awaiting-parents-open-${j.id}`}><Link to={`/joint/${j.id}`}>Open case</Link></Button>
               </div>

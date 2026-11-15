@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="6" time="16.083" timestamp="2026-11-14T18:22:17.190125+00:00" hostname="agent-env-5dd2bfb0-dfaf-4ff3-814b-43ffec2d3f7f"><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_receipt_email_links_and_pdf" time="3.845" /><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_digest_month_bucket_and_privacy" time="1.466" /><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_digest_past_hearing_not_in_week_bucket" time="1.036"><failure message="AssertionError: hearing 20 days in the past is grouped under 'Hearing within 7 days'&#10;assert 'week' != 'week'">def test_digest_past_hearing_not_in_week_bucket():
+        judge, pro = new_user(API, "judge", "J"), new_user(API, "professional", "P")
+        past = (date.today() - timedelta(days=20)).isoformat()
+        _refer(judge, pro, requested_reports=["co_parenting"], hearing_date=past)
+        d = judge.post(f"{API}/court-dashboard/digest/refresh").json()
+        print("groups for past hearing:", [(g["key"], g["label"]) for g in d["groups"]], d["totals"])
+&gt;       assert d["groups"][0]["key"] != "week", "hearing 20 days in the past is grouped under 'Hearing within 7 days'"
+E       AssertionError: hearing 20 days in the past is grouped under 'Hearing within 7 days'
+E       assert 'week' != 'week'
+
+tests/test_iter143_digest_receipt_text_extra.py:97: AssertionError</failure></testcase><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_digest_not_stale_after_new_referral" time="1.223"><failure message="AssertionError: digest stale: GET returns stored snapshot (source=weekly) with 1 case(s)&#10;assert 1 == 2">def test_digest_not_stale_after_new_referral():
+        judge, pro = new_user(API, "judge", "J"), new_user(API, "professional", "P")
+        _refer(judge, pro, requested_reports=["co_parenting"])
+        d1 = judge.get(f"{API}/court-dashboard/digest").json()
+        assert d1["totals"]["cases"] == 1
+        _refer(judge, pro, requested_reports=["medical"])
+        d2 = judge.get(f"{API}/court-dashboard/digest").json()
+        print("second GET source:", d2["source"], "cases:", d2["totals"]["cases"])
+&gt;       assert d2["totals"]["cases"] == 2, f"digest stale: GET returns stored snapshot (source={d2['source']}) with {d2['totals']['cases']} case(s)"
+E       AssertionError: digest stale: GET returns stored snapshot (source=weekly) with 1 case(s)
+E       assert 1 == 2
+
+tests/test_iter143_digest_receipt_text_extra.py:109: AssertionError</failure></testcase><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_cron_auth_and_concurrent_runs_single_notification" time="6.190" /><testcase classname="tests.test_iter143_digest_receipt_text_extra" name="test_resend_no_phone_and_access_event" time="1.439" /></testsuite></testsuites>

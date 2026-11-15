@@ -144,7 +144,7 @@ export default function CourtDashboard() {
       <main className="mx-auto max-w-7xl px-6 py-8">
         {tour.open && !active && <SampleTour steps={tourSteps} storageKey={`judge-tour-${user?.id || "anon"}`} onDone={tour.close} label="Judicial Portal tour" prefix="judge-tour" />}
         {!active && data?.approved && <JudgeNotifications notifications={notifications} onOpenCase={openCaseFromNotification} />}
-        {!active && data?.approved && (refs || []).length > 0 && <JudgeDigest onOpenCase={openCaseFromNotification} />}
+        {!active && data?.approved && (refs || []).length > 0 && <JudgeDigest onOpenCase={openCaseFromNotification} refreshKey={`${(refs || []).length}|${notifications.unread.length}`} />}
         {!active && !greetHidden && (
           <div className="relative mb-6" data-testid="judge-greeting-wrap">
             <JudgeWelcomeChat kind="judge" name={user?.name} note={hearingNote} className="" onTour={tour.start} onEnter={() => { hideGreet(); document.querySelector('[data-testid="refer-case-toggle-btn"], [data-testid="court-empty-state"]')?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />

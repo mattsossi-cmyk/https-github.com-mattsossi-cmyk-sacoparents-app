@@ -41,7 +41,7 @@ export function FileWithCourt({ order: o, onFiled }) {
 
   const file = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/professional/orders/${o.id}/file-with-court`, { note, no_parent_participation: noParents }); toast.success(data.filed_report?.receipt ? "Filed with the court — the judge has been notified; your stamped filing receipt is ready" : "Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
+    try { const { data } = await api.post(`/professional/orders/${o.id}/file-with-court`, { note, no_parent_participation: noParents }); toast.success(data.filed_report?.receipt ? "Filed with the court — the judge has been notified; your stamped filing receipt is ready and a copy was emailed to you" : "Filed with the court — the judge has been notified in their portal"); setConfirm(false); onFiled?.(); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
 
