@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Trash2, CheckCircle2, Circle, Mail, Scale, ShieldAlert, Link2, Unlink, FileText } from "lucide-react";
+import { Trash2, CheckCircle2, Circle, Mail, Scale, ShieldAlert, Link2, Unlink, FileText, Search, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { BrandLogo } from "@/components/Brand";
 import { PrimaryTiles } from "@/components/dashboard/PrimaryTiles";
@@ -17,6 +17,7 @@ import { DeleteAccountButton } from "@/components/DeleteAccount";
 import { AdminProfessionals } from "@/components/AdminProfessionals";
 import { AdminJudges } from "@/components/AdminJudges";
 import { AdminProviders } from "@/components/AdminProviders";
+import { SmsStatusCard } from "@/components/SmsStatusCard";
 import { InviteProfessional } from "@/components/InviteProfessional";
 import { PendingCredentialActions } from "@/components/PendingCredentialActions";
 import { CredentialUpload } from "@/components/CredentialUpload";
@@ -73,6 +74,10 @@ export default function Dashboard() {
   useEffect(() => { if (isPro) loadCourtRefs(); }, [isPro]);
 
   const realCases = (joints || []).filter((j) => j.is_creator && !j.archived && !j.is_demo);
+  const [caseQuery, setCaseQuery] = useState("");
+  const q = caseQuery.trim().toLowerCase();
+  const shownCases = !q ? realCases : realCases.filter((j) => [j.case_code, j.case_reference, j.child_name, j.court?.cause_number, j.court?.judge_name, j.participants?.a?.name, j.participants?.b?.name, (j.pending_invitations || []).map((i) => `${i.invitee_name} ${i.invitee_email}`).join(" ")]
+    .some((v) => (v || "").toString().toLowerCase().includes(q)));
   const readyCount = realCases.filter((j) => j.case_status === "READY_FOR_ALIGNMENT" || j.case_status === "REPORT_GENERATED").length;
   const pendingReferrals = (courtRefs || []).filter((x) => x.status === "pending").length;
   const awaitingSubmit = (courtRefs || []).filter((x) => x.status === "accepted").length;
@@ -467,6 +472,7 @@ export default function Dashboard() {
               <TabsTrigger value="providers" data-testid="admin-tab-providers">Provider Directory</TabsTrigger>
               <TabsTrigger value="listings" data-testid="admin-tab-listings">Public Listings</TabsTrigger>
               <TabsTrigger value="acceptance" data-testid="admin-tab-acceptance">Acceptance Log</TabsTrigger>
+              <TabsTrigger value="texting" data-testid="admin-tab-texting">Texting Health</TabsTrigger>
             </TabsList>
             <TabsContent value="invite"><InviteProfessional /></TabsContent>
             <TabsContent value="pending">
@@ -536,6 +542,7 @@ export default function Dashboard() {
             <TabsContent value="listings"><AdminListings /></TabsContent>
             <TabsContent value="judges"><AdminJudges /></TabsContent>
             <TabsContent value="providers"><AdminProviders /></TabsContent>
+            <TabsContent value="texting"><SmsStatusCard /></TabsContent>
             <TabsContent value="acceptance">
               <h3 className="mb-3 text-base font-bold md:text-lg" data-testid="privacy-log-heading">Privacy Notification — parents and professionals</h3>
               <AdminAcceptanceLog />
@@ -568,7 +575,16 @@ export default function Dashboard() {
         {isPro && (
           <>
             <section id="cases" className="scroll-mt-6" data-testid="joint-reports-section">
-              <h2 className="text-2xl font-semibold mb-4">Your Cases</h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-semibold">Your Cases</h2>
+                {realCases.length > 0 && (
+                  <label className="relative block w-full sm:w-80">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input value={caseQuery} onChange={(e) => setCaseQuery(e.target.value)} placeholder="Search parent, case ID or cause number…" className="h-10 w-full rounded-md border border-border bg-white pl-9 pr-9 text-sm outline-none focus:border-brand-purple" aria-label="Search your cases" data-testid="cases-search-input" />
+                    {caseQuery && <button type="button" onClick={() => setCaseQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Clear search" data-testid="cases-search-clear"><X className="h-4 w-4" /></button>}
+                  </label>
+                )}
+              </div>
               {joints === null ? (
                 <p className="text-muted-foreground" data-testid="joints-loading">Loading…</p>
               ) : realCases.length === 0 ? (
@@ -576,7 +592,9 @@ export default function Dashboard() {
               ) : (
                 <>
                   <UpcomingCheckIns cases={realCases} />
-                  <CasesTable cases={realCases} onClose={closeCase} />
+                  {caseQuery && <p className="mb-2 text-xs text-muted-foreground" data-testid="cases-search-count">{shownCases.length} of {realCases.length} case{realCases.length === 1 ? "" : "s"} match “{caseQuery}”</p>}
+                  {caseQuery && shownCases.length === 0 ? <p className="rounded-lg border border-dashed border-border bg-white p-6 text-sm text-muted-foreground" data-testid="cases-search-empty">No case matches “{caseQuery}”. Try a parent's name, the case ID (SA-26-…), the cause number, or your own reference.</p>
+                    : <CasesTable cases={shownCases} onClose={closeCase} />}
                 </>
               )}
             </section>

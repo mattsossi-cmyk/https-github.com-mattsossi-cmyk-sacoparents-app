@@ -46,7 +46,7 @@ export function FileWithCourt({ order: o, onFiled }) {
   };
 
   return (
-    <section className="rounded-lg border border-brand-purple/30 bg-brand-purple/5 p-4" data-testid={`file-with-court-${o.id}`}>
+    <section id={`file-${o.id}`} className="scroll-mt-6 rounded-lg border border-brand-purple/30 bg-brand-purple/5 p-4" data-testid={`file-with-court-${o.id}`}>
       <h3 className="flex items-center gap-2 text-sm font-semibold"><FileCheck2 className="h-4 w-4 text-brand-purple" /> File the report with the court</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">Upload the final report as a PDF, then file it. The referring judge receives it in their portal with a notification; the order moves to Orders Processed, the filing goes on the case history, and you get a stamped filing receipt (PDF) for your records.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">

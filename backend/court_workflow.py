@@ -851,6 +851,21 @@ async def run_hearing_day_notices(db, send_email, app_url, email_from_name, logg
             logger.warning("hearing-day notice failed for %s: %s", x["id"], exc)
             await db.court_referrals.update_one({"id": x["id"]}, {"$unset": {"hearing_day_notice_sent": ""}})
             continue
+        # The professional gets the same-morning alert with a one-click "File with court" link (opens the order with the filing panel in view).
+        pro = await db.users.find_one({"_id": x["professional_id"]}, {"name": 1, "email": 1}) or {}
+        if pro.get("email"):
+            file_link = f"{app_url()}/orders?case={x.get('case_id') or ''}&order={x['id']}#file-{x['id']}"
+            action = "accept the order and file your report" if x.get("status") == "pending" else "file your final report"
+            pro_html = ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+                        f"<p>Hi {escape(pro.get('name', ''))},</p><p>The hearing for <strong>Cause No. {cause}</strong> ({escape(x.get('court_name') or 'court')}, {escape(x.get('judge_name') or '')}) is <strong>today, {x['hearing_date']}</strong> "
+                        f"and your report has not been filed with the court yet. If it is ready, {action} now — the judge was notified this morning as well.</p>"
+                        f'<p><a href="{file_link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">File with court</a></p>'
+                        f'<p style="font-size:13px;color:#555">The link opens this order in your Court Orders page at the filing panel: upload the final PDF and click “File with court”. The judge is notified in their portal and you receive a stamped receipt by email.</p>'
+                        f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)}.</p></td></tr></table>')
+            try:
+                await send_email(to=pro["email"], case_id=x.get("case_id") or x["id"], kind="hearing_today", to_role="Professional", subject=f"Hearing today - Cause No. {x.get('cause_number') or ''} - your report is not filed", html=pro_html)
+            except Exception as exc:
+                logger.warning("hearing-day professional alert failed for %s: %s", x["id"], exc)
         now = _iso(_now())
         await db.court_notifications.insert_one({"id": str(_uuid.uuid4()), "judge_id": x["judge_id"], "ref_id": x["id"], "case_id": x.get("case_id"), "kind": "hearing_today", "at": now, "read_at": None,
                                                  "text": f"Hearing today for Cause No. {x.get('cause_number') or ''} — {x.get('professional_name') or 'the professional'} has {stage}."})

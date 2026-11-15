@@ -2077,6 +2077,8 @@ from court_order_files import build_router as _build_court_order_files_router  #
 app.include_router(_build_court_order_files_router(get_current_user), prefix="/api")
 from judge_portal_digest import build_router as _build_judge_digest_router  # noqa: E402
 app.include_router(_build_judge_digest_router(get_current_user), prefix="/api")
+from sms_health import build_router as _build_sms_health_router  # noqa: E402
+app.include_router(_build_sms_health_router(get_current_user), prefix="/api")
 from court_auth import build_router as _build_court_auth_router  # noqa: E402
 app.include_router(_build_court_auth_router(get_current_user), prefix="/api")
 

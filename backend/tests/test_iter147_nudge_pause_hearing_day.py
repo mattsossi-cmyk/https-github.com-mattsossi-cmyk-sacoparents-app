@@ -75,9 +75,13 @@ print(json.dumps({"n1": n1, "n2": n2}))
     for ref, stage in ((unfiled, "not yet filed the report"), (pending, "not yet accepted the order")):
         comms = judge.get(f"{API}/court-dashboard/referrals/{ref['id']}/communications").json()
         items = comms if isinstance(comms, list) else comms.get("items", [])
-        ht = [c for c in items if c.get("kind") == "hearing_today"]
-        assert len(ht) == 1 and ht[0]["to_role"] == "Court" and "Hearing today" in ht[0]["subject"], items
+        ht = [c for c in items if c.get("kind") == "hearing_today" and c.get("to_role") == "Court"]
+        assert len(ht) == 1 and "Hearing today" in ht[0]["subject"], items
         assert any(l.endswith(f"/court/case/{ref['id']}#thread") for l in (ht[0].get("links") or [])), ht[0].get("links")
+        # the professional gets the same-morning alert with a one-click File with court link to their order
+        pt = [c for c in items if c.get("kind") == "hearing_today" and c.get("to_role") == "Professional"]
+        assert len(pt) == 1 and "your report is not filed" in pt[0]["subject"], items
+        assert any(f"order={ref['id']}#file-{ref['id']}" in l for l in (pt[0].get("links") or [])), pt[0].get("links")
     tcomms = judge.get(f"{API}/court-dashboard/referrals/{tomorrow['id']}/communications").json()
     titems = tcomms if isinstance(tcomms, list) else tcomms.get("items", [])
     assert not any(c.get("kind") == "hearing_today" for c in titems)

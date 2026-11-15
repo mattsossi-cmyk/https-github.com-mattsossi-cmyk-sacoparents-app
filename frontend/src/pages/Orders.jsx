@@ -20,6 +20,12 @@ export default function Orders() {
   useEffect(() => { load(); }, []);
   const items = useMemo(() => (data?.items || []).filter((o) => filter === "all" || o.stage === filter), [data, filter]);
   const focusCase = params.get("case");
+  const focusOrder = params.get("order");
+  useEffect(() => {
+    if (!data || !window.location.hash.startsWith("#file-")) return;
+    const t = setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    return () => clearTimeout(t);
+  }, [data]);
   if (user && !["professional", "admin"].includes(user.role)) return <Navigate to="/dashboard" replace />;
   const c = data?.counts || {};
 
@@ -58,7 +64,7 @@ export default function Orders() {
           </div>
         ) : (
           <ul className="mt-6 space-y-3" data-testid="orders-list">
-            {items.map((o) => <OrderCard key={o.id} order={o} onChange={load} defaultOpen={o.case_id === focusCase || (items.length === 1 && o.stage === "new")} />)}
+            {items.map((o) => <OrderCard key={o.id} order={o} onChange={load} defaultOpen={o.id === focusOrder || o.case_id === focusCase || (items.length === 1 && o.stage === "new")} />)}
           </ul>
         )}
       </main>
