@@ -74,6 +74,7 @@ import Orders from "@/pages/Orders";
 import CourtOrdered from "@/pages/CourtOrdered";
 import Acknowledge from "@/pages/Acknowledge";
 import CourtCase from "@/pages/CourtCase";
+import ReferralOrderPage, { ReferralOrdersList } from "@/pages/court/ReferralOrderPage";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -96,7 +97,7 @@ function Protected({ children }) {
   if (user.role === "parent" && !sessionStorage.getItem(START_SAFETY_SEEN) && window.location.pathname === "/dashboard") {
     return <Navigate to="/start-with-safety" replace />;
   }
-  if (user.role === "judge" && !/^\/(court-dashboard|court\/case\/|privacy-notice)/.test(window.location.pathname)) return <Navigate to="/court-dashboard" replace />;
+  if (user.role === "judge" && !/^\/(court-dashboard|court\/case\/|court\/referral-orders|privacy-notice)/.test(window.location.pathname)) return <Navigate to="/court-dashboard" replace />;
   return children;
 }
 
@@ -117,6 +118,8 @@ function AppRoutes() {
             <Route path="/orders" element={<Protected><Orders /></Protected>} />
             <Route path="/court-dashboard" element={<Protected><CourtDashboard /></Protected>} />
             <Route path="/court/case/:refId" element={<Protected><CourtCase /></Protected>} />
+            <Route path="/court/referral-orders" element={<Protected><ReferralOrdersList /></Protected>} />
+            <Route path="/court/referral-orders/:orderId" element={<Protected><ReferralOrderPage /></Protected>} />
             <Route path="/court/sample" element={<CourtCase sample />} />
             <Route path="/report/:id" element={<Protected><ReportView /></Protected>} />
             <Route path="/join/:token" element={<Join />} />

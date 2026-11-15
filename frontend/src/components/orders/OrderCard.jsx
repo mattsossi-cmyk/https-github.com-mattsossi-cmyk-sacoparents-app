@@ -113,9 +113,12 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
                 {o.court_ordered.reports.map((r) => <li key={r.key} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand-purple" /> {r.label}{r.key === "family_violence" && <span className="text-[10px] font-semibold uppercase text-muted-foreground">runs first</span>}</li>)}
               </ul>
               {o.court_ordered.note && <p className="mt-2 text-xs text-[#1F2A44]" data-testid={`order-instructions-${o.id}`}><span className="font-semibold">Judge's instructions:</span> <span className="whitespace-pre-wrap">{o.court_ordered.note}</span></p>}
+              {o.referral_order && !o.referral_order.voided_at && (
+                <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referral-orders/${o.referral_order.order_id}/document`} target="_blank" rel="noreferrer" className="mt-2 mr-2 inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-white px-3 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/5" data-testid={`order-referral-order-${o.id}`}><FileText className="h-3.5 w-3.5" /> Digital Order of Referral · signed {o.referral_order.signed_at?.slice(0, 10)}{o.completion_deadline ? ` · complete by ${o.completion_deadline}` : ""}</a>
+              )}
               {o.court_order_pdf ? (
                 <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/court-referrals/${o.id}/order-pdf`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-white px-3 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/5" data-testid={`order-court-pdf-${o.id}`}><FileText className="h-3.5 w-3.5" /> Signed court order (PDF) · {o.court_order_pdf.filename}</a>
-              ) : <p className="mt-2 text-xs text-muted-foreground" data-testid={`order-court-pdf-none-${o.id}`}>No signed court order attached by the court yet.</p>}
+              ) : !o.referral_order && <p className="mt-2 text-xs text-muted-foreground" data-testid={`order-court-pdf-none-${o.id}`}>No signed court order attached by the court yet.</p>}
               {o.decline_reason && <p className="mt-2 text-xs text-red-700">Declined: {o.decline_reason}</p>}
             </div>
             <div className="rounded-md border border-border p-4" data-testid={`order-status-${o.id}`}>

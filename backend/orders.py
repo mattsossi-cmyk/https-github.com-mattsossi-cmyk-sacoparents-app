@@ -160,6 +160,7 @@ def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[
         "court_ordered": {"reports": [{"key": k, "label": _report_labels()[k]} for k in (ref.get("requested_reports") or []) if k in _report_labels()], "note": ref.get("note") or "", "hearing_date": ref.get("hearing_date"),
                           "instructions_updated_at": ref.get("instructions_updated_at")},
         "court_order_pdf": file_public(ref.get("court_order_pdf")), "filed_report": file_public(ref.get("filed_report")), "report_draft": file_public(ref.get("report_draft")),
+        "referral_order": ref.get("referral_order"), "family_violence_alleged": bool(ref.get("family_violence_alleged")), "completion_deadline": ref.get("completion_deadline"),
         "protective_order": bool(ref.get("protective_order")),
         "case_id": ref.get("case_id"), "case": _case_view(case, stmts), "unread": {"a": unread.get("a", 0), "b": unread.get("b", 0)},
         "parent_seen": {t: seen.get(t) or {"last_seen_at": None, "unseen": 0, "sent": 0} for t in ("a", "b")},

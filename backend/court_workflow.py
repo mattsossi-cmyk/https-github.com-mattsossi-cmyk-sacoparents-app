@@ -537,7 +537,7 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
                                      "parent_b_name", "parent_b_email", "parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode", "texts_sent_at",
                                      "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at",
-                                     "protective_order", "instructions_updated_at")}
+                                     "protective_order", "instructions_updated_at", "referral_order", "family_violence_alleged", "completion_deadline")}
         out["protective_order"] = bool(x.get("protective_order"))
         out["court_order_pdf"], out["filed_report"] = file_public(x.get("court_order_pdf")), file_public(x.get("filed_report"))
         out["overdue"] = hearing_overdue(x)

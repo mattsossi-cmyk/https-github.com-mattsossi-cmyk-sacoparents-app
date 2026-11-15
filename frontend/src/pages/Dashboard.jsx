@@ -18,6 +18,7 @@ import { AdminProfessionals } from "@/components/AdminProfessionals";
 import { AdminJudges } from "@/components/AdminJudges";
 import { AdminProviders } from "@/components/AdminProviders";
 import { SmsStatusCard } from "@/components/SmsStatusCard";
+import { ProposedOrderButton } from "@/components/court/ProposedOrderButton";
 import { InviteProfessional } from "@/components/InviteProfessional";
 import { PendingCredentialActions } from "@/components/PendingCredentialActions";
 import { CredentialUpload } from "@/components/CredentialUpload";
@@ -423,7 +424,7 @@ export default function Dashboard() {
         {isPro ? (
           <>
             <div className="lg:hidden"><ProTopNav cases={realCases} /></div>
-            <div className="flex justify-end"><TourButton onClick={proTour.start} testId="pro-tour-start-btn" /></div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><ProposedOrderButton /><TourButton onClick={proTour.start} testId="pro-tour-start-btn" /></div>
             {proTour.open && <SampleTour steps={proTourSteps} storageKey={`pro-tour-${user?.id || "anon"}`} onDone={proTour.close} label="Dashboard tour" prefix="pro-tour" />}
             <ProHero counts={heroCounts} reviewTo={reviewTo} reportTo={reportTo} onTrigger={fireTrigger} onOpenAwaiting={() => { setAwaitingOpen(true); setTimeout(() => document.getElementById("awaiting-parents")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} />
             {awaitingOpen && <AwaitingParentsPanel cases={realCases.filter((j) => ["DRAFT", "INVITED", "ONE_COMPLETE"].includes(j.case_status))} onClose={() => setAwaitingOpen(false)} />}

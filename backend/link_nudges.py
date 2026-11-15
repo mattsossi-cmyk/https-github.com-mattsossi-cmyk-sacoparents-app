@@ -22,8 +22,8 @@ async def _text_held(report: dict) -> bool:
     """True when the court order carries a protective order or a Family Violence / Safety Assessment."""
     if not report.get("court_referral_id"):
         return False
-    ref = await db.court_referrals.find_one({"id": report["court_referral_id"]}, {"_id": 0, "protective_order": 1, "requested_reports": 1}) or {}
-    return bool(ref.get("protective_order")) or "family_violence" in (ref.get("requested_reports") or [])
+    ref = await db.court_referrals.find_one({"id": report["court_referral_id"]}, {"_id": 0, "protective_order": 1, "requested_reports": 1, "family_violence_alleged": 1}) or {}
+    return bool(ref.get("protective_order")) or bool(ref.get("family_violence_alleged")) or "family_violence" in (ref.get("requested_reports") or [])
 
 
 def _pro_html(pro_name: str, parent_label: str, report: dict, channels: str, n: int) -> str:
