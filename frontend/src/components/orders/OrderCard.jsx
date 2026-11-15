@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronDown, Circle, FileText, Gavel, MessageSquare } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, FileText, Gavel, MessageSquare } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CourtThread } from "@/components/CourtThread";
@@ -98,6 +98,7 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
           <p className="mt-1 text-xs text-muted-foreground">{[o.court_name || "court", o.judge_name, o.child_initials && `Child ${o.child_initials}`, `${o.parent_a_name} & ${o.parent_b_name}`, `ordered ${o.created_at?.slice(0, 10)}`].filter(Boolean).join(" · ")}</p>
           {o.step_label && o.stage === "in_progress" && <p className="mt-1 text-xs font-medium text-brand-purple" data-testid={`order-next-${o.id}`}>Next: {o.step_label}</p>}
           {o.hearing_date && <p className="mt-1 text-xs font-semibold text-[#1F2A44]" data-testid={`court-referral-hearing-${o.id}`}>Hearing {o.hearing_date}</p>}
+          {o.hearing_alert && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-800" role="alert" data-testid={`order-hearing-alert-${o.id}`}><AlertTriangle className="h-3.5 w-3.5" /> {o.hearing_alert.text}</p>}
         </div>
         <ChevronDown className={`mt-1 h-5 w-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>

@@ -211,6 +211,16 @@ def _summary_row(report: dict, label: str) -> str:
     )
 
 
+async def _hearing_rows(pro_id: str) -> list[str]:
+    """Monday summary: court orders with a hearing within 7 days (or passed) and no report filed yet."""
+    from orders import hearing_alert
+    refs = await db.court_referrals.find({"professional_id": pro_id, "status": {"$in": ["pending", "accepted"]}, "hearing_date": {"$gt": ""}}, {"_id": 0, "cause_number": 1, "hearing_date": 1, "court_name": 1, "filed_report": 1, "status": 1, "case_code": 1}).to_list(200)
+    alerts = sorted([(hearing_alert(x), x) for x in refs], key=lambda p: p[0]["days"] if p[0] else 99)
+    return [f"<tr><td style=\"padding:6px 8px;border-bottom:1px solid #eee\"><strong>Cause No. {escape(x.get('cause_number') or '')}</strong>"
+            f"<br><span style=\"color:#666;font-size:12px\">{escape(x.get('court_name') or 'court')} &middot; hearing {escape(x['hearing_date'])}</span></td>"
+            f"<td style=\"padding:6px 8px;border-bottom:1px solid #eee;color:#B91C1C;font-weight:bold\">{escape(a['text'])}</td></tr>" for a, x in alerts if a]
+
+
 async def _weekly_summary_html(pro: dict, reports: list, now: datetime) -> str:
     rids = [r["id"] for r in reports]
     pending: dict[str, list] = {}
@@ -224,10 +234,14 @@ async def _weekly_summary_html(pro: dict, reports: list, now: datetime) -> str:
         key, label = _matter_state(r, pending.get(r["id"], []), now)
         counts[key] += 1
         rows.append(_summary_row(r, label))
+    hearings = await _hearing_rows(pro["_id"])
+    hearing_block = (f"<p style=\"font-size:14px;color:#B91C1C\"><strong>&#9888; {len(hearings)} hearing{'s' if len(hearings) != 1 else ''} within 7 days with no report filed</strong></p>"
+                     f"<table style=\"border-collapse:collapse;width:100%;font-size:14px;margin-bottom:16px\">{''.join(hearings)}</table>") if hearings else ""
     return (
         '<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
         f"<p>Hi {escape(pro.get('name') or 'there')},</p>"
         f"<p>Here is your Monday overview of <strong>{len(reports)} active family matter{'s' if len(reports) != 1 else ''}</strong>.</p>"
+        f"{hearing_block}"
         f"<p style=\"font-size:14px\"><strong>{counts['ready']}</strong> report{'s' if counts['ready'] != 1 else ''} ready &middot; "
         f"<strong>{counts['awaiting_a'] + counts['awaiting_b']}</strong> awaiting one parent &middot; "
         f"<strong>{counts['awaiting_both']}</strong> awaiting both parents &middot; "

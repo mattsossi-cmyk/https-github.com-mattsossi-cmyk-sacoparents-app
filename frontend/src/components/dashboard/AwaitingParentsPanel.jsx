@@ -1,13 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Mail, Plus, Send, X } from "lucide-react";
+import { Mail, MessageSquare, Plus, Send, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 const STATE = { DRAFT: "Links not sent yet", INVITED: "Waiting for both parents", ONE_COMPLETE: "One parent complete — waiting for the other" };
 const who = (p) => (p.completed ? "completed" : p.accepted ? "joined, not finished" : "not joined yet");
 const recent = (iso) => iso && Date.now() - new Date(iso).getTime() < 10 * 60 * 1000;
+const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+// "Last link: email + text · Nov 14, 6:32 PM" — channel(s) the parent's most recent private link went by, from the communications log.
+function LinkStatus({ caseId, role, delivery }) {
+  const { email_at: e, text_at: t } = delivery || {};
+  if (!e && !t) return <span className="text-[11px] text-muted-foreground" data-testid={`awaiting-linkstatus-${caseId}-${role}`}>{role.toUpperCase()}: no link sent yet</span>;
+  const both = e && t && Math.abs(new Date(e) - new Date(t)) < 10 * 60 * 1000;
+  const channel = both ? "email + text" : e && (!t || e > t) ? "email" : "text";
+  const at = e && (!t || e > t) ? e : t;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-[#1F2A44]" title={`${e ? `Email ${when(e)}` : "No email"} · ${t ? `Text ${when(t)}` : "No text"}`} data-testid={`awaiting-linkstatus-${caseId}-${role}`}>
+      {channel.includes("email") && <Mail className="h-3 w-3" />}{channel.includes("text") && <MessageSquare className="h-3 w-3" />}
+      {role.toUpperCase()}: last link by {channel} · {when(at)}
+    </span>
+  );
+}
 
 // One-tap "Resend link" for a parent who has not joined yet and still has a pending private link (10-minute throttle mirrors the backend).
 function ResendLink({ caseId, role, parent, lastSent, hasInvite, onSent }) {
@@ -17,7 +33,7 @@ function ResendLink({ caseId, role, parent, lastSent, hasInvite, onSent }) {
   const cool = recent(lastSent);
   const send = async () => {
     setBusy(true);
-    try { const { data } = await api.post(`/joint/reports/${caseId}/parents/${role}/resend-link`); toast.success(`Private link re-sent to ${parent.name || `Parent ${role.toUpperCase()}`}${data.texted ? " — by email and text" : data.text_skipped && data.text_skipped !== "not a court-referred case" ? ` by email (no text: ${data.text_skipped})` : ""}`); onSent?.(role, data.at); }
+    try { const { data } = await api.post(`/joint/reports/${caseId}/parents/${role}/resend-link`); toast.success(`Private link re-sent to ${parent.name || `Parent ${role.toUpperCase()}`}${data.texted ? " — by email and text" : data.text_skipped && data.text_skipped !== "not a court-referred case" ? ` by email (no text: ${data.text_skipped})` : ""}`); onSent?.(role, data.at, data.texted); }
     catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
   return (
@@ -30,7 +46,10 @@ function ResendLink({ caseId, role, parent, lastSent, hasInvite, onSent }) {
 // The "box" behind the Invite Parents tile: every open case still waiting on a parent, with one-click access to each.
 export function AwaitingParentsPanel({ cases, onClose }) {
   const [sent, setSent] = useState({});
+  const [delivered, setDelivered] = useState({});
   const lastFor = (j, role) => sent[`${j.id}-${role}`] || j.link_resent_at?.[role];
+  const deliveryFor = (j, role) => delivered[`${j.id}-${role}`] || j.link_delivery?.[role];
+  const onSent = (j) => (role, at, texted) => { setSent((s) => ({ ...s, [`${j.id}-${role}`]: at })); setDelivered((d) => ({ ...d, [`${j.id}-${role}`]: { email_at: at, text_at: texted ? at : deliveryFor(j, role)?.text_at || null } })); };
   return (
     <section id="awaiting-parents" className="rounded-2xl border-2 border-brand-teal/50 bg-white p-5 sm:p-6" data-testid="awaiting-parents-panel" aria-label="Cases awaiting parents">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -50,9 +69,10 @@ export function AwaitingParentsPanel({ cases, onClose }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{j.case_code && <span className="mr-2 font-mono text-xs font-normal text-muted-foreground">{j.case_code}</span>}{j.child_name || "Case"} · {j.subject_label}{j.court && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">court-ordered</span>}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground" data-testid={`awaiting-parents-state-${j.id}`}>{STATE[j.case_status] || j.case_status} · {j.participants?.a?.name || "Parent A"}: {who(j.participants?.a || {})} · {j.participants?.b?.name || "Parent B"}: {who(j.participants?.b || {})}</p>
+                <p className="mt-1 flex flex-wrap gap-1.5">{["a", "b"].filter((r) => !j.participants?.[r]?.accepted).map((r) => <LinkStatus key={r} caseId={j.id} role={r} delivery={deliveryFor(j, r)} />)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {["a", "b"].map((r) => <ResendLink key={r} caseId={j.id} role={r} parent={j.participants?.[r] || {}} hasInvite={(j.pending_invitations || []).some((i) => i.role === r)} lastSent={lastFor(j, r)} onSent={(role, at) => setSent((s) => ({ ...s, [`${j.id}-${role}`]: at }))} />)}
+                {["a", "b"].map((r) => <ResendLink key={r} caseId={j.id} role={r} parent={j.participants?.[r] || {}} hasInvite={(j.pending_invitations || []).some((i) => i.role === r)} lastSent={lastFor(j, r)} onSent={onSent(j)} />)}
                 {j.court && <Button size="sm" variant="outline" asChild data-testid={`awaiting-parents-orders-${j.id}`}><Link to="/orders">Order & links</Link></Button>}
                 <Button size="sm" asChild data-testid={`awaiting-parents-open-${j.id}`}><Link to={`/joint/${j.id}`}>Open case</Link></Button>
               </div>

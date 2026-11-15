@@ -617,6 +617,16 @@ async def list_joint_reports(user=Depends(get_current_user)):
         for it in items:
             if it["id"] in roles:
                 it["unread_messages"] = unread.get(it["id"], 0)
+    if own_ids:
+        # Last private-link delivery per parent (email / text), from the communications log — channel + time only, never content.
+        delivery: dict[str, dict] = {}
+        async for c in db.communications.find({"case_id": {"$in": own_ids}, "kind": {"$in": ["invitation", "invitation_sms"]}, "to_role": {"$in": ["Parent A", "Parent B"]}, "status": {"$nin": ["skipped", "failed"]}},
+                                              {"_id": 0, "case_id": 1, "kind": 1, "to_role": 1, "at": 1}).sort("at", 1):
+            slot = delivery.setdefault(c["case_id"], {"a": {"email_at": None, "text_at": None}, "b": {"email_at": None, "text_at": None}})[c["to_role"][-1].lower()]
+            slot["text_at" if c["kind"] == "invitation_sms" else "email_at"] = c["at"]
+        for it in items:
+            if it["id"] in delivery:
+                it["link_delivery"] = delivery[it["id"]]
     return items
 
 

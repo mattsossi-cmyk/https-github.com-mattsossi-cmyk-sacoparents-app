@@ -142,6 +142,21 @@ def _case_view(case: dict | None, stmts: dict | None = None) -> dict | None:
             "professional_statement": ((case.get("professional_statement") or {}).get("status") or "none")}
 
 
+def hearing_alert(ref: dict) -> dict | None:
+    """'Hearing in N days — report not yet filed' when the hearing is within 7 days (or passed) and nothing has been filed."""
+    hd = ref.get("hearing_date")
+    if not hd or ref.get("filed_report") or ref.get("status") in ("declined", "submitted", "closed"):
+        return None
+    try:
+        days = (datetime.fromisoformat(hd[:10]).date() - datetime.now(timezone.utc).date()).days
+    except ValueError:
+        return None
+    if days > 7:
+        return None
+    text = "Hearing today — report not yet filed" if days == 0 else f"Hearing in {days} day{'s' if days != 1 else ''} — report not yet filed" if days > 0 else f"Hearing was {-days} day{'s' if days != -1 else ''} ago — report not filed"
+    return {"days": days, "text": text}
+
+
 def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[str, dict] | None = None, stmts: dict | None = None) -> dict:
     stage, step = order_stage(ref, case)
     seen = seen or {}
@@ -149,7 +164,7 @@ def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[
         "id": ref["id"], "status": ref.get("status"), "stage": stage, "step": step, "step_label": STEPS.get(step) if step else None,
         "cause_number": ref.get("cause_number"), "court_name": ref.get("court_name"), "judge_name": ref.get("judge_name"), "case_code": ref.get("case_code"),
         "child_initials": ref.get("child_initials"), "parent_a_name": ref.get("parent_a_name"), "parent_b_name": ref.get("parent_b_name"),
-        "created_at": ref.get("created_at"), "responded_at": ref.get("responded_at"), "submitted_at": ref.get("submitted_at"), "hearing_date": ref.get("hearing_date"),
+        "created_at": ref.get("created_at"), "responded_at": ref.get("responded_at"), "submitted_at": ref.get("submitted_at"), "hearing_date": ref.get("hearing_date"), "hearing_alert": hearing_alert(ref),
         "decline_reason": ref.get("decline_reason"), "invites_emailed": bool(ref.get("invites_emailed")), "invites_emailed_at": ref.get("invites_emailed_at"), "invites_emailed_by": ref.get("invites_emailed_by"),
         "closed": ref.get("status") == "closed", "closing_note": ref.get("closing_note"), "closed_at": ref.get("closed_at"),
         "court_ordered": {"reports": [{"key": k, "label": _report_labels()[k]} for k in (ref.get("requested_reports") or []) if k in _report_labels()], "note": ref.get("note") or "", "hearing_date": ref.get("hearing_date"),
