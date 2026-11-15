@@ -81,3 +81,26 @@ print(json.dumps(out))
     # the case history records the automatic re-send
     hist = pro.get(f"{API}/joint/reports/{ref['case_id']}/activity").json()
     assert any("re-sent automatically to Parent B" in (e.get("action") or "") for e in hist["lifecycle"]), str(hist["lifecycle"])[:300]
+
+
+def test_auto_nudge_never_texts_on_protective_or_family_violence_orders():
+    judge, pro = new_user(API, "judge", "J"), new_user(API, "professional", "P")
+    ref = _refer(judge, pro, requested_reports=["family_violence", "co_parenting"], parent_a_phone="2105550123", parent_a_text_mode="link", parent_b_phone="2105550124", parent_b_text_mode="link")
+    assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/accept").status_code == 200
+    assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").status_code == 200
+    later = (datetime.now(timezone.utc) + timedelta(days=4)).isoformat()
+    import json
+    out = json.loads(run_backend_async(f"""
+from datetime import datetime
+from core import db
+from link_nudges import run_unopened_link_nudges, _text_held
+rep = await db.joint_reports.find_one({{"id": {ref["case_id"]!r}}}, {{"_id": 0}})
+held = await _text_held(rep)
+await run_unopened_link_nudges(datetime.fromisoformat({later!r}))
+sms = await db.communications.count_documents({{"case_id": {ref["case_id"]!r}, "kind": "invitation_sms", "at": {{"$gte": {later[:10]!r}}}}})
+emails = await db.communications.count_documents({{"case_id": {ref["case_id"]!r}, "kind": "invitation"}})
+print(json.dumps({{"held": held, "sms_after_nudge": sms, "emails": emails}}))
+"""))
+    assert out["held"] is True and out["sms_after_nudge"] == 0 and out["emails"] == 4, out   # 2 original + 2 automatic re-sends by email only
+    note = [c for c in _comms(pro, ref["case_id"]) if c["kind"] == "unopened_link_nudge"]
+    assert len(note) == 2
