@@ -105,6 +105,13 @@ def test_validation_signing_lock_hash_case_opening_filing_void_and_scope():
     assert items[s["case_id"]]["referral_order"]["order_id"] == o["id"]
     assert pro.get(f"{RO}/{o['id']}/document").status_code == 200                         # assigned professional may read the signed order
     assert new_user(API, "professional", "P2").get(f"{RO}/{o['id']}/document").status_code == 404
+    # true PDF of the signed order: fingerprint of the hashed document in the footer; same relationship scope as the document
+    pr = judge.get(f"{RO}/{o['id']}/document.pdf")
+    assert pr.status_code == 200 and pr.headers["content-type"].startswith("application/pdf") and pr.content[:4] == b"%PDF" and pr.headers["x-document-sha256"] == s["sha256"]
+    assert "signed.pdf" in pr.headers["content-disposition"]
+    assert pro.get(f"{RO}/{o['id']}/document.pdf").status_code == 200
+    assert other.get(f"{RO}/{o['id']}/document.pdf").status_code == 404 and new_user(API, "professional", "P3").get(f"{RO}/{o['id']}/document.pdf").status_code == 404
+    assert pro.get(f"{RO}/proposed.pdf").content[:4] == b"%PDF"
     comms = judge.get(f"{API}/court-dashboard/referrals/{s['case_id']}/communications").json()
     citems = comms if isinstance(comms, list) else comms.get("items", [])
     assert any(c.get("kind") == "court_referral" and "Signed Order of Referral" in (c.get("subject") or "") for c in citems)
@@ -118,6 +125,8 @@ def test_validation_signing_lock_hash_case_opening_filing_void_and_scope():
     assert judge.get(f"{RO}/{o['id']}/filed-copy").status_code == 200 and pro.get(f"{RO}/{o['id']}/filed-copy").status_code == 200
     assert staff.post(f"{RO}/{o['id']}/void", json={"reason": "wrong child"}).status_code == 403
     assert judge.post(f"{RO}/{o['id']}/void", json={"reason": "Replaced by corrected order"}).status_code == 200
+    vp = judge.get(f"{RO}/{o['id']}/document.pdf")
+    assert vp.status_code == 200 and "VOID.pdf" in vp.headers["content-disposition"]
     audit = judge.get(f"{RO}/{o['id']}/audit").json()["events"]
     assert [e["action"] for e in audit] == ["created", "signed", "filed", "voided"] and all(e.get("user_email") and e.get("at") for e in audit)
     assert other.get(f"{RO}/{o['id']}/audit").status_code == 404

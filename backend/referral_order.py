@@ -179,6 +179,24 @@ def _public(order: dict) -> dict:
     return {k: v for k, v in order.items() if k != "signed_html"}
 
 
+def order_pdf(order: dict) -> tuple[bytes, str]:
+    """(pdf bytes, filename). Signed/filed/void orders print the fingerprint of the hashed document of record in the footer."""
+    from referral_order_pdf import build_order_pdf
+    f = order["fields"]
+    head = f"Order of Referral to SA CoParents Align · Cause No. {f.get('cause_number') or '—'} · {f.get('judicial_district') or ''} Judicial District, Bexar County"
+    if order["status"] == "draft":
+        pdf = build_order_pdf(render_order_html(f), footer_lines=[head, f"Document ID {order['id']} · DRAFT — not signed. The SHA-256 fingerprint is recorded when the judge signs."], watermark="DRAFT")
+        return pdf, f"Order of Referral {f.get('cause_number') or order['id']} - DRAFT.pdf"
+    sig = order["signature"]
+    lines = [head, f"Document ID {order['id']} · Electronically signed by {sig['name']}, {sig['signed_at_display']} · Template {order['template_version']}", f"SHA-256 fingerprint of the signed document of record: {order['sha256']}"]
+    if order.get("filed_date"):
+        lines[1] += f" · Filed with the District Clerk {order['filed_date']}"
+    if order["status"] == "void":
+        lines.insert(0, f"VOID — this order was voided on {(order.get('voided_at') or '')[:10]} and is no longer in effect")
+        return build_order_pdf(order["signed_html"], footer_lines=lines, watermark="VOID", watermark_rgb=(246, 214, 210)), f"Order of Referral {f.get('cause_number')} - VOID.pdf"
+    return build_order_pdf(order["signed_html"], footer_lines=lines), f"Order of Referral {f.get('cause_number')} - signed.pdf"
+
+
 async def _after_signed(order: dict, user: dict) -> dict:
     """Open (or attach to) the case so the appointed professional can send the parents their links, then notify the professional."""
     from court_workflow import ReferralIn, _court_event, _new_referral, _open_case_for_referral
@@ -268,6 +286,12 @@ def build_router(get_current_user) -> APIRouter:
     @r.get(f"{base}/proposed", response_class=HTMLResponse)
     async def proposed_order(user=Depends(get_current_user)):
         return HTMLResponse(proposed_order_html())
+
+    @r.get(f"{base}/proposed.pdf")
+    async def proposed_order_pdf(user=Depends(get_current_user)):
+        from referral_order_pdf import build_order_pdf
+        pdf = build_order_pdf(proposed_order_html(), footer_lines=["Proposed Order of Referral to SA CoParents Align · Bexar County family district courts · sacoparentsalign.com"])
+        return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="Proposed Order of Referral - SA CoParents Align.pdf"'})
 
     # ---- public, no-login copy of the BLANK order for LinkedIn. Never filled-in or signed orders.
     @r.get("/public/proposed-order", response_class=HTMLResponse)
@@ -391,6 +415,17 @@ def build_router(get_current_user) -> APIRouter:
         if order["status"] == "void":  # the hashed original is untouched (?download=1); the on-screen copy is clearly marked
             shown = _banner(shown, f"VOID — this order was voided on {(order.get('voided_at') or '')[:10]} and is no longer in effect")
         return HTMLResponse(shown, headers={**_FRAME_OK, "X-Document-SHA256": order["sha256"]})
+
+    @r.get(base + "/{order_id}/document.pdf")
+    async def document_pdf(order_id: str, user=Depends(get_current_user)):
+        order = await db.referral_orders.find_one({"id": order_id}, {"_id": 0})
+        if not order or not await _can_view_document(order, user):
+            raise HTTPException(status_code=404, detail="Order not found")
+        pdf, filename = order_pdf(order)
+        headers = {"Content-Disposition": f'inline; filename="{filename}"'}
+        if order.get("sha256"):
+            headers["X-Document-SHA256"] = order["sha256"]
+        return Response(content=pdf, media_type="application/pdf", headers=headers)
 
     @r.get(base + "/{order_id}/filed-copy")
     async def filed_copy(order_id: str, user=Depends(get_current_user)):

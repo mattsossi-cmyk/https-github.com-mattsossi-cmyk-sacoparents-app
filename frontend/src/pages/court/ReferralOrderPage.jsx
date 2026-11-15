@@ -11,7 +11,9 @@ const BASE = "/court-dashboard/referral-orders";
 const PAGE = "/court/referral-orders";
 const BACKEND = process.env.REACT_APP_BACKEND_URL;
 export const documentUrl = (orderId, rev = 0) => `${BACKEND}/api${BASE}/${orderId}/document?v=${rev}`;
+export const documentPdfUrl = (orderId) => `${BACKEND}/api${BASE}/${orderId}/document.pdf`;
 export const proposedOrderUrl = () => `${BACKEND}/api${BASE}/proposed`;
+export const proposedOrderPdfUrl = () => `${BACKEND}/api${BASE}/proposed.pdf`;
 
 const input = "w-full min-h-[44px] rounded-md border border-border bg-white px-3 py-2 text-[15px] outline-none focus:border-brand-purple";
 const lbl = "text-sm font-semibold text-[#1F2A44]";
@@ -147,7 +149,7 @@ export default function ReferralOrderPage() {
             {editable && <span className="ml-2" data-testid="referral-order-savestate">{saveState}</span>}{order.case_id && <span className="ml-2">· linked to case</span>}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild><a href={documentUrl(orderId, rev)} target="_blank" rel="noreferrer" data-testid="referral-order-print"><Printer className="mr-1.5 h-4 w-4" /> Print / Save PDF</a></Button>
+          <Button variant="outline" asChild><a href={documentPdfUrl(orderId)} target="_blank" rel="noreferrer" data-testid="referral-order-print"><Printer className="mr-1.5 h-4 w-4" /> {editable ? "Draft PDF" : "Signed order PDF"}</a></Button>
           {editable && order.can_sign && <Button onClick={() => setSignOpen(true)} disabled={check.errors.length > 0} className="bg-brand-purple text-white hover:bg-brand-purple/90" data-testid="referral-order-sign-open"><FileSignature className="mr-1.5 h-4 w-4" /> Review &amp; sign</Button>}
           {editable && !order.can_sign && <span className="self-center text-xs text-muted-foreground" data-testid="referral-order-staff-note">Only the judge can sign</span>}
         </div>
@@ -304,7 +306,9 @@ function SignedPanel({ order, orderId, onChange, canSign }) {
         {order.signature ? (
           <div className="text-[15px]" data-testid="referral-order-signature">Signed by <b>{order.signature.name}</b><br />{order.signature.signed_at_display}
             <div className="mt-2 break-all text-xs text-muted-foreground" data-testid="referral-order-sha">SHA-256: {order.sha256}</div>
-            <a href={`${BACKEND}/api${BASE}/${orderId}/document?download=1`} className="mt-1 inline-block text-xs font-semibold text-brand-purple underline" data-testid="referral-order-download">Download the signed document (the exact file this fingerprint was taken from)</a>
+            <a href={documentPdfUrl(orderId)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-brand-purple px-3 py-2 text-sm font-semibold text-white hover:bg-brand-purple/90" data-testid="referral-order-pdf"><FileText className="h-4 w-4" /> Download signed order (PDF)</a>
+            <p className="mt-1 text-[11px] text-muted-foreground">The PDF prints the SHA-256 fingerprint in the footer of every page.</p>
+            <a href={`${BACKEND}/api${BASE}/${orderId}/document?download=1`} className="mt-1 inline-block text-xs font-semibold text-brand-purple underline" data-testid="referral-order-download">Download the hashed source document (the exact file this fingerprint was taken from)</a>
           </div>
         ) : <p className="text-muted-foreground">—</p>}
         {order.status === "void" && <p className="rounded-md bg-secondary p-2 text-sm" data-testid="referral-order-void-reason">Voided: {order.void_reason}</p>}
