@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { ArrowLeft, FileSignature, FileText, Printer, Plus, ShieldCheck } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import { CourtDistrictPicker } from "@/components/court/CourtDistrictPicker";
 
 const BASE = "/court-dashboard/referral-orders";
 const PAGE = "/court/referral-orders";
@@ -33,10 +35,15 @@ const Check = ({ checked, onChange, children, testId }) => (
 // ======================================================================= list
 export function ReferralOrdersList() {
   const nav = useNavigate();
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api.get(BASE).then((r) => setData(r.data)).catch((e) => setError(formatApiError(e))); }, []);
+  const district = user?.profile?.judicial_district;
+  useEffect(() => {
+    if (!district) { setData(null); return; }
+    api.get(BASE).then((r) => setData(r.data)).catch((e) => setError(formatApiError(e)));
+  }, [district]);
   const create = async () => {
     setBusy(true);
     try { const { data: o } = await api.post(BASE, {}); nav(`${PAGE}/${o.id}`); } catch (e) { setError(formatApiError(e)); setBusy(false); }
@@ -47,13 +54,19 @@ export function ReferralOrdersList() {
         <div>
           <Link to="/court-dashboard" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-purple" data-testid="referral-orders-back"><ArrowLeft className="h-4 w-4" /> Judicial Portal</Link>
           <h1 className="text-3xl font-bold text-[#1F2A44]">Orders of Referral</h1>
-          <p className="text-muted-foreground">Bexar County family district courts{data?.my_district ? ` · ${data.my_district} Judicial District` : ""} · SA CoParents Align</p>
+          <p className="text-muted-foreground">Bexar County family district courts{district ? ` · ${district} Judicial District` : ""} · SA CoParents Align</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><a href={proposedOrderUrl()} target="_blank" rel="noreferrer" data-testid="referral-orders-proposed"><FileText className="mr-1.5 h-4 w-4" /> View proposed order</a></Button>
-          <Button onClick={create} disabled={busy} className="bg-brand-purple text-white hover:bg-brand-purple/90" data-testid="referral-orders-new"><Plus className="mr-1.5 h-4 w-4" /> New Order of Referral</Button>
+          {district && <Button onClick={create} disabled={busy} className="bg-brand-purple text-white hover:bg-brand-purple/90" data-testid="referral-orders-new"><Plus className="mr-1.5 h-4 w-4" /> New Order of Referral</Button>}
         </div>
       </div>
+      {!district && (
+        <div className="rounded-lg border border-brand-purple/30 bg-white p-5" data-testid="referral-orders-gate">
+          <p className="mb-3 text-sm">Orders of Referral are available to the Bexar County family district courts. Choose your court to continue.</p>
+          <CourtDistrictPicker />
+        </div>
+      )}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800" data-testid="referral-orders-error">{error}</p>}
       {data && (
         <div className="flex flex-col gap-3">
@@ -86,19 +99,26 @@ export default function ReferralOrderPage() {
   const [signOpen, setSignOpen] = useState(false);
   const timer = useRef(null);
 
+  const dirty = useRef(false); // local edits pending → a late GET must not overwrite them
   const load = useCallback(() => Promise.all([api.get(`${BASE}/${orderId}`), api.get(`${BASE}/meta`)]).then(([o, m]) => {
-    setOrder(o.data); setF(o.data.fields); setCheck({ errors: o.data.errors, warnings: o.data.warnings }); setMeta(m.data); setRev((v) => v + 1);
+    setOrder(o.data); setCheck({ errors: o.data.errors, warnings: o.data.warnings }); setMeta(m.data); setRev((v) => v + 1);
+    if (!dirty.current) setF(o.data.fields);
   }), [orderId]);
-  useEffect(() => { load().catch((e) => setError(formatApiError(e))); }, [load]);
+  useEffect(() => {
+    let alive = true;
+    load().catch((e) => { if (alive) setError(formatApiError(e)); });
+    return () => { alive = false; clearTimeout(timer.current); };
+  }, [load]);
 
   const editable = order?.status === "draft";
   const set = (patch) => {
     if (!editable) return;
     const next = { ...f, ...patch };
+    dirty.current = true;
     setF(next); setSaveState("Saving…");
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      try { const { data: r } = await api.put(`${BASE}/${orderId}`, next); setCheck({ errors: r.errors, warnings: r.warnings }); setSaveState("Draft saved"); setRev((v) => v + 1); }
+      try { const { data: r } = await api.put(`${BASE}/${orderId}`, next); dirty.current = false; setCheck({ errors: r.errors, warnings: r.warnings }); setSaveState("Draft saved"); setRev((v) => v + 1); }
       catch (e) { setSaveState(""); setError(formatApiError(e)); }
     }, 700);
   };
@@ -109,7 +129,12 @@ export default function ReferralOrderPage() {
   };
   const choosePro = (id) => { const p = meta.professionals.find((x) => x.id === id); set({ professional_id: id || null, appointed_professional: p ? `${p.name}${p.pro_role ? `, ${p.pro_role}` : ""}` : f.appointed_professional }); };
 
-  if (error && !order) return <p role="alert" className="m-8 rounded-lg bg-red-50 p-4 text-red-800" data-testid="referral-order-error">{error}</p>;
+  if (error && !order) return (
+    <div className="m-8 flex flex-col items-start gap-3">
+      <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800" data-testid="referral-order-error">{error}</p>
+      <Link to="/" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-purple" data-testid="referral-order-error-home"><ArrowLeft className="h-4 w-4" /> Back to your dashboard</Link>
+    </div>
+  );
   if (!order || !f || !meta) return <p className="m-8 text-muted-foreground" data-testid="referral-order-loading">Loading order…</p>;
 
   return (
@@ -134,7 +159,7 @@ export default function ReferralOrderPage() {
           <ul className="list-disc pl-5">{check.errors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
-      {check.warnings.length > 0 && <div className="rounded-lg border border-border bg-secondary/40 p-4 text-sm" data-testid="referral-order-warnings"><ul className="list-disc pl-5">{check.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
+      {editable && check.warnings.length > 0 && <div className="rounded-lg border border-border bg-secondary/40 p-4 text-sm" data-testid="referral-order-warnings"><ul className="list-disc pl-5">{check.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {order.notify_failed && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800" data-testid="referral-order-notify-failed">The order is signed, but the case could not be opened automatically. Please refer the case from the Judicial Portal and attach this order.</p>}
 
@@ -219,7 +244,7 @@ export default function ReferralOrderPage() {
         )}
 
         <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-secondary/40" data-testid="referral-order-preview">
-          <div className="border-b border-border bg-white px-4 py-2 text-sm font-semibold">{editable ? "Live preview — this is the order that will be signed" : "Signed order (document of record)"}</div>
+          <div className="border-b border-border bg-white px-4 py-2 text-sm font-semibold" data-testid="referral-order-preview-title">{editable ? "Live preview — this is the order that will be signed" : order.status === "void" ? "Voided order (kept for the record — no longer in effect)" : "Signed order (document of record)"}</div>
           <iframe title="Order of Referral preview" src={documentUrl(orderId, rev)} className="h-[1100px] w-full bg-white" data-testid="referral-order-iframe" />
         </div>
       </div>

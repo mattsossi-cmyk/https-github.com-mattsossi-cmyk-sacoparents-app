@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { Gavel, ArrowLeft, Clock, MessageSquare, X, FileSignature } from "lucide-react";
-import api, { formatApiError } from "@/lib/api";
+import { Link } from "react-router-dom";
+import { Gavel, ArrowLeft, Clock, MessageSquare, X } from "lucide-react";
+import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { BrandLogo } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
@@ -26,6 +25,7 @@ import { JudgeNotifications, JudgeBell, useJudgeNotifications } from "@/componen
 import { JudgeDigest } from "@/components/JudgeDigest";
 import { ProposedOrderButton } from "@/components/court/ProposedOrderButton";
 import { CourtDistrictPicker } from "@/components/court/CourtDistrictPicker";
+import { ReferralOrderLink } from "@/components/court/ReferralOrderLink";
 
 const STATUS = {
   sent: ["New", "bg-align-yellow/30 text-yellow-900"],
@@ -61,33 +61,6 @@ function PacketsList({ data, email, onOpen }) {
   );
 }
 
-// Digital Order of Referral for this case: link to the signed order, or "Start Order of Referral" for Bexar courts (prefilled from the case).
-function ReferralOrderLink({ x, onRefresh }) {
-  const { user } = useAuth();
-  const nav = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const isBexar = Boolean(user?.profile?.judicial_district);
-  const ro = x.referral_order;
-  const start = async () => {
-    setBusy(true);
-    try { const { data } = await api.post("/court-dashboard/referral-orders", { case_id: x.id }); nav(`/court/referral-orders/${data.id}`); }
-    catch (e) { toast.error(formatApiError(e)); setBusy(false); }
-  };
-  if (ro && !ro.voided_at) {
-    return (
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-purple/30 bg-brand-purple/5 px-4 py-3 text-sm" data-testid={`court-referral-order-${x.id}`}>
-        <span className="font-semibold">Digital Order of Referral signed by {ro.signed_by} on {ro.signed_at?.slice(0, 10)}{ro.filed_date ? ` · filed ${ro.filed_date}` : ""}</span>
-        <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referral-orders/${ro.order_id}/document`} target="_blank" rel="noreferrer" className="font-semibold text-brand-purple underline" data-testid={`court-referral-order-doc-${x.id}`}>Open signed order</a>
-        <Link to={`/court/referral-orders/${ro.order_id}`} className="text-xs font-semibold text-brand-purple underline" data-testid={`court-referral-order-manage-${x.id}`}>Filing / void</Link>
-        <span className="font-mono text-[10px] text-muted-foreground">SHA-256 {ro.sha256?.slice(0, 12)}…</span>
-      </div>
-    );
-  }
-  if (!isBexar || x.status === "declined") return null;
-  return <Button variant="outline" size="sm" onClick={start} disabled={busy} className="gap-1.5" data-testid={`court-start-referral-order-${x.id}`}><FileSignature className="h-4 w-4" /> Start Order of Referral from this case</Button>;
-}
-
-
 function CaseDetail({ x, onHearingSaved, onRefresh }) {
   const [d, setD] = useState(null);
   const [thread, setThread] = useState(false);
@@ -98,7 +71,7 @@ function CaseDetail({ x, onHearingSaved, onRefresh }) {
       <CaseOverview x={x} d={d} hearing={<HearingDate x={x} onSaved={onHearingSaved} />} />
       <ParentStatus x={x} d={d} />
       <ReportsAvailable x={x} d={d} />
-      <ReferralOrderLink x={x} onRefresh={onRefresh} />
+      <ReferralOrderLink x={x} />
       {x.filed_report && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid={`court-filed-report-${x.id}`}>
           <span className="font-semibold">Final report filed by {x.professional_name} on {x.filed_report.filed_at?.slice(0, 10)}:</span>

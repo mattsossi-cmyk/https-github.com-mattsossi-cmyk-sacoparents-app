@@ -15,6 +15,7 @@ import { JudgeReportGuide } from "@/components/JudgeReportGuide";
 import { CourtOrderUpload } from "@/components/CourtOrderUpload";
 import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { ProtectiveOrderBanner } from "@/components/ProtectiveOrderBanner";
+import { ReferralOrderLink } from "@/components/court/ReferralOrderLink";
 
 const Section = ({ n, title, children, testId, id }) => (
   <section id={id} className="scroll-mt-24 rounded-lg border border-border bg-white p-6" data-testid={testId}>
@@ -176,6 +177,7 @@ export default function CourtCase({ sample = false }) {
             {!sample && (
               <Section n={6} title="Signed Court Order, Instructions & Order History" testId="court-case-order" id="order">
                 {ref.protective_order && <div className="mb-4"><ProtectiveOrderBanner testId="court-case-protective-banner" /></div>}
+                <div className="mb-4"><ReferralOrderLink x={ref} /></div>
                 <CourtOrderUpload referral={ref} onChange={load} />
                 {ref.filed_report && (
                   <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-align-green/40 bg-align-green/10 px-4 py-3 text-sm" data-testid="court-case-filed-report">

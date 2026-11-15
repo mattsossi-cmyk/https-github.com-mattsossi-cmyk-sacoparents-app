@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only E2E of the Bexar County digital Order of Referral (judge smoke139.judge, 408th; professional smoke139.pro). PASSED: login -> /court-dashboard, Orders of Referral card with picker = 408th, Proposed Order of Referral opens blank order (no personal data) in new tab, LinkedIn URL -> /api/public/proposed-order (public 200 anon; court /proposed 401 anon), Start an order -> /court/referral-orders list; New Order -> /court/referral-orders/{id}; preview iframe renders (DRAFT — NOT SIGNED, title, 408th); checklist + disabled Review & sign; autosave updates preview; deadline-before-referral error shown and blocks signing; Agreement auto-ticks Foundation; alternative % auto-complements to 100; sign dialog (submit disabled until attest) -> Signed badge, SHA-256 64-hex, download ?download=1 (sha256 of downloaded bytes == displayed hash), case link, filing + void controls, form removed (locked), iframe shows '/s/ Judge Smoke' and no DRAFT; parent emails not printed. Dashboard case detail shows 'Digital Order of Referral signed by Judge Smoke…' banner with doc/manage testids. Filing (date, no PDF) -> 'Filed … 2026-11-15', status Filed; Void with reason -> badge Void, filing/void controls hidden, list shows Void. Start Order of Referral from case (2026-CI-OPENED1) -> new draft prefilled with cause + Pro Smoke, parent fields disabled. Professional: Proposed order + LinkedIn (public URL), no Start an order; /orders OrderCard shows 'Digital Order of Referral · signed … · complete by …' link and doc opens (200). No-district gate: list API error shown instead of list. Mobile 390: list, draft form and signed page have no horizontal overflow. FAILED/ISSUES: /court/case/{refId} (CourtCase page, the target of the signed panel's 'Open the case' link) does NOT show the digital order banner (it exists only in the /court-dashboard case detail); intermittent draft data loss race on page load; voided order document has no VOID marker; minor UX items below.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "GET /api/court-dashboard/referral-orders/{id}/document (voided order)", "issue": "After Void, the document/preview renders exactly like a valid signed order (no VOID watermark/banner); page header still says 'Signed order (document of record)'. A voided order can be printed and look valid."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CourtCase page (/court/case/:refId)", "issue": "The 'Digital Order of Referral signed by … on …' banner and 'Open signed order' link (court-referral-order-{id} / court-referral-order-doc-{id}) are rendered only by ReferralOrderLink inside CourtDashboard's case detail. The signed panel link 'Open the case in the Judicial Portal →' goes to /court/case/{id}, which uses the CourtCase component and shows no banner/link at all. Either render ReferralOrderLink in CourtCase or link to /court-dashboard with the case selected.", "selector": "[data-testid=referral-order-open-case] -> /court/case/{id}", "priority": "MEDIUM"},
+      {"component": "ReferralOrderPage load race", "issue": "Reproduced once: typed Cause No. right after the form rendered; the second (StrictMode double-effect) GET response arrived later and setF() overwrote local state with the stale server fields (cause cleared in the input), the next autosave PUT then persisted cause_number=''. Cause: load() in useEffect has no cancellation/ignore flag and always replaces f. Fix: ignore stale responses (let alive flag/AbortController in effect cleanup) and don't overwrite f while a save is pending. Dev-only double effect, but load() is also re-run after sign/filing.", "selector": "[data-testid=ro-cause]", "priority": "MEDIUM"},
+      {"component": "ReferralOrdersList no-district gate", "issue": "With no district the page only shows the 403 text; no CourtDistrictPicker on the page, and 'New Order of Referral' stays visible/enabled (click would 403). Show the picker/gate and hide New when my_district is empty.", "selector": "[data-testid=referral-orders-new]", "priority": "LOW"},
+      {"component": "ReferralOrderPage signed/void", "issue": "Warnings box ('No family violence / IPV selection is checked in Section 3.') still shown after the order is signed/voided; should be draft-only like the errors box.", "selector": "[data-testid=referral-order-warnings]", "priority": "LOW"},
+      {"component": "ReferralOrderPage as professional", "issue": "Professional opening /court/referral-orders/{id} gets a bare 'Court accounts only' box with no navigation back.", "selector": "[data-testid=referral-order-error]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Judicial Portal case detail", "issues": ["Signed digital order banner sits directly above 'No signed court order attached yet' in Signed Court Order & Instructions — contradictory wording; mention the digital order there."]},
+      {"screen": "Order preview iframe @390px", "issues": ["Inside the iframe the professional-name underline extends past the document's right margin (internal iframe overflow only; page itself does not overflow)."]},
+      {"screen": "Judicial Portal", "issues": ["Guided tour overlay auto-opens on every login and blocks clicks on the Orders of Referral card until dismissed."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Show the digital Order of Referral banner (ReferralOrderLink) on /court/case/:refId (CourtCase) or point the signed panel's case link to the dashboard view that has it",
+    "Guard ReferralOrderPage load() against stale/duplicate responses overwriting in-progress edits",
+    "Add a VOID marker to the voided order document/preview and change the panel heading for voided orders",
+    "On the list page, show CourtDistrictPicker and hide 'New Order of Referral' when the court has no Bexar district",
+    "Hide warnings box when order is not draft"
+  ],
+  "critical_code_review_comments": [
+    "ReferralOrderPage.load: no cancellation; setF(o.data.fields) can clobber unsaved edits (root cause of observed data loss).",
+    "Starting an order from a case creates a new draft every click (no reuse of an existing draft for that case) — duplicate drafts accumulate.",
+    "ReferralOrderLink isBexar = Boolean(judicial_district) only; fine since picker only allows Bexar values."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "~88% (requested flows pass except the /court/case banner; plus a data-loss race)"},
+  "seed_data_creation": "Created via UI as smoke139.judge (408th): order d9beba592acbaf645ad75fa9 (2026-CI-QA-54174X, signed -> filed -> VOIDED; opened case f95286be-3fc5-4048-95b1-e3112d988c3c), order 73bdedd73cb5ed88c84b544d (2026-CI-QA-98469, SIGNED, left signed so the professional OrderCard link could be verified; opened a case for Pro Smoke with qa.parent*@qa-smoke-sacp.com invitations), draft from case 2026-CI-OPENED1 (not signed), plus one empty draft. Judge's district was temporarily cleared to test the gate and restored to 408th.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Dismiss the judge/pro tour with Escape after login. Use async dialog handler for window.confirm on Void. /court/case/{id} is CourtCase component (no referral banner); the banner lives in /court-dashboard case detail (select via court-case-search + court-case-pick-{id}). Wait ~2.5s after the order form renders before typing to avoid the load race.",
+  "rca of the issue": "Data loss: React.StrictMode double-invokes useEffect -> two GET /referral-orders/{id}; form renders after the first; user edits; second response calls setF(server fields) overwriting local f; subsequent debounced PUT sends the stale f. Missing banner: ReferralOrderLink is only used in CourtDashboard.jsx; App.js route /court/case/:refId renders CourtCase which never reads referral_order."
+}

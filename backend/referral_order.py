@@ -7,6 +7,7 @@ Integration with this app: court accounts are role "judge"; the account's title 
 court titles are staff. The judge picks their Bexar district in the Judicial Portal (profile.judicial_district). Signing opens the case
 through the existing referral flow (court_referrals + joint_reports + parent invitations) so the professional can send the links."""
 import hashlib
+import html
 import re
 import secrets
 from datetime import datetime, timezone
@@ -161,8 +162,12 @@ def proposed_order_html(share_url: str = "") -> str:
     return html_doc
 
 
+def _banner(html_doc: str, text: str) -> str:
+    return html_doc.replace('<main class="paper">', f'<main class="paper"><div style="text-align:center;font:bold 12pt Arial;color:#B42318;border:2px solid #B42318;padding:6px;margin-bottom:12px">{html.escape(text)}</div>', 1)
+
+
 def _draft_banner(html_doc: str) -> str:
-    return html_doc.replace('<main class="paper">', '<main class="paper"><div style="text-align:center;font:bold 12pt Arial;color:#B42318;border:2px solid #B42318;padding:6px;margin-bottom:12px">DRAFT — NOT SIGNED</div>', 1)
+    return _banner(html_doc, "DRAFT — NOT SIGNED")
 
 
 def _initials(names: str) -> str:
@@ -382,7 +387,10 @@ def build_router(get_current_user) -> APIRouter:
         if download:  # the exact bytes that were hashed, as a file (viewers/proxies may decorate inline HTML)
             return Response(content=order["signed_html"].encode("utf-8"), media_type="application/octet-stream",
                             headers={"Content-Disposition": f'attachment; filename="Order of Referral {order_id} - signed.html"', "X-Document-SHA256": order["sha256"]})
-        return HTMLResponse(order["signed_html"], headers={**_FRAME_OK, "X-Document-SHA256": order["sha256"]})
+        shown = order["signed_html"]
+        if order["status"] == "void":  # the hashed original is untouched (?download=1); the on-screen copy is clearly marked
+            shown = _banner(shown, f"VOID — this order was voided on {(order.get('voided_at') or '')[:10]} and is no longer in effect")
+        return HTMLResponse(shown, headers={**_FRAME_OK, "X-Document-SHA256": order["sha256"]})
 
     @r.get(base + "/{order_id}/filed-copy")
     async def filed_copy(order_id: str, user=Depends(get_current_user)):
