@@ -64,19 +64,20 @@ export const EmailSignatureCard = ({ user }) => {
     setToggling(false);
   };
   return (
-    <section className="rounded-lg border border-border bg-white p-5 mb-6" data-testid="email-signature-card">
+    <section className="mb-6 min-w-0 max-w-full rounded-lg border border-border bg-white p-5" data-testid="email-signature-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-purple"><Mail className="h-4 w-4" /> Email signature</p>
           <h2 className="mt-1 text-base md:text-lg font-semibold text-[#1F2A44]">Put the overview in every email you send</h2>
           <p className="mt-1 text-sm text-muted-foreground">Your name and contact details from your profile, the video thumbnail, and the share link. Paste it into Gmail or Outlook signature settings.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={copyRich} className="gap-1.5" data-testid="email-signature-copy-btn">{done === "rich" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} Copy signature</Button>
           <Button size="sm" variant="outline" onClick={copyHtml} className="gap-1.5" data-testid="email-signature-copy-html-btn">{done === "html" ? <Check className="h-4 w-4" /> : <Code className="h-4 w-4" />} Copy HTML</Button>
         </div>
       </div>
-      <div className="mt-4 overflow-x-auto rounded-md border border-dashed border-border bg-[#faf9fc] p-4 [&_table]:min-w-[440px]" data-testid="email-signature-preview" dangerouslySetInnerHTML={{ __html: html }} />
+      {/* Phone preview stacks the signature's cells (photo / thumbnail / text) and lets images shrink; the copied HTML keeps the real one-row table. */}
+      <div className="mt-4 min-w-0 max-w-full overflow-hidden rounded-md border border-dashed border-border bg-[#faf9fc] p-4 [&_table]:max-w-full [&_img]:h-auto [&_img]:max-w-full [&_td]:break-words max-sm:[&_table]:w-full max-sm:[&_tr]:flex max-sm:[&_tr]:flex-col max-sm:[&_tr]:gap-3 max-sm:[&_td]:block max-sm:[&_td]:!pr-0 max-sm:[&_td]:!pl-0 max-sm:[&_td]:!border-l-0 max-sm:[&_td:last-child]:border-t-[3px] max-sm:[&_td:last-child]:border-[#5B2A86] max-sm:[&_td:last-child]:pt-3" data-testid="email-signature-preview" dangerouslySetInnerHTML={{ __html: html }} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border px-3 py-2" data-testid="email-signature-photo-row">
         <div className="text-sm">
           <label htmlFor="signature-photo-switch" className="font-medium text-[#1F2A44]">Show my headshot in the signature</label>
