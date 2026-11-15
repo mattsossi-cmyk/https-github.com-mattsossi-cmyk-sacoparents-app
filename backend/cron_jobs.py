@@ -141,6 +141,8 @@ async def cron_hearing_reminder(request: Request):
     if ack.get("duplicate"):
         return ack
     asyncio.create_task(run_hearing_reminders(db, send_email, app_url, EMAIL_FROM_NAME, logger))
+    from court_workflow import run_hearing_day_notices
+    asyncio.create_task(run_hearing_day_notices(db, send_email, app_url, EMAIL_FROM_NAME, logger))
     return ack
 
 

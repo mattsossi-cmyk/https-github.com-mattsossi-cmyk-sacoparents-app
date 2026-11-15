@@ -1269,6 +1269,24 @@ async def resend_parent_link(rid: str, role: str, user=Depends(get_current_user)
 
 
 
+class AutoResendIn(BaseModel):
+    enabled: bool
+
+
+@api.patch("/joint/reports/{rid}/parents/{role}/auto-resend")
+async def set_parent_auto_resend(rid: str, role: str, body: AutoResendIn, user=Depends(get_current_user)):
+    """Professional pauses/resumes the automatic 3-day unopened-link re-send for one parent (e.g. a link that must not go out again)."""
+    if role not in ("a", "b"):
+        raise HTTPException(status_code=404, detail="Parent not found")
+    report = await get_joint_report_doc(rid, user)
+    if report.get("created_by") != user["_id"] and report.get("professional_id") != user["_id"]:
+        raise HTTPException(status_code=403, detail="Only the case professional can change automatic re-sends")
+    now = datetime.now(timezone.utc).isoformat()
+    await db.joint_reports.update_one({"id": rid}, {"$set": {f"auto_resend_paused.{role}": not body.enabled}})
+    await db.access_events.insert_one({"report_id": rid, "kind": "lifecycle", "action": f"Automatic link re-sends {'resumed' if body.enabled else 'paused'} for Parent {role.upper()} by the professional", "at": now, "by": user["_id"], "by_name": user.get("name", ""), "by_role": "Professional"})
+    return {"ok": True, "role": role, "auto_resend": body.enabled}
+
+
 @api.post("/joint/invitations/{iid}/reissue")
 async def reissue_invitation(iid: str, user=Depends(get_current_user)):
     inv = await db.invitations.find_one({"id": iid}, {"_id": 0})
@@ -1441,11 +1459,11 @@ async def search_professional_notes(q: str = "", user=Depends(get_current_user))
     return out
 
 
-COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_order_closed", "court_submission", "hearing_date", "hearing_reminder", "court_packet", "court_packet_code", "court_response", "court_message", "filing_receipt")
+COURT_COMM_KINDS = ("court_referral", "court_referral_declined", "court_referral_accepted", "court_parents_complete", "court_report_ready", "court_order_closed", "court_submission", "hearing_date", "hearing_reminder", "hearing_today", "court_packet", "court_packet_code", "court_response", "court_message", "filing_receipt")
 
 
 def _comm_public(c: dict) -> dict:
-    return {k: c.get(k) for k in ("id", "at", "kind", "to", "to_role", "subject", "provider")}
+    return {k: c.get(k) for k in ("id", "at", "kind", "to", "to_role", "subject", "provider", "links")}
 
 
 @api.get("/joint/reports/{rid}/communications")

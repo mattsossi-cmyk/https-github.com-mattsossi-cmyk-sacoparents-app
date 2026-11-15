@@ -825,6 +825,42 @@ async def run_hearing_reminders(db, send_email, app_url, email_from_name, logger
     return sent
 
 
+async def run_hearing_day_notices(db, send_email, app_url, email_from_name, logger, today: date | None = None) -> int:
+    """Morning of the hearing: when the report is still not filed, email the judge (one-click link to the case thread) and drop a bell notification. Once per referral."""
+    import uuid as _uuid
+    today = today or _now().date()
+    refs = await db.court_referrals.find({"hearing_date": today.isoformat(), "status": {"$in": ["pending", "accepted"]}, "filed_report": {"$in": [None]}, "hearing_day_notice_sent": {"$in": [None]}}, {"_id": 0}).to_list(500)
+    sent = 0
+    for x in refs:
+        claimed = await db.court_referrals.update_one({"id": x["id"], "hearing_day_notice_sent": {"$in": [None]}}, {"$set": {"hearing_day_notice_sent": _iso(_now())}})
+        if claimed.modified_count != 1:
+            continue
+        cause, pro_name = escape(x.get("cause_number") or ""), escape(x.get("professional_name") or "the assigned professional")
+        thread_link = f"{app_url()}/court/case/{x['id']}#thread"
+        stage = "not yet accepted the order" if x.get("status") == "pending" else "not yet filed the report"
+        html = ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
+                f"<p>Your Honor,</p><p>The hearing for <strong>Cause No. {cause}</strong> ({escape(x.get('court_name') or 'court')}) is <strong>today, {x['hearing_date']}</strong>. "
+                f"{pro_name} has {stage} in SA CoParents Align.</p>"
+                f'<p><a href="{thread_link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Message {pro_name}</a></p>'
+                f'<p style="font-size:13px;color:#555">The link opens the case in your Judicial Portal at the court–professional thread; messages are logged to the case record. '
+                f'<a href="{app_url()}/court-dashboard" style="color:#5B2A86">Open the portal</a> instead.</p>'
+                f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)}. Procedural status only — no parent answers or messages are included.</p></td></tr></table>')
+        try:
+            await send_email(to=x["judge_email"], case_id=x.get("case_id") or x["id"], kind="hearing_today", to_role="Court", subject=f"Hearing today - Cause No. {x.get('cause_number') or ''} - report not filed", html=html)
+        except Exception as exc:
+            logger.warning("hearing-day notice failed for %s: %s", x["id"], exc)
+            await db.court_referrals.update_one({"id": x["id"]}, {"$unset": {"hearing_day_notice_sent": ""}})
+            continue
+        now = _iso(_now())
+        await db.court_notifications.insert_one({"id": str(_uuid.uuid4()), "judge_id": x["judge_id"], "ref_id": x["id"], "case_id": x.get("case_id"), "kind": "hearing_today", "at": now, "read_at": None,
+                                                 "text": f"Hearing today for Cause No. {x.get('cause_number') or ''} — {x.get('professional_name') or 'the professional'} has {stage}."})
+        if x.get("case_id"):
+            await db.access_events.insert_one({"report_id": x["case_id"], "kind": "lifecycle", "action": f"Hearing-day notice emailed to the court (hearing {x['hearing_date']}, report not filed)",
+                                               "at": now, "by": "system", "by_name": "SA CoParents Align", "by_role": "System"})
+        sent += 1
+    return sent
+
+
 def _pro_routes(c: Ctx) -> APIRouter:
     db, get_current_user, app_url, send_email, logger, h = c.db, c.get_current_user, c.app_url, c.send_email, c.logger, c.h
     r = APIRouter()

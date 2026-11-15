@@ -128,6 +128,7 @@ def joint_public(doc: dict, user: dict, invitation: dict | None = None, pending:
         "archived": bool(doc.get("archived")),
         "participants": _participants_public(doc),
         "link_resent_at": doc.get("link_resent_at") or {},
+        "auto_resend_paused": doc.get("auto_resend_paused") or {},
         "is_demo": bool(doc.get("is_demo")),
     }
     if doc.get("case_reference") and doc.get("created_by") == uid:

@@ -34,7 +34,8 @@ def _pro_html(pro_name: str, parent_label: str, report: dict, channels: str, n: 
             f"<p>Hi {escape(pro_name or 'there')},</p>"
             f"<p><strong>{escape(parent_label)}</strong> on case <strong>{code}</strong> had not opened their private link {UNOPENED_AFTER_DAYS} days after it was sent, so we re-sent it automatically ({escape(channels)}). "
             f"This is automatic re-send {n} of {UNOPENED_MAX}.</p>{held_note}"
-            "<p>If the link still goes unopened, the Invite Parents list on your dashboard shows the open status next to each parent so you can follow up another way.</p>"
+            "<p>If the link still goes unopened, the Invite Parents list on your dashboard shows the open status next to each parent so you can follow up another way. "
+            "You can also switch automatic re-sends off for this parent there (Auto re-send: on/off).</p>"
             f'<p><a href="{app_url()}/dashboard#awaiting-parents" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:6px">Open Invite Parents</a></p>'
             f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. No parent answers or messages are included.</p></td></tr></table>')
 
@@ -55,6 +56,8 @@ async def run_unopened_link_nudges(now: datetime | None = None) -> int:
         report = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0})
         if not report or report.get("is_demo") or report.get("joint_paused") or report.get("archived") or report.get("closed_at"):
             continue
+        if (report.get("auto_resend_paused") or {}).get(inv["role"]):
+            continue  # the professional switched automatic re-sends off for this parent
         pro = await db.users.find_one({"_id": report.get("professional_id") or report.get("created_by")}, {"name": 1, "email": 1}) or {}
         n = int(inv.get("unopened_nudges") or 0) + 1
         # claim first so two overlapping runs never double-send
