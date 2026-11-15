@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 
 from core import db
-from court_workflow import referral_stage
+from court_workflow import hearing_alert, referral_stage
 
 BUCKETS = (("week", "Hearing within 7 days"), ("month", "Hearing within 30 days"), ("later", "Later hearings"), ("past", "Hearing date passed"), ("none", "No hearing date set"))
 
@@ -35,7 +35,7 @@ def _row(x: dict, case: dict | None, since: str) -> dict:
     filed = x.get("filed_report") or {}
     subs = [s for s in ((case or {}).get("court_submissions") or []) if (s.get("at") or "") >= since]
     return {"ref_id": x["id"], "cause_number": x.get("cause_number"), "case_code": x.get("case_code") or (case or {}).get("case_code"), "professional_name": x.get("professional_name"),
-            "hearing_date": x.get("hearing_date") or None, "stage": referral_stage(x, case).get("label"), "status": x.get("status"),
+            "hearing_date": x.get("hearing_date") or None, "hearing_alert": hearing_alert(x), "stage": referral_stage(x, case).get("label"), "status": x.get("status"),
             "filed_this_week": bool(filed.get("filed_at") and filed["filed_at"] >= since) or bool(subs), "filed_at": filed.get("filed_at"),
             "unsigned_notices": _unsigned(case), "pending_acceptance": x.get("status") == "pending", "protective_order": bool(x.get("protective_order")),
             "parents_joined": sum(1 for r in ("a", "b") if (((case or {}).get("participants") or {}).get(r) or {}).get("user_id"))}
@@ -54,7 +54,7 @@ async def build_portal_digest(judge_id: str) -> dict:
         items = sorted([r for r in rows if _bucket(r["hearing_date"], today) == key], key=lambda r: (r["hearing_date"] or "9999", r["cause_number"] or ""))
         if items:
             groups.append({"key": key, "label": label, "items": items})
-    totals = {"cases": len(rows), "hearings_7d": sum(1 for r in rows if _bucket(r["hearing_date"], today) == "week"), "filed_this_week": sum(1 for r in rows if r["filed_this_week"]),
+    totals = {"cases": len(rows), "hearings_7d": sum(1 for r in rows if _bucket(r["hearing_date"], today) == "week"), "not_filed_7d": sum(1 for r in rows if r["hearing_alert"]), "filed_this_week": sum(1 for r in rows if r["filed_this_week"]),
               "unsigned_notices": sum(len(r["unsigned_notices"]) for r in rows), "pending_acceptance": sum(1 for r in rows if r["pending_acceptance"])}
     monday = today - timedelta(days=today.weekday())
     return {"week": monday.isoformat(), "built_at": now.isoformat(), "totals": totals, "groups": groups}

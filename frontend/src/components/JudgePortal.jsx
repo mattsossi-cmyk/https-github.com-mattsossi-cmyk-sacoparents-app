@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FileDown } from "lucide-react";
+import { AlertTriangle, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const BADGE = {
@@ -45,6 +45,7 @@ export function CaseSidebar({ refs, selectedId, onSelect, search, setSearch }) {
             <div className="mt-1 font-mono text-[11px] text-muted-foreground">{x.case_code || "—"}{x.child_initials ? ` · Child ${x.child_initials}` : ""}</div>
             <div className="mt-1 text-sm text-muted-foreground">{x.professional_name}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2"><StatusBadge status={caseStatus(x)} />{x.hearing_date && <span className={`text-xs ${x.overdue ? "font-semibold text-red-700" : "text-muted-foreground"}`}>Hearing {x.hearing_date}</span>}</div>
+            {x.hearing_alert && <div className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-800" role="alert" data-testid={`court-case-hearing-alert-${x.id}`}><AlertTriangle className="h-3 w-3" /> {x.hearing_alert.text}</div>}
             {x.parents_progress && x.status !== "declined" && x.status !== "closed" && (x.stage?.index ?? 0) < 6 && (
               <div className="mt-2 text-[11px] text-muted-foreground" data-testid={`court-case-progress-${x.id}`}>Progress · A {x.parents_progress.a?.assessment ?? 0}% · B {x.parents_progress.b?.assessment ?? 0}%</div>
             )}

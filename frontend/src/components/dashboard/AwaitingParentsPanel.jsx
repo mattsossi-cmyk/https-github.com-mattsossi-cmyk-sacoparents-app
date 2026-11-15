@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Mail, MessageSquare, Plus, Send, X } from "lucide-react";
+import { Eye, EyeOff, Mail, MessageSquare, Plus, Send, X } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -10,17 +10,22 @@ const who = (p) => (p.completed ? "completed" : p.accepted ? "joined, not finish
 const recent = (iso) => iso && Date.now() - new Date(iso).getTime() < 10 * 60 * 1000;
 const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-// "Last link: email + text · Nov 14, 6:32 PM" — channel(s) the parent's most recent private link went by, from the communications log.
-function LinkStatus({ caseId, role, delivery }) {
+// "Last link: email + text · Nov 14, 6:32 PM" plus whether the parent has opened it — channel/time only, from the communications log and the link itself.
+function LinkStatus({ caseId, role, delivery, invite }) {
   const { email_at: e, text_at: t } = delivery || {};
-  if (!e && !t) return <span className="text-[11px] text-muted-foreground" data-testid={`awaiting-linkstatus-${caseId}-${role}`}>{role.toUpperCase()}: no link sent yet</span>;
+  const opened = invite?.last_opened_at;
+  const openedChip = invite && (opened
+    ? <span className="ml-1 inline-flex items-center gap-0.5 font-semibold text-green-800" title={`Opened ${invite.opens} time${invite.opens === 1 ? "" : "s"} · first ${when(invite.first_opened_at)}`} data-testid={`awaiting-linkopened-${caseId}-${role}`}><Eye className="h-3 w-3" /> opened {when(opened)}</span>
+    : <span className="ml-1 inline-flex items-center gap-0.5 font-semibold text-amber-800" data-testid={`awaiting-linkopened-${caseId}-${role}`}><EyeOff className="h-3 w-3" /> not opened yet</span>);
+  if (!e && !t) return <span className="inline-flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground" data-testid={`awaiting-linkstatus-${caseId}-${role}`}>{role.toUpperCase()}: no link sent yet{opened && openedChip}</span>;
   const both = e && t && Math.abs(new Date(e) - new Date(t)) < 10 * 60 * 1000;
   const channel = both ? "email + text" : e && (!t || e > t) ? "email" : "text";
   const at = e && (!t || e > t) ? e : t;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-[#1F2A44]" title={`${e ? `Email ${when(e)}` : "No email"} · ${t ? `Text ${when(t)}` : "No text"}`} data-testid={`awaiting-linkstatus-${caseId}-${role}`}>
+    <span className="inline-flex flex-wrap items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-[#1F2A44]" title={`${e ? `Email ${when(e)}` : "No email"} · ${t ? `Text ${when(t)}` : "No text"}`} data-testid={`awaiting-linkstatus-${caseId}-${role}`}>
       {channel.includes("email") && <Mail className="h-3 w-3" />}{channel.includes("text") && <MessageSquare className="h-3 w-3" />}
       {role.toUpperCase()}: last link by {channel} · {when(at)}
+      {openedChip}
     </span>
   );
 }
@@ -69,7 +74,7 @@ export function AwaitingParentsPanel({ cases, onClose }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold">{j.case_code && <span className="mr-2 font-mono text-xs font-normal text-muted-foreground">{j.case_code}</span>}{j.child_name || "Case"} · {j.subject_label}{j.court && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">court-ordered</span>}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground" data-testid={`awaiting-parents-state-${j.id}`}>{STATE[j.case_status] || j.case_status} · {j.participants?.a?.name || "Parent A"}: {who(j.participants?.a || {})} · {j.participants?.b?.name || "Parent B"}: {who(j.participants?.b || {})}</p>
-                <p className="mt-1 flex flex-wrap gap-1.5">{["a", "b"].filter((r) => !j.participants?.[r]?.accepted).map((r) => <LinkStatus key={r} caseId={j.id} role={r} delivery={deliveryFor(j, r)} />)}</p>
+                <p className="mt-1 flex flex-wrap gap-1.5">{["a", "b"].filter((r) => !j.participants?.[r]?.accepted).map((r) => <LinkStatus key={r} caseId={j.id} role={r} delivery={deliveryFor(j, r)} invite={(j.pending_invitations || []).find((i) => i.role === r)} />)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {["a", "b"].map((r) => <ResendLink key={r} caseId={j.id} role={r} parent={j.participants?.[r] || {}} hasInvite={(j.pending_invitations || []).some((i) => i.role === r)} lastSent={lastFor(j, r)} onSent={onSent(j)} />)}

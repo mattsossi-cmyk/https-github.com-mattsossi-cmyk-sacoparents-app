@@ -83,6 +83,8 @@ async def integration_case_invite(token: str, request: Request):
         raise HTTPException(status_code=404, detail="Invalid or expired invitation token")
     if inv["status"] == "pending" and invite_expired(inv):
         raise HTTPException(status_code=410, detail="This invitation has expired")
+    from joint_helpers import mark_invitation_opened
+    await mark_invitation_opened(token)
     report = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0})
     if not report:
         raise HTTPException(status_code=404, detail="Case not found")

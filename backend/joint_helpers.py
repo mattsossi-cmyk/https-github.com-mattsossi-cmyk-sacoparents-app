@@ -92,8 +92,15 @@ def _pending_public(pending: list) -> list:
             expires_at = (datetime.fromisoformat(created) + timedelta(days=INVITE_EXPIRY_DAYS)).isoformat()
         except ValueError:
             pass
-        out.append({"id": i["id"], "role": i["role"], "invitee_email": i["invitee_email"], "invitee_name": i.get("invitee_name", ""), "status": i["status"], "created_at": created, "expires_at": expires_at, "expired": invite_expired(i)})
+        out.append({"id": i["id"], "role": i["role"], "invitee_email": i["invitee_email"], "invitee_name": i.get("invitee_name", ""), "status": i["status"], "created_at": created, "expires_at": expires_at, "expired": invite_expired(i),
+                    "first_opened_at": i.get("first_opened_at"), "last_opened_at": i.get("last_opened_at"), "opens": int(i.get("opens") or 0)})
     return out
+
+
+async def mark_invitation_opened(token: str) -> None:
+    """A parent opened their private link (join page, acknowledgment page or the assessment app's lookup). Time only — no device or location."""
+    now = datetime.now(timezone.utc).isoformat()
+    await db.invitations.update_one({"token": token}, {"$set": {"last_opened_at": now}, "$inc": {"opens": 1}, "$min": {"first_opened_at": now}})
 
 
 def joint_public(doc: dict, user: dict, invitation: dict | None = None, pending: list | None = None) -> dict:

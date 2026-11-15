@@ -327,6 +327,15 @@ def hearing_overdue(x: dict, today: date | None = None) -> bool:
         return False
 
 
+def hearing_alert(x: dict, today: date | None = None) -> dict | None:
+    """'Hearing in N days — report not yet filed' for the professional's card, the judge's list and both digests (same rule as hearing_overdue)."""
+    if not hearing_overdue(x, today) or x.get("filed_report"):
+        return None
+    days = (date.fromisoformat(x["hearing_date"]) - (today or _now().date())).days
+    text = "Hearing today — report not yet filed" if days == 0 else f"Hearing in {days} day{'s' if days != 1 else ''} — report not yet filed" if days > 0 else f"Hearing was {-days} day{'s' if days != -1 else ''} ago — report not filed"
+    return {"days": days, "text": text}
+
+
 BANNED_STATEMENT_RE = re.compile(r"\b(should (be awarded|have|get) (sole|primary|joint) (custody|conservatorship)|award(ed)? custody|recommend(s|ed)? (sole|primary) (custody|conservatorship))\b", re.I)
 
 
@@ -532,6 +541,7 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
         out["protective_order"] = bool(x.get("protective_order"))
         out["court_order_pdf"], out["filed_report"] = file_public(x.get("court_order_pdf")), file_public(x.get("filed_report"))
         out["overdue"] = hearing_overdue(x)
+        out["hearing_alert"] = hearing_alert(x)
         out["requested_reports"] = [{"key": k, "label": REPORT_TYPES[k][0], "subjects": REPORT_TYPES[k][1]} for k in (x.get("requested_reports") or []) if k in REPORT_TYPES]
         return out
 
@@ -857,7 +867,8 @@ def _pro_routes(c: Ctx) -> APIRouter:
         invs = await db.invitations.find({"report_id": x["case_id"]}, {"_id": 0}).sort("role", 1).to_list(4)
         return {"case_id": x["case_id"], "invites_emailed": bool(x.get("invites_emailed")), "invites_emailed_at": x.get("invites_emailed_at"), "invites_emailed_by": x.get("invites_emailed_by"),
                 "texts_sent_at": x.get("texts_sent_at"), **{k: x.get(k) for k in ("parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode")},
-                "invitations": [{"id": i["id"], "role": i["role"], "invitee_name": i["invitee_name"], "invitee_email": i["invitee_email"], "code": i["code"], "link": invite_link(i["token"]), "status": i["status"]} for i in invs]}
+                "invitations": [{"id": i["id"], "role": i["role"], "invitee_name": i["invitee_name"], "invitee_email": i["invitee_email"], "code": i["code"], "link": invite_link(i["token"]), "status": i["status"],
+                                 "first_opened_at": i.get("first_opened_at"), "last_opened_at": i.get("last_opened_at"), "opens": int(i.get("opens") or 0)} for i in invs]}
 
     @r.post("/professional/court-referrals/{ref_id}/send-invites")
     async def send_referral_invites(ref_id: str, user=Depends(get_current_user)):

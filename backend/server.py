@@ -34,7 +34,7 @@ from email_utils import send_email, EMAIL_FROM_NAME, MINIMAL_NOTIFICATIONS
 from starlette.middleware.cors import CORSMiddleware
 from auth import get_current_user, is_pro, require_approved_professional
 from joint_ai import effective_joint_report as generate_joint_report
-from joint_helpers import get_joint_report_doc, report_role, invite_expired, _pending_public, joint_public, InviteSpec, send_invite_email, create_invitation, _actor_label
+from joint_helpers import get_joint_report_doc, report_role, invite_expired, _pending_public, joint_public, InviteSpec, send_invite_email, create_invitation, _actor_label, mark_invitation_opened
 import auth, admin_routes, integrations, cron_jobs, safe_nd
 
 app = FastAPI()
@@ -1144,6 +1144,7 @@ async def lookup_invitation(token: str):
         raise HTTPException(status_code=404, detail="This invitation is no longer valid")
     if invite_expired(inv):
         raise HTTPException(status_code=410, detail="This invitation has expired. Please ask the professional to send a fresh invitation.")
+    await mark_invitation_opened(token)
     report = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0})
     pro = await db.users.find_one({"_id": report["created_by"]}, {"verification_level": 1}) if report and report.get("created_by") else None
     return {

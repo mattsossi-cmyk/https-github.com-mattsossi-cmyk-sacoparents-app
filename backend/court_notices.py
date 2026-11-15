@@ -379,6 +379,8 @@ def build_router(get_current_user) -> APIRouter:
     async def invitation_notice(token: str):
         """From the invitation email (no account yet): who the notice is for and whether it is already signed. Token = the parent's private link."""
         inv = await _live_invitation(token, {"_id": 0, "report_id": 1, "role": 1, "invitee_name": 1, "status": 1, "notice_ack": 1, "created_at": 1})
+        from joint_helpers import mark_invitation_opened
+        await mark_invitation_opened(token)
         doc = await db.joint_reports.find_one({"id": inv["report_id"]}, {"_id": 0, "id": 1, "case_code": 1, "court_referral_id": 1, "court_notice_ack": 1, "professional_id": 1, "created_by": 1}) or {}
         pro = await db.users.find_one({"_id": doc.get("professional_id") or doc.get("created_by")}, {"name": 1}) or {}
         ack = current_ack(doc, inv["role"]) or (inv.get("notice_ack") if (inv.get("notice_ack") or {}).get("version") == COURT_NOTICE_VERSION else None)

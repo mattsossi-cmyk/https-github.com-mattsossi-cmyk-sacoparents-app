@@ -3,7 +3,7 @@ confirmed the court-referred notices or opened the professional's messages withi
 from datetime import date, datetime, timedelta, timezone
 from html import escape
 
-from court_workflow import STAGES, court_stage, hearing_overdue
+from court_workflow import STAGES, court_stage, hearing_alert, hearing_overdue
 
 ATTENTION_DAYS = 7
 
@@ -40,7 +40,7 @@ def _row_html(x: dict, case: dict | None, unanswered: dict | None, attention: li
     if x.get("status") == "closed":
         stage = "Closed by professional"
     hd = x.get("hearing_date") or "—"
-    flag = ' <span style="color:#b91c1c;font-weight:bold">OVERDUE</span>' if hearing_overdue(x) else ""
+    flag = f' <span style="color:#b91c1c;font-weight:bold">{escape(hearing_alert(x)["text"]) if hearing_alert(x) else "OVERDUE"}</span>' if hearing_overdue(x) else ""
     unans = f"Unanswered since {unanswered['at'][:10]}" if unanswered else "—"
     att = "<br>".join(f'<span style="color:#92400e">{escape(a, quote=False)}</span>' for a in attention) or "—"
     return (f'<tr><td style="padding:6px 8px;border-bottom:1px solid #eee"><a href="{app_url}/court/case/{x["id"]}" style="color:#5B2A86;font-weight:bold">Cause No. {escape(x.get("cause_number", ""))}</a>'

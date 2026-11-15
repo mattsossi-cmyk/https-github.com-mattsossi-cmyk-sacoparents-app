@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Link2, Mail, MessageSquareText, Pencil } from "lucide-react";
+import { Copy, Eye, EyeOff, Link2, Mail, MessageSquareText, Pencil } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,6 +78,9 @@ export function ParentLinks({ refId, onSent }) {
         {data.invitations.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center justify-between gap-2" data-testid={`court-referral-link-${refId}-${i.role}`}>
             <span className="min-w-0 truncate">Parent {i.role.toUpperCase()} · {i.invitee_name} · {i.invitee_email} · code <span className="font-mono font-semibold">{i.code}</span>{i.status !== "pending" && <span className="ml-1 text-muted-foreground">({i.status})</span>}
+              {i.status === "pending" && (i.last_opened_at
+                ? <span className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-green-800" title={`Opened ${i.opens} time${i.opens === 1 ? "" : "s"}`} data-testid={`court-referral-link-opened-${refId}-${i.role}`}><Eye className="h-3 w-3" /> opened {new Date(i.last_opened_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                : <span className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900" data-testid={`court-referral-link-opened-${refId}-${i.role}`}><EyeOff className="h-3 w-3" /> not opened yet</span>)}
               <span className="ml-2"><ParentContact refId={refId} role={i.role} phone={data[`parent_${i.role}_phone`]} mode={data[`parent_${i.role}_text_mode`]} onSaved={load} /></span></span>
             <span className="flex gap-1">
               <button type="button" onClick={() => copy(i.link, "Link")} className="inline-flex items-center gap-1 rounded border border-border bg-white px-2 py-0.5 hover:bg-secondary" data-testid={`court-referral-copy-link-${refId}-${i.role}`}><Link2 className="h-3 w-3" /> Copy link</button>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, FileCheck2, PenLine, RefreshCw, ShieldAlert, Clock } from "lucide-react";
+import { AlertTriangle, CalendarDays, FileCheck2, PenLine, RefreshCw, ShieldAlert, Clock } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +22,7 @@ export function JudgeDigest({ onOpenCase, refreshKey }) {
           <p className="mt-0.5 flex flex-wrap gap-1.5 text-xs" data-testid="judge-digest-totals">
             <Chip testId="judge-digest-total-cases">{t.cases || 0} case{t.cases === 1 ? "" : "s"}</Chip>
             <Chip tone={t.hearings_7d ? "bg-red-600 text-white" : undefined} testId="judge-digest-total-hearings">{t.hearings_7d || 0} hearing{t.hearings_7d === 1 ? "" : "s"} within 7 days</Chip>
+            {t.not_filed_7d > 0 && <Chip tone="bg-red-600 text-white" testId="judge-digest-total-notfiled"><AlertTriangle className="mr-0.5 inline h-3 w-3" />{t.not_filed_7d} not yet filed</Chip>}
             <Chip tone={t.filed_this_week ? "bg-align-green/30 text-green-900" : undefined} testId="judge-digest-total-filed">{t.filed_this_week || 0} filed this week</Chip>
             <Chip tone={t.unsigned_notices ? "bg-amber-100 text-amber-900" : undefined} testId="judge-digest-total-unsigned">{t.unsigned_notices || 0} unsigned notice{t.unsigned_notices === 1 ? "" : "s"}</Chip>
             <Chip testId="judge-digest-total-pending">{t.pending_acceptance || 0} awaiting acceptance</Chip>
@@ -44,6 +45,7 @@ export function JudgeDigest({ onOpenCase, refreshKey }) {
                     <p className="text-xs text-muted-foreground">{it.professional_name} · {it.stage}{it.hearing_date ? ` · hearing ${it.hearing_date}` : ""}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {it.hearing_alert && <Chip tone="bg-red-600 text-white" testId={`judge-digest-notfiled-${it.ref_id}`}><AlertTriangle className="mr-0.5 inline h-3 w-3" />{it.hearing_alert.text}</Chip>}
                     {it.protective_order && <Chip tone="bg-red-600 text-white"><ShieldAlert className="mr-0.5 inline h-3 w-3" />Protective order</Chip>}
                     {it.filed_this_week && <Chip tone="bg-align-green/30 text-green-900" testId={`judge-digest-filed-${it.ref_id}`}><FileCheck2 className="mr-0.5 inline h-3 w-3" />Filed this week</Chip>}
                     {it.unsigned_notices.length > 0 && <Chip tone="bg-amber-100 text-amber-900" testId={`judge-digest-unsigned-${it.ref_id}`}><PenLine className="mr-0.5 inline h-3 w-3" />Unsigned notices: Parent {it.unsigned_notices.join(" & ")}</Chip>}

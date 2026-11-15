@@ -126,10 +126,10 @@ def test_file_report_with_court_moves_order_to_processed_and_notifies_judge():
     tl = pro.get(f"{API}/professional/orders/{ref['id']}/timeline").json()["items"]
     assert any(i["label"].startswith("Final report filed with the court") for i in tl)
     assert pro.post(f"{API}/professional/orders/{ref['id']}/file-with-court", json={}).status_code == 400  # already filed
-    # no email was sent to the judge for the filing
+    # no email was sent to the judge for the filing (the professional's receipt copy is the only filing email)
     comms = judge.get(f"{API}/court-dashboard/referrals/{ref['id']}/communications").json()
     items = comms if isinstance(comms, list) else comms.get("items", [])
-    assert not any("filed" in (c.get("subject") or "").lower() for c in items)
+    assert not any("filed" in (c.get("subject") or "").lower() and c.get("to_role") != "Professional" for c in items)
 
 
 def test_protective_order_flag_blocks_joint_contact():

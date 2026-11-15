@@ -143,18 +143,8 @@ def _case_view(case: dict | None, stmts: dict | None = None) -> dict | None:
 
 
 def hearing_alert(ref: dict) -> dict | None:
-    """'Hearing in N days — report not yet filed' when the hearing is within 7 days (or passed) and nothing has been filed."""
-    hd = ref.get("hearing_date")
-    if not hd or ref.get("filed_report") or ref.get("status") in ("declined", "submitted", "closed"):
-        return None
-    try:
-        days = (datetime.fromisoformat(hd[:10]).date() - datetime.now(timezone.utc).date()).days
-    except ValueError:
-        return None
-    if days > 7:
-        return None
-    text = "Hearing today — report not yet filed" if days == 0 else f"Hearing in {days} day{'s' if days != 1 else ''} — report not yet filed" if days > 0 else f"Hearing was {-days} day{'s' if days != -1 else ''} ago — report not filed"
-    return {"days": days, "text": text}
+    from court_workflow import hearing_alert as _alert
+    return _alert(ref)
 
 
 def order_view(ref: dict, case: dict | None, unread: dict[str, int], seen: dict[str, dict] | None = None, stmts: dict | None = None) -> dict:

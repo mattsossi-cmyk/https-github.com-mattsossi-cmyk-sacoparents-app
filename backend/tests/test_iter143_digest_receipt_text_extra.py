@@ -77,7 +77,7 @@ def test_digest_month_bucket_and_privacy():
     d = judge.get(f"{API}/court-dashboard/digest").json()
     assert [g["key"] for g in d["groups"]] == ["month"]
     assert d["groups"][0]["items"][0]["ref_id"] == r["id"]
-    assert set(d["totals"]) == {"cases", "hearings_7d", "filed_this_week", "unsigned_notices", "pending_acceptance"}
+    assert set(d["totals"]) == {"cases", "hearings_7d", "not_filed_7d", "filed_this_week", "unsigned_notices", "pending_acceptance"}
     assert "built_at" in d and d["week"] == (date.today() - timedelta(days=date.today().weekday())).isoformat()
     s = str(d).lower()
     for bad in ("responses", "answers", "message", "token", "parent_a_email", "parent_b_email"):
