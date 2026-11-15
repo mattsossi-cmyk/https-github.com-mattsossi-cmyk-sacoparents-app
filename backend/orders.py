@@ -329,6 +329,8 @@ def build_router(get_current_user) -> APIRouter:
         cases = {c["id"]: c async for c in db.joint_reports.find({"id": {"$in": case_ids}}, {"_id": 0, "id": 1, "case_code": 1, "status": 1, "kind": 1, "subject_label": 1, "child_name": 1, "participants": 1, "responses": 1, "progress": 1, "foundation_imports": 1, "report_generated_at": 1, "invites_sent_at": 1, "court_submissions": 1, "professional_statement": 1, "court_referral_id": 1, "court_notice_ack": 1, "notice_link_sent": 1, "notice_nudges": 1})} if case_ids else {}
         unread, seen, stmts = await _unread_for_pro(case_ids), await _seen_for_pro(case_ids), await _statements_for(list(cases.values()))
         items = [order_view(x, cases.get(x.get("case_id")), unread.get(x.get("case_id"), {}), seen.get(x.get("case_id"), {}), stmts) for x in refs]
+        # Nearest unfiled hearing first; everything else keeps newest-first order.
+        items.sort(key=lambda i: (0, i["hearing_alert"]["days"]) if i.get("hearing_alert") else (1, 0))
         counts = {s: sum(1 for i in items if i["stage"] == s) for s in STAGES}
         counts["unread_messages"] = sum(i["unread"]["a"] + i["unread"]["b"] for i in items)
         return {"items": items, "counts": counts}

@@ -16,6 +16,17 @@ TEST_PASSWORD = os.environ.get("E2E_TEST_PASSWORD", "testpass123")
 ANSWER_KEYS = ["needs_most", "working_well", "concerns", "improve", "options", "other_parent"]
 
 
+def run_backend_async(code: str) -> str:
+    """Run `await`-style backend code in a fresh interpreter (own event loop + Motor client), e.g. cron functions with a fake 'now'.
+    `code` is the body of an async main(); its printed stdout is returned. Keeps Motor's loop binding out of the pytest process."""
+    import subprocess
+    import sys
+    src = "import asyncio, sys, json\nsys.path.insert(0, '/app/backend')\nfrom dotenv import load_dotenv\nload_dotenv('/app/backend/.env')\nasync def main():\n" + "".join(f"    {ln}\n" for ln in code.strip("\n").splitlines()) + "asyncio.run(main())\n"
+    out = subprocess.run([sys.executable, "-c", src], cwd="/app/backend", capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-1500:]
+    return out.stdout
+
+
 @dataclass
 class CaseSpec:
     subject: str = "education"

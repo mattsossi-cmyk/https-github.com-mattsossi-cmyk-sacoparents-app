@@ -5,7 +5,7 @@ import uuid
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(__file__))
-from casekit import new_user, ref_parents  # noqa: E402
+from casekit import new_user, ref_parents, run_backend_async  # noqa: E402
 
 API = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/") + "/api"
 if API == "/api":
@@ -32,12 +32,13 @@ def test_hearing_alert_on_orders_and_monday_summary():
     assert items[far["id"]]["hearing_alert"] is None
     assert items[past["id"]]["hearing_alert"]["text"] == "Hearing was 2 days ago — report not filed"
     assert items[today["id"]]["hearing_alert"]["text"] == "Hearing today — report not yet filed"
-    # Monday summary carries the same alerts at the top (HTML built in-process against the live DB via the backend module)
-    import asyncio
-    sys.path.insert(0, "/app/backend")
-    from cron_jobs import _hearing_rows
+    # Monday summary carries the same alerts at the top (HTML built against the live DB in a fresh interpreter)
     me = pro.get(f"{API}/auth/me").json()
-    rows = asyncio.run(_hearing_rows(me["id"]))
+    import json
+    rows = json.loads(run_backend_async(f"""
+from cron_jobs import _hearing_rows
+print(json.dumps(await _hearing_rows({me["id"]!r})))
+"""))
     assert len(rows) == 3 and "Hearing in 3 days" in "".join(rows) and soon["cause_number"] in "".join(rows) and far["cause_number"] not in "".join(rows)
 
 

@@ -242,6 +242,23 @@ async def send_invite_email(spec: InviteSpec, token: str):
     await send_email(to=spec.invitee_email, subject=subject, html=html, reply_to=reply_to, case_id=spec.report_id, kind="invitation", to_role=f"Parent {spec.role.upper()}")
 
 
+async def text_parent_link(report: dict, role: str, inv: dict, pro_name: str) -> dict:
+    """Text the parent their private link when the court chose texts for them (none | neutral | link). {"sent", "reason"} — never raises."""
+    if not report.get("court_referral_id"):
+        return {"sent": False, "reason": "not a court-referred case"}
+    from sms import parent_text_body, send_sms, sms_configured
+    ref = await db.court_referrals.find_one({"id": report["court_referral_id"]}, {"_id": 0, f"parent_{role}_phone": 1, f"parent_{role}_text_mode": 1}) or {}
+    phone, mode = ref.get(f"parent_{role}_phone") or "", ref.get(f"parent_{role}_text_mode") or "neutral"
+    if not phone:
+        return {"sent": False, "reason": "no mobile number on the order"}
+    if mode == "none":
+        return {"sent": False, "reason": "the court chose no text for this parent"}
+    if not sms_configured():
+        return {"sent": False, "reason": "texting not configured"}
+    res = await send_sms(phone, parent_text_body(mode, pro_name or "your professional", invite_link(inv["token"]), inv.get("code", "")), case_id=report["id"], kind="invitation_sms", to_role=f"Parent {role.upper()}")
+    return {"sent": bool(res.get("ok")), "reason": None if res.get("ok") else res.get("error", "failed")}
+
+
 async def create_invitation(spec: InviteSpec):
     iid = str(uuid.uuid4())
     token = secrets.token_urlsafe(24)
