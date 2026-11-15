@@ -64,14 +64,31 @@ class OrderFields(BaseModel):
     professional_id: str | None = None      # the professional's Align account
     referral_date: str | None = None        # yyyy-mm-dd
     completion_deadline: str | None = None
+    invite_days: str = ""                   # §1 invitation link within N days of the order
+    register_days: str = ""                 # §1 register within N days of the link
     assess_coparenting: bool = False
     assess_foundation: bool = False
     assess_agreement: bool = False
     fv_alleged: bool = False
     fv_no_evidence: bool = False
+    fv_not_determined: bool = False
+    protective_order: bool = False
+    po_cause_number: str = ""
+    po_expires: str | None = None           # yyyy-mm-dd
+    report_days: str = ""                   # §7 report within N days after the deadline
+    incomplete_days: str = ""               # §7 incomplete-participation report within N days
     cost_option: str | None = Field(None, pattern="^(equal|alternative)$")
-    mother_percent: str | None = None
-    father_percent: str | None = None
+    petitioner_percent: str | None = None
+    respondent_percent: str | None = None
+    cost_waiver: bool = False
+    waiver_party: str = ""
+    waiver_terms: str = ""
+    retainer: bool = False
+    retainer_amount: str = ""
+    retainer_days: str = ""
+    pay_deadline: bool = False
+    invoice_days: str = ""
+    addl_expenses: bool = False
     judge_name: str = ""
     petitioner_name: str = ""
     petitioner_tbn: str = ""
@@ -121,30 +138,42 @@ def validate_for_signing(f: dict, linked_case: bool) -> tuple[list[str], list[st
         errors.append("Completion deadline is required.")
     if rd and cd and cd < rd:
         errors.append("Completion deadline must be on or after the referral date.")
+    for key, label in (("invite_days", "Section 1: days for the professional to send the invitation links"), ("register_days", "Section 1: days for each parent to register"),
+                       ("report_days", "Section 7: days after the deadline for the report"), ("incomplete_days", "Section 7: days for the Report of Incomplete Participation")):
+        if not str(f.get(key) or "").strip().isdigit() or int(f[key]) < 1:
+            errors.append(f"{label} — enter a whole number of days.")
     if not (f.get("assess_coparenting") or f.get("assess_foundation") or f.get("assess_agreement")):
         errors.append("Select at least one assessment or document in Section 2.")
     if f.get("assess_agreement") and not f.get("assess_foundation"):
         errors.append("Section 5A requires Foundation Statements before a Co-Parenting Agreement. Select Foundation Statement too.")
+    if f.get("protective_order") and not (f.get("po_cause_number") or "").strip():
+        errors.append("Section 3: enter the protective order's cause number.")
     opt = f.get("cost_option")
     if opt not in ("equal", "alternative"):
-        errors.append("Choose a cost allocation in Section 8.")
+        errors.append("Choose a cost allocation (A or B) in Section 8.")
     if opt == "alternative":
         try:
-            m, d = float(f.get("mother_percent") or "x"), float(f.get("father_percent") or "x")
+            m, d = float(f.get("petitioner_percent") or "x"), float(f.get("respondent_percent") or "x")
             if m < 0 or d < 0 or abs(m + d - 100) > 0.001:
                 errors.append("Alternative cost percentages must add up to 100%.")
         except ValueError:
             errors.append("Enter both cost percentages for the alternative allocation.")
+    if f.get("cost_waiver") and not ((f.get("waiver_party") or "").strip() and (f.get("waiver_terms") or "").strip()):
+        errors.append("Section 8C: name the party and the reduction or waiver terms.")
+    if f.get("retainer") and not ((f.get("retainer_amount") or "").strip() and str(f.get("retainer_days") or "").strip().isdigit()):
+        errors.append("Section 8D: enter the retainer amount and the number of days to pay it.")
+    if f.get("pay_deadline") and not str(f.get("invoice_days") or "").strip().isdigit():
+        errors.append("Section 8D: enter the number of days to pay each invoice.")
     if not linked_case:
         a, b = (f.get("parent_a_email") or "").strip().lower(), (f.get("parent_b_email") or "").strip().lower()
         if not ((f.get("parent_a_name") or "").strip() and (f.get("parent_b_name") or "").strip() and EMAIL_RE.match(a) and EMAIL_RE.match(b)):
             errors.append("Add both parents' names and email addresses (not printed on the order) so the professional can send their private links.")
         elif a == b:
             errors.append("Each parent needs their own email address.")
-    if not (f.get("fv_alleged") or f.get("fv_no_evidence")):
+    if not (f.get("fv_alleged") or f.get("fv_no_evidence") or f.get("fv_not_determined") or f.get("protective_order")):
         warnings.append("No family violence / IPV selection is checked in Section 3.")
-    if f.get("fv_alleged") and f.get("assess_agreement"):
-        warnings.append("Family violence is alleged and a Co-Parenting Agreement is selected. The order already limits it to where safe and appropriate.")
+    if (f.get("fv_alleged") or f.get("protective_order")) and f.get("assess_agreement"):
+        warnings.append("Family violence is alleged or a protective order is in effect, and a Co-Parenting Agreement is selected. Section 5A already limits it to where safe and appropriate.")
     return errors, warnings
 
 
@@ -211,7 +240,7 @@ async def _after_signed(order: dict, user: dict) -> dict:
         reports = [k for k, on in (("co_parenting", f.get("assess_coparenting")), ("foundation", f.get("assess_foundation")), ("agreement", f.get("assess_agreement"))) if on]
         body = ReferralIn(professional_id=pro["_id"], cause_number=f["cause_number"], court_name=f"{f['judicial_district']} Judicial District Court, Bexar County", child_initials=_initials(f.get("child_names", "")),
                           parent_a_name=f["parent_a_name"], parent_a_email=f["parent_a_email"], parent_b_name=f["parent_b_name"], parent_b_email=f["parent_b_email"],
-                          parent_a_text_mode="none", parent_b_text_mode="none", requested_reports=reports, hearing_date="",
+                          parent_a_text_mode="none", parent_b_text_mode="none", requested_reports=reports, hearing_date="", protective_order=bool(f.get("protective_order")),
                           note=f"Digital Order of Referral signed {order['signature']['signed_at_display']}. Completion deadline {f.get('completion_deadline')}.")
         ref = _new_referral(body, user, pro)
         case, _invites = await _open_case_for_referral(db, ref, pro)
@@ -221,7 +250,12 @@ async def _after_signed(order: dict, user: dict) -> dict:
         await db.referral_orders.update_one({"id": order["id"]}, {"$set": {"case_id": ref["id"], "joint_report_id": case["id"]}})
         created = True
     else:
-        await db.court_referrals.update_one({"id": ref["id"]}, {"$set": {"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")) or bool(ref.get("family_violence_alleged")), "completion_deadline": f.get("completion_deadline")}})
+        upd = {"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")) or bool(ref.get("family_violence_alleged")), "completion_deadline": f.get("completion_deadline")}
+        if f.get("protective_order"):
+            upd["protective_order"] = True
+            if ref.get("case_id"):
+                await db.joint_reports.update_one({"id": ref["case_id"]}, {"$set": {"protective_order": True}})
+        await db.court_referrals.update_one({"id": ref["id"]}, {"$set": upd})
         created = False
     await _court_event(db, ref.get("case_id"), f"Order of Referral signed electronically by {order['signature']['name']} (Document {order['id']}, SHA-256 {order['sha256'][:12]}…)", user)
     link = f"{app_url()}/orders?case={ref.get('case_id') or ''}&order={ref['id']}"
@@ -313,6 +347,7 @@ def build_router(get_current_user) -> APIRouter:
             fields.update({"cause_number": ref.get("cause_number", ""), "professional_id": ref.get("professional_id"), "appointed_professional": ref.get("professional_name", ""),
                            "assess_coparenting": "co_parenting" in reports, "assess_foundation": "foundation" in reports or "agreement" in reports, "assess_agreement": "agreement" in reports,
                            "fv_alleged": bool(ref.get("family_violence_alleged")) or "family_violence" in reports, "completion_deadline": ref.get("completion_deadline"),
+                           "protective_order": bool(ref.get("protective_order")),
                            "parent_a_name": ref.get("parent_a_name", ""), "parent_a_email": ref.get("parent_a_email", ""), "parent_b_name": ref.get("parent_b_name", ""), "parent_b_email": ref.get("parent_b_email", "")})
             linked = ref["id"]
         order = {"id": secrets.token_hex(12), "status": "draft", "case_id": linked, "county": "Bexar", "fields": fields, "template_version": TEMPLATE_VERSION,
@@ -342,7 +377,15 @@ def build_router(get_current_user) -> APIRouter:
         if user.get("role") != "admin":
             f["judicial_district"] = user_district(user)  # the order always belongs to the signer's own court
         if f["cost_option"] != "alternative":
-            f["mother_percent"] = f["father_percent"] = None
+            f["petitioner_percent"] = f["respondent_percent"] = None
+        if not f["protective_order"]:
+            f["po_cause_number"], f["po_expires"] = "", None
+        if not f["cost_waiver"]:
+            f["waiver_party"] = f["waiver_terms"] = ""
+        if not f["retainer"]:
+            f["retainer_amount"] = f["retainer_days"] = ""
+        if not f["pay_deadline"]:
+            f["invoice_days"] = ""
         if f.get("professional_id"):
             pro = await db.users.find_one({"_id": f["professional_id"], "approved": True, "role": {"$in": list(PRO_ROLES)}}, {"name": 1})
             if not pro:

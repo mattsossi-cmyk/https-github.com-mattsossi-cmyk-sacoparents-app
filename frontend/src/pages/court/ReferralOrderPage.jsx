@@ -127,8 +127,11 @@ export default function ReferralOrderPage() {
   const setPercent = (which, value) => {
     const n = parseFloat(value);
     const other = !isNaN(n) && n >= 0 && n <= 100 ? String(Math.round((100 - n) * 100) / 100) : "";
-    set(which === "mother" ? { cost_option: "alternative", mother_percent: value, father_percent: other } : { cost_option: "alternative", father_percent: value, mother_percent: other });
+    set(which === "petitioner" ? { cost_option: "alternative", petitioner_percent: value, respondent_percent: other } : { cost_option: "alternative", respondent_percent: value, petitioner_percent: other });
   };
+  const Days = ({ id, label, field }) => (
+    <F id={id} label={label}><input id={id} inputMode="numeric" className={`${input} max-w-[120px]`} value={f[field] || ""} onChange={(e) => set({ [field]: e.target.value.replace(/\D/g, "") })} placeholder="days" data-testid={`ro-${field.replace(/_/g, "-")}`} /></F>
+  );
   const choosePro = (id) => { const p = meta.professionals.find((x) => x.id === id); set({ professional_id: id || null, appointed_professional: p ? `${p.name}${p.pro_role ? `, ${p.pro_role}` : ""}` : f.appointed_professional }); };
 
   if (error && !order) return (
@@ -191,6 +194,8 @@ export default function ReferralOrderPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <F id="rd" label="Referral date"><input id="rd" type="date" className={input} value={f.referral_date || ""} onChange={(e) => set({ referral_date: e.target.value })} data-testid="ro-referral-date" /></F>
                 <F id="cd" label="Completion deadline"><input id="cd" type="date" className={input} value={f.completion_deadline || ""} onChange={(e) => set({ completion_deadline: e.target.value })} data-testid="ro-deadline" /></F>
+                <Days id="invd" label="Invitation links sent within (days of this order)" field="invite_days" />
+                <Days id="regd" label="Parents register within (days of the link)" field="register_days" />
               </div>
             </fieldset>
 
@@ -202,21 +207,55 @@ export default function ReferralOrderPage() {
             </fieldset>
 
             <fieldset className={section}>
-              <legend className="px-1 font-bold">3 · Family violence / IPV</legend>
+              <legend className="px-1 font-bold">3 · Family violence / IPV <span className="font-normal text-muted-foreground">(check all that apply)</span></legend>
               <Check checked={f.fv_alleged} onChange={(v) => set({ fv_alleged: v })} testId="ro-fv-alleged">One or both parties have alleged family violence or IPV.</Check>
               <Check checked={f.fv_no_evidence} onChange={(v) => set({ fv_no_evidence: v })} testId="ro-fv-none">No evidence of family violence or IPV has been presented at the time of this referral.</Check>
+              <Check checked={f.fv_not_determined} onChange={(v) => set({ fv_not_determined: v })} testId="ro-fv-undetermined">The Court has not determined whether family violence or IPV has occurred.</Check>
+              <Check checked={f.protective_order} onChange={(v) => set({ protective_order: v })} testId="ro-protective-order">A protective order is in effect between the parties. <span className="text-muted-foreground">(The case is flagged so the parents are never contacted or scheduled together.)</span></Check>
+              {f.protective_order && (
+                <div className="grid gap-3 pl-7 sm:grid-cols-2">
+                  <F id="pocn" label="Protective order cause no."><input id="pocn" className={input} value={f.po_cause_number} onChange={(e) => set({ po_cause_number: e.target.value })} data-testid="ro-po-cause" /></F>
+                  <F id="poex" label="Expires (optional)"><input id="poex" type="date" className={input} value={f.po_expires || ""} onChange={(e) => set({ po_expires: e.target.value || null })} data-testid="ro-po-expires" /></F>
+                </div>
+              )}
+            </fieldset>
+
+            <fieldset className={section}>
+              <legend className="px-1 font-bold">7 · Report to the Court</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Days id="repd" label="Report due within (days after the deadline)" field="report_days" />
+                <Days id="incd" label="Incomplete-participation report within (days)" field="incomplete_days" />
+              </div>
             </fieldset>
 
             <fieldset className={section}>
               <legend className="px-1 font-bold">8 · Allocation of costs</legend>
-              <label className="flex items-center gap-2.5 text-[15px]"><input type="radio" name="cost" className="h-5 w-5 accent-[#5B2A86]" checked={f.cost_option === "equal"} onChange={() => set({ cost_option: "equal", mother_percent: null, father_percent: null })} data-testid="ro-cost-equal" />A. Equal allocation (50% / 50%)</label>
+              <label className="flex items-center gap-2.5 text-[15px]"><input type="radio" name="cost" className="h-5 w-5 accent-[#5B2A86]" checked={f.cost_option === "equal"} onChange={() => set({ cost_option: "equal", petitioner_percent: null, respondent_percent: null })} data-testid="ro-cost-equal" />A. Equal allocation (Petitioner 50% / Respondent 50%)</label>
               <label className="flex items-center gap-2.5 text-[15px]"><input type="radio" name="cost" className="h-5 w-5 accent-[#5B2A86]" checked={f.cost_option === "alternative"} onChange={() => set({ cost_option: "alternative" })} data-testid="ro-cost-alt" />B. Alternative allocation</label>
               {f.cost_option === "alternative" && (
                 <div className="grid grid-cols-2 gap-3 pl-7">
-                  <F id="mp" label="Mother %"><input id="mp" inputMode="decimal" className={input} value={f.mother_percent || ""} onChange={(e) => setPercent("mother", e.target.value)} data-testid="ro-mother-pct" /></F>
-                  <F id="fp" label="Father %"><input id="fp" inputMode="decimal" className={input} value={f.father_percent || ""} onChange={(e) => setPercent("father", e.target.value)} data-testid="ro-father-pct" /></F>
+                  <F id="pp" label="Petitioner %"><input id="pp" inputMode="decimal" className={input} value={f.petitioner_percent || ""} onChange={(e) => setPercent("petitioner", e.target.value)} data-testid="ro-petitioner-pct" /></F>
+                  <F id="rp" label="Respondent %"><input id="rp" inputMode="decimal" className={input} value={f.respondent_percent || ""} onChange={(e) => setPercent("respondent", e.target.value)} data-testid="ro-respondent-pct" /></F>
                 </div>
               )}
+              <Check checked={f.cost_waiver} onChange={(v) => set({ cost_waiver: v })} testId="ro-cost-waiver"><b>C. Reduced or waived costs</b> based on a party's inability to pay</Check>
+              {f.cost_waiver && (
+                <div className="grid gap-3 pl-7 sm:grid-cols-2">
+                  <F id="wp" label="For"><select id="wp" className={input} value={f.waiver_party} onChange={(e) => set({ waiver_party: e.target.value })} data-testid="ro-waiver-party"><option value="">Choose…</option><option>Petitioner</option><option>Respondent</option><option>Petitioner and Respondent</option></select></F>
+                  <F id="wt" label="Reduction or waiver terms"><input id="wt" className={input} value={f.waiver_terms} onChange={(e) => set({ waiver_terms: e.target.value })} data-testid="ro-waiver-terms" /></F>
+                </div>
+              )}
+              <div className="mt-1 text-sm font-semibold text-[#1F2A44]">D. Retainer, payment and additional expenses <span className="font-normal text-muted-foreground">(if applicable)</span></div>
+              <Check checked={f.retainer} onChange={(v) => set({ retainer: v })} testId="ro-retainer"><b>Retainer</b> paid to the professional in the proportions above</Check>
+              {f.retainer && (
+                <div className="grid grid-cols-2 gap-3 pl-7">
+                  <F id="ra" label="Total retainer ($)"><input id="ra" inputMode="decimal" className={input} value={f.retainer_amount} onChange={(e) => set({ retainer_amount: e.target.value })} data-testid="ro-retainer-amount" /></F>
+                  <Days id="rdays" label="Due within (days of this order)" field="retainer_days" />
+                </div>
+              )}
+              <Check checked={f.pay_deadline} onChange={(v) => set({ pay_deadline: v })} testId="ro-pay-deadline"><b>Payment deadline</b> for each invoice</Check>
+              {f.pay_deadline && <div className="pl-7"><Days id="invoiced" label="Each invoice paid within (days of receipt)" field="invoice_days" /></div>}
+              <Check checked={f.addl_expenses} onChange={(v) => set({ addl_expenses: v })} testId="ro-addl-expenses"><b>Additional expenses</b> (interviews, supplemental reports, testimony) allocated in the same proportions</Check>
             </fieldset>
 
             <fieldset className={`${section} border-brand-purple/40`} data-testid="ro-parents">

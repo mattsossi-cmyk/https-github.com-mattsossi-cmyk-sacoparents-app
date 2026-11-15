@@ -208,8 +208,16 @@ class _Renderer:
         if tag in ("html", "body", "main", "root"):
             self.container(node)
         elif tag == "h2":
-            self.pdf.ln(2.5)
-            self.para(_inline(node).upper(), size=12.5, style="BU", align="C", after=2.5)
+            p = self.pdf
+            p.ln(3)
+            p.set_draw_color(*INK)
+            p.set_line_width(0.4)
+            p.line(p.l_margin, p.get_y(), p.w - p.r_margin, p.get_y())
+            p.ln(1.5)
+            self.para(_inline(node).upper(), size=13, style="B", align="C", after=1.2)
+            p.line(p.l_margin, p.get_y(), p.w - p.r_margin, p.get_y())
+            p.set_line_width(0.2)
+            p.ln(3)
         elif tag == "p":
             st = node.style
             top = _px(st, "margin-top")
@@ -218,6 +226,8 @@ class _Renderer:
             self.para(_inline(node), indent=_px(st, "margin-left") * 0.26, after=0.6 if "margin:0" in st.replace(" ", "") else 1.8)
         elif tag == "ol":
             self.ordered_list(node)
+        elif tag == "ul":
+            self.ordered_list(node, bullets=True)
         elif tag == "div":
             self.div(node)
         else:
@@ -299,14 +309,14 @@ class _Renderer:
         p.set_draw_color(*INK)
         p.set_line_width(0.2)
 
-    def ordered_list(self, node):
+    def ordered_list(self, node, bullets=False):
         p = self.pdf
         items = [c for c in node.kids() if c.tag == "li"]
         for i, li in enumerate(items, 1):
             p.set_font("serif", "", BODY_PT)
             y = p.get_y()
             p.set_xy(p.l_margin + 4, y)
-            p.cell(7, LINE, f"{i}.")
+            p.cell(7, LINE, "•" if bullets else f"{i}.", align="C" if bullets else "L")
             p.set_xy(p.l_margin + 11, y)
             p.multi_cell(self.width - 11, LINE, _inline(li).strip(), markdown=True, align="J", new_x="LMARGIN", new_y="NEXT")
             p.ln(0.8)

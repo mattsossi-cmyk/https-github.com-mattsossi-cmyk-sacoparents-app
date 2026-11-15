@@ -31,7 +31,8 @@ def _fill(pro_id, **extra):
     today = date.today().isoformat()
     base = {"cause_number": f"2026-CI-RO{uuid.uuid4().hex[:4]}", "child_names": "Kai Lopez", "minor_child_label": "child", "judicial_district": "408th", "appointed_professional": "Pat Pro, LPC",
             "professional_id": pro_id, "referral_date": today, "completion_deadline": (date.today() + timedelta(days=60)).isoformat(), "assess_coparenting": True, "assess_foundation": True, "assess_agreement": False,
-            "fv_alleged": False, "fv_no_evidence": True, "cost_option": "equal", "mother_percent": None, "father_percent": None, "judge_name": "", "petitioner_name": "", "petitioner_tbn": "", "respondent_name": "", "respondent_tbn": "",
+            "fv_alleged": False, "fv_no_evidence": True, "cost_option": "equal", "petitioner_percent": None, "respondent_percent": None, "judge_name": "", "petitioner_name": "", "petitioner_tbn": "", "respondent_name": "", "respondent_tbn": "",
+            "invite_days": "5", "register_days": "7", "report_days": "14", "incomplete_days": "10",
             "parent_a_name": "Ana Lopez", "parent_a_email": f"ana.{uuid.uuid4().hex[:6]}@example.com", "parent_b_name": "Ben Lopez", "parent_b_email": f"ben.{uuid.uuid4().hex[:6]}@example.com"}
     base.update(extra)
     return base
@@ -59,9 +60,11 @@ def test_validation_signing_lock_hash_case_opening_filing_void_and_scope():
     o = judge.post(RO, json={}).json()
     assert o["status"] == "draft" and o["fields"]["judicial_district"] == "408th" and o["fields"]["referral_date"]
     # incomplete → errors list, signing blocked
-    r = judge.put(f"{RO}/{o['id']}", json=_fill(pro_id, child_names="", cost_option="alternative", mother_percent="60", father_percent="30", assess_agreement=True, assess_foundation=False, completion_deadline="2020-01-01")).json()
+    r = judge.put(f"{RO}/{o['id']}", json=_fill(pro_id, child_names="", cost_option="alternative", petitioner_percent="60", respondent_percent="30", assess_agreement=True, assess_foundation=False, completion_deadline="2020-01-01",
+                                                invite_days="", protective_order=True, po_cause_number="", retainer=True, retainer_amount="", cost_waiver=True, waiver_party="")).json()
     errs = " ".join(r["errors"])
     assert "Child's name" in errs and "add up to 100" in errs and "Section 5A" in errs and "on or after the referral date" in errs
+    assert "invitation links" in errs and "protective order's cause number" in errs and "retainer amount" in errs and "Section 8C" in errs
     assert judge.post(f"{RO}/{o['id']}/sign", json={"typed_name": "Judge Test", "attest": True}).status_code == 400
     # complete → no errors; district cannot be changed to another court
     r = judge.put(f"{RO}/{o['id']}", json=_fill(pro_id, judicial_district="37th")).json()
@@ -143,12 +146,15 @@ def test_order_started_from_existing_case_prefills_and_attaches():
     assert o["case_id"] == ref["id"] and f["cause_number"] == ref["cause_number"] and f["professional_id"] == pro_id and f["assess_agreement"] is True and f["assess_foundation"] is True and f["parent_a_email"]
     assert judge.post(RO, json={"case_id": ref["id"]}).status_code == 409           # one order per case
     assert judge.post(RO, json={"case_id": "nope"}).status_code == 404
-    f.update({"child_names": "Mia & Noah Ortiz", "minor_child_label": "children", "completion_deadline": (date.today() + timedelta(days=45)).isoformat(), "cost_option": "alternative", "mother_percent": "40", "father_percent": "60"})
+    f.update({"child_names": "Mia & Noah Ortiz", "minor_child_label": "children", "completion_deadline": (date.today() + timedelta(days=45)).isoformat(), "cost_option": "alternative", "petitioner_percent": "40", "respondent_percent": "60",
+              "invite_days": "5", "register_days": "7", "report_days": "14", "incomplete_days": "10", "protective_order": True, "po_cause_number": "2025-CI-PO-1", "po_expires": "2027-03-01",
+              "retainer": True, "retainer_amount": "1,500.00", "retainer_days": "14", "pay_deadline": True, "invoice_days": "30", "addl_expenses": True})
     assert judge.put(f"{RO}/{o['id']}", json=f).json()["errors"] == []
     s = judge.post(f"{RO}/{o['id']}/sign", json={"typed_name": "Hon. Case Judge", "attest": True}).json()
     assert s["status"] == "signed" and s["case_id"] == ref["id"]
     ref2 = {x["id"]: x for x in judge.get(f"{API}/court-dashboard/referrals").json()}[ref["id"]]
-    assert ref2["referral_order"]["order_id"] == o["id"] and ref2["completion_deadline"] == f["completion_deadline"]
-    assert "MINOR CHILDREN" in judge.get(f"{RO}/{o['id']}/document").text and "40" in judge.get(f"{RO}/{o['id']}/document").text
+    assert ref2["referral_order"]["order_id"] == o["id"] and ref2["completion_deadline"] == f["completion_deadline"] and ref2["protective_order"] is True
+    doc = judge.get(f"{RO}/{o['id']}/document").text
+    assert "MINOR CHILDREN" in doc and "40" in doc and "2025-CI-PO-1" in doc and "03/01/2027" in doc and "1,500.00" in doc and "bexar-align-referral-v2" in doc
     # exactly one referral for the judge with that cause number (no duplicate case was opened)
     assert sum(1 for x in judge.get(f"{API}/court-dashboard/referrals").json() if x["cause_number"] == ref["cause_number"]) == 1
