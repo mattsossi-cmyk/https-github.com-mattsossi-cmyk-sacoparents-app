@@ -65,7 +65,7 @@ def test_judge_preview_unlock_view_download(sent) -> None:
     import pymupdf
     doc = pymupdf.open(stream=pdf.content, filetype="pdf")
     assert len(doc) >= 3
-    assert "PROFESSIONAL ATTESTATION" in doc[0].get_text() or "PROFESSIONAL ATTESTATION" in doc[1].get_text()
+    assert "PROFESSIONAL ATTESTATION" in doc[0].get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) or "PROFESSIONAL ATTESTATION" in doc[1].get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
     lst = pro.get(f"{API}/joint/reports/{rid}/court-packets").json()
     assert lst[0]["status"] == "opened" and lst[0]["opened_count"] == 1 and lst[0]["download_count"] == 1
     act = pro.get(f"{API}/joint/reports/{rid}/activity").json()

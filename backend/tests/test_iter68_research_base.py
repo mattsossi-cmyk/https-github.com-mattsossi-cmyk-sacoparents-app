@@ -36,7 +36,7 @@ def test_pdf_renders_research_base_footer() -> None:
     rep = _new_report(doc, {"name": "Pro"})
     rep["research_base"] = {"text": "Research indicates structured communication reduces conflict exposure [1].", "citations": [{"index": 1, "url": "https://example.org/study"}], "model": "sonar", "zip": "78205", "fetched_at": "2026-09-26T00:00:00"}
     v = asyncio.run(_lens_view(_FakeDb(), rep, doc))
-    text = "".join(p.get_text() for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf"))
     assert "RESEARCH BASE" in text and "example.org/study" in text and "Perplexity sonar" in text
 
 

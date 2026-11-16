@@ -68,7 +68,7 @@ def test_report_wording_neutral_for_declined_and_not_started():
            "safety_declined": {"a": "2026-10-14T10:00:00+00:00"}, "professional_statement": {"observations": "ok"}}
     import fitz
     with fitz.open(stream=build_individual_reports_pdf(doc, {"name": "Pro"}), filetype="pdf") as pdf:
-        t = " ".join("\n".join(p.get_text() for p in pdf).split())
+        t = " ".join("\n".join(p.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for p in pdf).split())
     assert "Parent A: safety screening — Declined (parent chose not to answer at this time, 2026-10-14)" in t and "Parent B: safety screening — Not started." in t
 
 

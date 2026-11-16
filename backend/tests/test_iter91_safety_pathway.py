@@ -84,7 +84,7 @@ def test_pdf_shows_confirmed_label_only():
     v = sample_legal_lens()
     v["safety_screening"] = {"a": public_record(doc["safety_screenings"]["a"]), "b": None}
     v["safety_pathway"] = public_pathway(doc, v["report"])
-    text = " ".join("\n".join(p.get_text() for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split()).lower()
+    text = " ".join("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split()).lower()
     assert "protected participation review recommended" in text and "active court or protective orders reported" in text and "remain restricted" in text
     # Scope the sanitization check to the pathway card (the pre-existing 1-11 scale table legitimately names its levels elsewhere)
     card = text.split("safety pathway — professional's confirmed process consideration", 1)[1].split("parent a perspective", 1)[0]

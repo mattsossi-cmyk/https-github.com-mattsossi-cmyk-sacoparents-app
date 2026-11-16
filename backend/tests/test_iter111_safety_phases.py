@@ -132,7 +132,7 @@ def test_provisions_pdf_has_footer_no_screening_text_and_export_scan_blocks_leak
     r = pro.get(f"{API}/joint/reports/{rid}/safety-review/provisions.pdf")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/pdf")
     import pymupdf
-    text = "\n".join(p.get_text() for p in pymupdf.open(stream=r.content, filetype="pdf"))
+    text = "\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=r.content, filetype="pdf"))
     assert "only the court decides" in text and "Communication" in text and "No-contact" in text
     for bad in ("Amber", "Red", "pushed, hit", "last 12 months", "Followed / showed up"):
         assert bad not in text, bad

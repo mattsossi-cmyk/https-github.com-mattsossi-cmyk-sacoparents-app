@@ -39,5 +39,5 @@ def test_transmittal_ai_disclosure_lists_exact_models_or_none():
     assert cp._ai_disclosure({"ai_joint_draft": {"status": "draft", "model": "Gemini 3.1 Pro"}}).startswith("AI drafting assistance: none")  # unapproved draft not disclosed as used
     pdf = build_transmittal_pdf({"id": "abcdef1234", "professional": {"name": "Pro"}, "judge_name": "J", "judge_email": "j@x", "created_at": "2026-10-17T00:00:00+00:00", "expires_at": "2026-11-17T00:00:00+00:00",
                                  "enclosures": ["Professional Report"], "events": [], "ai_disclosure": text})
-    out = "\n".join(p.get_text() for p in pymupdf.open(stream=pdf, filetype="pdf"))
+    out = "\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf, filetype="pdf"))
     assert "AI drafting assistance" in out and "Claude Sonnet 5.5" in out

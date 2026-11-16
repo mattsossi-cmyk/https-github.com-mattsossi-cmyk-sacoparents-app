@@ -14,6 +14,7 @@ import { FoundationStatements } from "@/components/FoundationStatements";
 import { CaseAttachments } from "@/components/FoundationAttachments";
 import { ShareFoundation } from "@/components/ShareFoundation";
 import { SafetyScreeningPanel } from "@/components/SafetyScreeningPanel";
+import { ReleasedReport } from "@/components/legalreport/ReleasedReport";
 import { SharedProfessionals } from "@/components/SharedProfessionals";
 import { InviteCadenceSettings } from "@/components/InviteCadenceSettings";
 import { CaseThreads } from "@/components/ParentThread";
@@ -150,6 +151,7 @@ export default function JointReport() {
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
         {detail.my_role && <CourtNoticeGate caseId={id} onState={setNoticeOpen} />}
+        {detail.kind !== "foundation" && <ReleasedReport rid={id} />}
         <div className="no-print bg-white border border-border rounded-lg p-6 mb-8" data-testid="joint-status-card">
           <p className="text-xs uppercase tracking-widest text-accent font-semibold">{detail.subject_label}</p>
           <h1 className="text-2xl font-semibold mt-1" data-testid="joint-status-title">{detail.child_name ? `${detail.child_name} — Joint Report` : "Joint Report"}</h1>

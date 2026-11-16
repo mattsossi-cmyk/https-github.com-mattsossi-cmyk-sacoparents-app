@@ -17,7 +17,7 @@ API = f"{(os.environ.get('REACT_APP_BACKEND_URL') or '').rstrip('/')}/api"
 
 def _text(b: bytes) -> str:
     with fitz.open(stream=b, filetype="pdf") as d:
-        return " ".join("\n".join(p.get_text() for p in d).split())
+        return " ".join("\n".join(p.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for p in d).split())
 
 
 def _png() -> bytes:

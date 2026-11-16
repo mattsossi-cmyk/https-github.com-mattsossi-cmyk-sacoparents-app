@@ -23,7 +23,7 @@ PRO = {"name": "Dr. Pat Lee", "credentials_verified": True}
 
 def _text(pdf_bytes: bytes) -> str:
     with fitz.open(stream=pdf_bytes, filetype="pdf") as d:
-        return " ".join("\n".join(p.get_text() for p in d).split())
+        return " ".join("\n".join(p.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for p in d).split())
 
 
 def test_one_packet_two_separate_sections_with_neutral_covers():
@@ -47,7 +47,7 @@ def test_content_rules_and_no_leakage():
 
 def test_sections_do_not_cross_reference():
     with fitz.open(stream=build_individual_reports_pdf(DOC, PRO), filetype="pdf") as d:
-        pages = [p.get_text() for p in d]
+        pages = [p.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for p in d]
     a = "\n".join(p for p in pages if "Jamie Rivera" in p)
     b = "\n".join(p for p in pages if "Robin Rivera" in p)
     assert "Robin" not in a and "Jamie" not in b and "Parent B" not in a and "Parent A" not in b

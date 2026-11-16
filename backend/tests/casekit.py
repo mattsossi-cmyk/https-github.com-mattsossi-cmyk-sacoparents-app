@@ -160,18 +160,22 @@ def complete_both(api: str, pro: requests.Session, rid: str, invitations: list) 
 
 
 def finalize_lens(api: str, pro: requests.Session, rid: str, signature: str = "QA Court Pro") -> dict:
-    """Walk the Legal Lens Report (Parts 1/2/3) to final: info -> approve every Part 2 row -> Part 3 -> sign. Returns the view."""
+    """Walk the Legal Lens Report builder to final: open every section -> confirm every category -> findings/child/briefs -> safety statement -> sign. Returns the view."""
     v = pro.get(f"{api}/cases/{rid}/legal-report")
     assert v.status_code == 200, v.text
     v = v.json()
     act = lambda body: pro.post(f"{api}/cases/{rid}/legal-report/action", json=body)  # noqa: E731
-    r = act({"action": "set_info", "info": {"case_name": "In the interest of E.T.", "court": "285th District Court", "cause_number": "2026-CI-QA", "professional_name": signature, "role": "mediator",
-                                            "appointment": "Appointed by the court as mediator.", "scope": "Report on the parents' communication."}})
-    assert r.status_code == 200, r.text
-    for t in v["topics"]:
-        assert act({"action": "approve_row", "topic": t["key"]}).status_code == 200
-    r = act({"action": "set_part3", "part3": {"assessments_reviewed": "Both assessments and the Joint Report.", "observations": "Both parents describe the same goal for the child.",
-                                               "conclusions": "The difference is one of method, not goal.", "options": "A written communication protocol."}})
+    for key, _ in v["sections"]:
+        assert act({"action": "open_section", "section": key}).status_code == 200
+    assert act({"action": "set_info", "info": {"scope": "Report on the parents' communication about the child.", "professional": f"{signature}, Mediator", "signerLine": f"{signature}, Mediator"}}).status_code == 200
+    for r in v["rows"]:
+        assert act({"action": "set_row", "key": r["key"], "confirmed": True}).status_code == 200
+    if v["selections"]["safety"]["screening"] == "incomplete":
+        assert act({"action": "screening_override", "reason": "QA: screening not part of this test case."}).status_code == 200
+    r = act({"action": "set_selections", "selections": {"safetyStatement": "No safety concern was raised.", "nature": "These conflicts are about method, not goals.",
+                                                        "findings": {"obs": "Both parents describe the same goal for the child.", "con": "The difference is one of method, not goal.", "safety": "None raised.", "limits": "Self-reported answers only."},
+                                                        "child": "A settled, predictable week in both homes.", "briefs": {"A": "Wants timely updates.", "B": "Wants shorter messages.", "child": "Doing well at school."},
+                                                        "options": {"proto": {"view": "proposed", "note": "One app for routine messages."}}}})
     assert r.status_code == 200, r.text
     r = act({"action": "finalize", "confirm": True, "name": signature})
     assert r.status_code == 200, r.text

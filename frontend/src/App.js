@@ -37,6 +37,7 @@ import SampleFoundationStatement from "@/pages/SampleFoundationStatement";
 import FoundationEditor from "@/pages/FoundationEditor";
 import LegalLensReport from "@/pages/LegalLensReport";
 import LegalReport from "@/pages/LegalReport";
+import LegalRecord from "@/pages/LegalRecord";
 import ProfessionalReportHome from "@/pages/ProfessionalReportHome";
 
 function LegalLensRedirect() {
@@ -144,6 +145,7 @@ function AppRoutes() {
             <Route path="/samples/legal-report" element={<Navigate to="/samples/legal-lens-report" replace />} />
             <Route path="/professional-report" element={<Protected><ProfessionalReportHome /></Protected>} />
             <Route path="/cases/:id/professional-report" element={<Protected><LegalReport /></Protected>} />
+            <Route path="/cases/:id/legal-record" element={<Protected><LegalRecord /></Protected>} />
             <Route path="/joint/:id" element={<Protected><JointReport /></Protected>} />
             <Route path="/hub" element={<Protected><Hub /></Protected>} />
             <Route path="/foundation" element={<Protected><FoundationEditor /></Protected>} />

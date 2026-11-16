@@ -23,7 +23,7 @@ def _norm(s):
 
 
 def _pdf_text(content):
-    return _norm("\n".join(p.get_text() for p in pymupdf.open(stream=io.BytesIO(content), filetype="pdf")))
+    return _norm("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=io.BytesIO(content), filetype="pdf")))
 
 
 def _accept_privacy(s):

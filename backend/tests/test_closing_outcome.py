@@ -16,5 +16,5 @@ def test_closing_summary_contains_session_outcome() -> None:
     pdf = pro.get(f"{API}/joint/reports/{rid}/closing-summary.pdf")
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     import pymupdf
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
     assert "Session outcome" in text and "Continue Parent Discussion" in text and "Try the shared log." in text

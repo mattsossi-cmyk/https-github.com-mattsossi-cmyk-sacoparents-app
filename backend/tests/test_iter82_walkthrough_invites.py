@@ -22,8 +22,8 @@ def test_walkthrough_endpoint_and_pdf_reader_page() -> None:
     assert all({"n", "title", "what", "how", "guardrail"} <= set(x) for x in g.json())
     assert judge.get(f"{API}/cases/{case['id']}/professional-report/walkthrough").status_code in (403, 404)
     pdf = requests.get(f"{API}/joint/sample-legal-lens/pdf")
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
-    assert "How to read this report" in text and "Important notice" in text and "Part 2: Assessment Comparison" in text
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    assert "Safety First" in text and "Professional findings" in text and "Where the parents align and differ" in text
 
 
 def _temp_admin():

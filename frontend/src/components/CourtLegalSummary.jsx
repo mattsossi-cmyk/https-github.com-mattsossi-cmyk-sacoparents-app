@@ -24,6 +24,29 @@ export function GrowthProgress({ met = 0, total = 0, testId }) {
 const CAT_STYLE = { Aligned: "bg-align-green/15 text-align-green", "Partly aligned": "bg-amber-100 text-amber-800", Different: "bg-orange-100 text-orange-800", "One parent answered": "bg-secondary text-muted-foreground", "Neither answered": "bg-secondary text-muted-foreground" };
 
 // Court-safe snapshot of a Legal Lens Report (Parts 1/2/3) frozen with the submission: Part 2 counts + Part 3 conclusions, options and unresolved issues.
+function LensV3Summary({ s }) {
+  const names = s.parent_names || {};
+  return (
+    <div className="space-y-3" data-testid="court-legal-summary-v3">
+      <Block title="Legal Lens Report — released document" testId="court-v3-head">
+        <p className="text-sm">Version {s.version} · finalized {String(s.finalized_at || "").slice(0, 10)} · 4-page report with Exhibit A (2 pages) · SHA-256 {String(s.sha256 || "").slice(0, 16)}…</p>
+        <p className="text-xs text-muted-foreground mt-1">{s.role}{s.scope ? ` · ${s.scope}` : ""}{s.period ? ` · ${s.period}` : ""}</p>
+      </Block>
+      <Block title="Professional findings (page 2)" testId="court-v3-findings">
+        {[["observations", "Observations"], ["conclusions", "Conclusions"], ["safety", "Safety and protective concerns"], ["limits", "Limits"]].map(([k, t]) => s[k] ? <p key={k} className="text-sm mt-1"><b>{t}.</b> {s[k]}</p> : null)}
+      </Block>
+      <Block title="Options proposed and open issues" testId="court-v3-options">
+        <p className="text-sm">{s.proposed}</p>
+        {s.open_issues?.length ? <ul className="mt-2 list-disc pl-5 text-sm">{s.open_issues.map((i) => <li key={i}>{i}</li>)}</ul> : null}
+      </Block>
+      <Block title="Exhibit A — where the parents align and differ" testId="court-v3-topics">
+        <p className="text-xs text-muted-foreground mb-2">{names.a || "Parent A"} · {names.b || "Parent B"} · categories confirmed by the professional: {Object.entries(s.counts || {}).filter(([, n]) => n).map(([k, n]) => `${n} ${k.replace("_", " ")}`).join(", ")}</p>
+        <ul className="text-sm space-y-1">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between gap-3"><span>{t.label}</span><span className="font-semibold">{t.category}</span></li>)}</ul>
+      </Block>
+    </div>
+  );
+}
+
 function LensV2Summary({ s }) {
   const c = s.counts || {};
   return (
@@ -45,6 +68,7 @@ function LensV2Summary({ s }) {
 
 export function CourtLegalSummary({ s }) {
   if (!s) return null;
+  if (s.format === "lens_v3") return <LensV3Summary s={s} />;
   if (s.format === "lens_v2") return <LensV2Summary s={s} />;
   const names = s.parent_names || {};
   return (

@@ -76,6 +76,6 @@ def test_agreement_report_sorts_three_ways_and_pdf_renders() -> None:
     pdf = pro.get(f"{API}/joint/reports/{rid}/pdf")
     assert pdf.status_code == 200
     doc = fitz.open(stream=io.BytesIO(pdf.content), filetype="pdf")
-    text = "".join(p.get_text() for p in doc)
+    text = "".join(p.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for p in doc)
     assert "Child-Focused Co-Parenting Agreement" in text and "Areas Requiring Agreement" in text and "Educational Decisions" in text
     assert "2026 sacoparentsalign.com" in text

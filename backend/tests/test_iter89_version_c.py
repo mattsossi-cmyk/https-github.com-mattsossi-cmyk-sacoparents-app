@@ -55,7 +55,7 @@ def test_pdf_shows_version_c_tier_only():
     from sample_legal_lens import sample_legal_lens
     v = sample_legal_lens()
     v["safety_screening"] = {"a": public_record(build_record("C", RAW_C)), "b": None}
-    text = " ".join("\n".join(p.get_text() for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split()).lower()
+    text = " ".join("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split()).lower()
     assert "version c" in text and "tier 3" not in text and "not started" in text  # review fix 2026-10-18: receipt carries no tier; "Not started" wording
     assert not any(w in text for w in IDENTITY_WORDS) and "frequently" not in text and "somewhat safe" not in text
 

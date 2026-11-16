@@ -167,7 +167,7 @@ def test_public_sample_pdf_7_headings():
     r = requests.get(f"{API}/joint/sample-legal-lens/pdf", timeout=30)
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/pdf")
     text = _pdf_text(r.content)
-    for h in ("How to read this report", "Report information", "Sources and completion", "Part 1: Parental Statements",
-              "Part 2: Assessment Comparison", "Part 3: Professional Findings", "Limitations and attestation"):
+    for h in ("Legal Lens Report", "Safety First", "What was reviewed, and when", "Professional findings",
+              "Options for the parties and the Court", "Exhibit A", "Where the parents align and differ"):
         assert h in text, f"sample PDF missing {h!r}"
     assert "Signed electronically by" in text

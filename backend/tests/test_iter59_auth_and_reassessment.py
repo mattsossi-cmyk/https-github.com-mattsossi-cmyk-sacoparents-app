@@ -394,6 +394,6 @@ def test_frozen_submission_pdf_contains_reassessment_comparison(compare_flow):
     pid = body["statement"]["packet_id"]
     r = judge.get(f"{API}/court-dashboard/packets/{pid}/pdf")
     assert r.status_code == 200, r.text
-    text = "".join(p.get_text() for p in pymupdf.open(stream=r.content, filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=r.content, filetype="pdf"))
     assert "REASSESSMENT COMPARISON" in text
     assert "Parent A rating" in text and "+2" in text

@@ -20,7 +20,7 @@ API = f"{BASE_URL}/api"
 
 def _pdf_text(content: bytes) -> tuple[str, int]:
     doc = pymupdf.open(stream=io.BytesIO(content), filetype="pdf")
-    return ("".join(pg.get_text() for pg in doc), doc.page_count)
+    return ("".join(pg.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for pg in doc), doc.page_count)
 
 
 @pytest.fixture(scope="module")

@@ -104,7 +104,7 @@ def test_private_until_parent_includes_then_visible_to_case():
     assert rep["foundation_statements"] == []
     pdf = pro.get(f"{API}/joint/reports/{rid}/pdf")
     assert pdf.status_code == 200
-    text = " ".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    text = " ".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
     assert "MOTHER-STATEMENT" not in text and "FATHER-STATEMENT" not in text
     # Father cannot include Mother's statement: the endpoint only ever touches the caller's own side.
     assert pb.post(f"{API}/joint/reports/{rid}/foundation/use-import").status_code == 200

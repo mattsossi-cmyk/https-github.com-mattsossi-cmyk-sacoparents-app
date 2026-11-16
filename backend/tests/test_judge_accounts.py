@@ -95,7 +95,7 @@ def test_transmittal_certificate(setup) -> None:
     assert r.status_code == 200 and r.content[:4] == b"%PDF" and "transmittal-" in r.headers["Content-Disposition"]
     import pymupdf
     doc = pymupdf.open(stream=r.content, filetype="pdf")
-    text = doc[0].get_text()
+    text = doc[0].get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
     assert len(doc) == 1
     for needle in ("Certificate of Transmittal", "2026-CI-00777", "Receipt acknowledged", "sacoparentsalign.com"):
         assert needle in text, needle

@@ -27,7 +27,7 @@ def test_communications_pdf_has_footer_and_rows() -> None:
     r = pro.get(f"{API}/joint/reports/{d['id']}/communications.pdf")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/pdf"), r.text[:200]
     doc = fitz.open(stream=io.BytesIO(r.content), filetype="pdf")
-    text = doc[0].get_text()
+    text = doc[0].get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE)
     assert "Case Communications Log" in text
     assert "Parent invitation" in text
     assert "2026 sacoparentsalign.com" in text

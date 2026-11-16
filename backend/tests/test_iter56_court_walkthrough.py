@@ -160,9 +160,9 @@ def test_judge_sees_scale_and_growth(flow):
 
 def _pdf_text(b: bytes) -> str:
     import io
-    from pypdf import PdfReader
-    r = PdfReader(io.BytesIO(b))
-    return "\n".join(p.extract_text() or "" for p in r.pages)
+    import pymupdf
+    with pymupdf.open(stream=b, filetype="pdf") as d:
+        return "\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in d)
 
 
 def test_legal_pdf_and_sample_pdf(flow):
@@ -176,7 +176,7 @@ def test_legal_pdf_and_sample_pdf(flow):
     sp = requests.get(f"{API}/joint/sample-legal-lens/pdf")
     assert sp.status_code == 200 and sp.headers["content-type"].startswith("application/pdf")
     stext = _pdf_text(sp.content)
-    assert "Part 2: Assessment Comparison" in stext and "Part 3: Professional Findings" in stext
+    assert "Safety First" in stext and "Exhibit A" in stext and "Where the parents align and differ" in stext
 
 
 def test_submit_before_finalize_400(flow):

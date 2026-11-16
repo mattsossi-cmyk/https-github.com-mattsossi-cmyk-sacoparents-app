@@ -78,6 +78,6 @@ def test_full_new_case_close_and_closing_pdf_contains_outcome() -> None:
     pdf = pro.get(f"{API}/joint/reports/{rid}/closing-summary.pdf")
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     import pymupdf
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
     assert "Session outcome" in text
     assert step in text

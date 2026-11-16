@@ -22,7 +22,7 @@ def test_judge_report_guide_and_packet_preview() -> None:
     pv = pro.post(f"{API}/joint/reports/{rid}/court-packet-preview", json={"include_legal_report": False})
     assert pv.status_code == 200, pv.text
     assert pv.headers["content-type"] == "application/pdf" and pv.headers.get("x-packet-preview") == "1" and "PREVIEW" in pv.headers["content-disposition"]
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pv.content, filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pv.content, filetype="pdf"))
     assert "Professional Assessment Statement" in text or "Professional Report" in text
     after = len(pro.get(f"{API}/joint/reports/{rid}/professional-statement").json().get("submissions") or [])
     assert after == before, "preview must not create a submission"

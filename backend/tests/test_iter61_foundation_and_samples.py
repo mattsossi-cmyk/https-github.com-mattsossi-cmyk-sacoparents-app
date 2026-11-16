@@ -83,7 +83,7 @@ class TestFoundationStatementsOnJoint:
         r = pro.get(f"{API}/joint/reports/{rid}/foundation/a/pdf")
         assert r.status_code == 200, r.text[:300]
         assert r.headers.get("content-type", "").startswith("application/pdf")
-        text = "\n".join(p.get_text() for p in pymupdf.open(stream=r.content, filetype="pdf"))
+        text = "\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=r.content, filetype="pdf"))
         assert title in text, f"Title '{title}' missing from PDF text"
         assert "Child-Focused Foundation Statement" in text
         assert "SA CoParents" in text
@@ -103,7 +103,7 @@ class TestFoundationStatementsOnJoint:
         r = a.get(f"{API}/joint/reports/{rid}/foundation/a/pdf")
         assert r.status_code == 200, r.text[:300]
         assert r.headers.get("content-type", "").startswith("application/pdf")
-        text = "\n".join(p.get_text() for p in pymupdf.open(stream=r.content, filetype="pdf"))
+        text = "\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=r.content, filetype="pdf"))
         assert title in text
 
 

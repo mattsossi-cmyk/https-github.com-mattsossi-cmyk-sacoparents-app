@@ -5,7 +5,7 @@ import uuid
 import pymongo
 import requests
 
-from casekit import new_user, ref_parents, court_case
+from casekit import new_user, ref_parents, court_case, finalize_lens
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -102,10 +102,7 @@ def test_framework_from_dynamic_scale_in_statement_and_pdf() -> None:
     st = pro.put(f"{API}/joint/reports/{case['id']}/professional-statement", json=body).json()["statement"]
     assert st["framework"]["label"].startswith("Level 4-6") and st["framework"]["tools"] == [tier_for(5)["tools"][0]] and len(st["framework"]["techniques"]) == 4
     pdf = pro.get(f"{API}/joint/reports/{case['id']}/professional-statement.pdf")
-    assert pdf.status_code == 200
-    text = "".join(pg.get_text() for pg in fitz.open(stream=io.BytesIO(pdf.content), filetype="pdf"))
-    assert "CO-PARENTING ABILITY LEVEL" in text and "Level 5 / 10" in text and "24-Hour Cooling-Off Rule" in text and "Professional Report" in text
-    assert "CONFLICT-MANAGEMENT TECHNIQUES" in text and "OPTIONS & RESOURCES" in text
+    assert pdf.status_code == 400 and "Legal Lens Report" in pdf.text  # the one report PDF exists only once the Legal Lens Report is finalized
 
 
 def test_professional_report_infuses_joint_findings_and_hides_options_from_parents() -> None:
@@ -128,9 +125,7 @@ def test_professional_report_infuses_joint_findings_and_hides_options_from_paren
     got = pro.get(f"{API}/joint/reports/{rid}/professional-statement").json()["statement"]
     assert got["dynamic_score"] == body["dynamic_score"] and got["framework_custom"]["resources"] == ["Local parenting class (Tuesdays)"]
     assert "Local parenting class (Tuesdays)" in st["framework"]["resources"] and st["framework"]["subject_options"] == cfg["subject_options"]
-    text = "".join(pg.get_text() for pg in fitz.open(stream=io.BytesIO(pro.get(f"{API}/joint/reports/{rid}/professional-statement.pdf").content), filetype="pdf"))
-    assert "JOINT ASSESSMENT FINDINGS" in text and "Local parenting class" in text and "CASE & REFERRAL" in text
-    assert "6. PARENT ALIGNMENT" in text and "7. CONFLICT MANAGEMENT" in text and "8. ROADMAP" in text and "9. PROFESSIONAL SUMMARY" in text
+    assert pro.get(f"{API}/joint/reports/{rid}/professional-statement.pdf").status_code == 400  # released only through the Legal Lens Report builder
     st_pa = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**body, "partial_alignment": "Both value routine.", "alignment_summary": "Aligned on routine; differ on tutoring."}).json()["statement"]
     assert st_pa["partial_alignment"] == "Both value routine." and st_pa["alignment_summary"].startswith("Aligned")
     for c in (pa, _pb):
@@ -144,7 +139,7 @@ def test_professional_report_infuses_joint_findings_and_hides_options_from_paren
     st3 = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**body, "framework_custom": {}, "framework_choices": {"resources": []}}).json()["statement"]
     assert st3["framework"]["resources"] == []
     assert pa.get(f"{API}/me/resource-library").status_code == 403
-    joint_pdf = "".join(pg.get_text() for pg in fitz.open(stream=io.BytesIO(pa.get(f"{API}/joint/reports/{rid}/pdf").content), filetype="pdf"))
+    joint_pdf = "".join(pg.get_text(flags=fitz.TEXT_PRESERVE_WHITESPACE) for pg in fitz.open(stream=io.BytesIO(pa.get(f"{API}/joint/reports/{rid}/pdf").content), filetype="pdf"))
     assert "Options and Resources" not in joint_pdf
 
 
@@ -169,6 +164,8 @@ def test_level_change_note_and_org_library() -> None:
     base = {"role": "Mediator", "role_basis": "Court referral", "process_summary": "x", "observations": "y", "next_steps": "z", "status": "ready"}
     st = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**base, "dynamic_score": 3}).json()["statement"]
     assert "Shared county mediation clinic" in st["framework"]["resources"] and st["level_changed_from"] is None
+    finalize_lens(API, pro, rid)
+    st = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**base, "dynamic_score": 3}).json()["statement"]
     assert pro.post(f"{API}/joint/reports/{rid}/submit-to-court", json={"attest": True}).status_code == 200
     # level change without a note is blocked when marking ready
     r = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**base, "dynamic_score": 6})

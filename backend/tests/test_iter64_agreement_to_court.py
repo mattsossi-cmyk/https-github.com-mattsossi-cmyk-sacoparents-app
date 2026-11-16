@@ -55,7 +55,7 @@ def test_agreement_attached_to_court_submission() -> None:
     assert st["agreement_included"] and st["agreement_card"]["case_code"] == ag.get("case_code")
     pdf = judge.get(f"{API}/court-dashboard/packets/{st['packet_id']}/agreement.pdf")
     assert pdf.status_code == 200 and pdf.headers["content-type"].startswith("application/pdf")
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
     for h in ("Child-Focused Co-Parenting Agreement", "Our Child's Strengths", "Conflict Resolution Plan", "Our Parenting Commitments", "Alignment Before Agreement"):
         assert h in text, h
     assert "Curious and kind" in text and "Stay calm" in text

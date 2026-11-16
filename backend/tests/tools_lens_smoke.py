@@ -7,5 +7,5 @@ r = s.put(f"{api}/api/cases/{cid}/professional-report", json={"fields": {"joint_
 print("save", r.status_code, r.json()["classification"]["joint"]["label"], r.json()["report"]["joint_provider"])
 print("bad status ->", s.put(f"{api}/api/cases/{cid}/professional-report", json={"fields": {}, "status": "bogus"}).status_code)
 r = s.post(f"{api}/api/cases/{cid}/professional-report/ai-draft", json={"model": "openai", "fields": {"joint_rating": 5}}); print("ai-draft", r.status_code, r.json()["model"], len(r.json()["ai_drafts"]))
-pdf = s.get(f"{api}/api/cases/{cid}/professional-report/pdf"); t = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+pdf = s.get(f"{api}/api/cases/{cid}/professional-report/pdf"); t = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
 print("pdf", pdf.status_code, "appendix:", "AI-Assisted Drafting Disclosure" in t)

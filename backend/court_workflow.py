@@ -1023,6 +1023,14 @@ async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False) -> tupl
     rep = await db.professional_reports.find_one({"case_id": doc["id"]}, {"_id": 0})
     if not rep or rep.get("status") not in ("final", "submitted_to_court"):
         raise HTTPException(status_code=400, detail="Sign and finalize the Legal Lens Report before submitting to the court")
+    if rep.get("format") == "lens_v3":
+        from lens_v3 import court_summary_v3
+        snap = rep.get("snapshot") or {}
+        stored = await db.legal_report_files.find_one({"case_id": doc["id"], "version": rep.get("version")}, {"_id": 0, "pdf": 1})
+        if not stored or not snap:
+            raise HTTPException(status_code=400, detail="The finalized Legal Lens Report PDF is missing; start a new version and finalize again")
+        await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
+        return bytes(stored["pdf"]), court_summary_v3(rep, snap["C"], snap["S"], snap["rows"])
     if rep.get("format") == "lens_v2":
         from lens_v2 import court_summary_v2, frozen_view
         from pdf_lens_v2 import build_legal_report_pdf
@@ -1302,6 +1310,14 @@ def _statement_routes(c: Ctx) -> APIRouter:
         rep = await db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
         if not rep:
             raise HTTPException(status_code=400, detail="Open the Legal Lens Report for this case first")
+        if rep.get("format") == "lens_v3":
+            stored = await db.legal_report_files.find_one({"case_id": rid, "version": rep.get("version")}, {"_id": 0, "pdf": 1})
+            if stored:
+                return Response(content=bytes(stored["pdf"]), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="legal-lens-report-{doc.get("case_code") or rid[:8]}.pdf"'})
+            from lens_v3 import LensV3Store
+            s3 = LensV3Store(db, __import__("lens_v3")._noop)
+            return Response(content=assert_export_clean(s3.assemble(doc, await s3.context(doc), rep)["pdf"], "Legal Lens Report"), media_type="application/pdf",
+                            headers={"Content-Disposition": f'attachment; filename="legal-lens-report-{doc.get("case_code") or rid[:8]}-DRAFT.pdf"'})
         if rep.get("format") == "lens_v2":
             from lens_v2 import frozen_view
             from pdf_lens_v2 import build_legal_report_pdf

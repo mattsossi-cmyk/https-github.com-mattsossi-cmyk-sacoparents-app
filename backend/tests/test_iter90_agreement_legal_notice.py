@@ -27,7 +27,7 @@ def test_constants_are_verbatim():
 
 def test_pdf_notice_is_last_block_with_acknowledgment_signatures():
     doc = sample_agreement_doc()
-    text = _norm("\n".join(p.get_text() for p in pymupdf.open(stream=build_agreement_pdf(sample_agreement(), doc=doc, is_sample=True), filetype="pdf")))
+    text = _norm("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_agreement_pdf(sample_agreement(), doc=doc, is_sample=True), filetype="pdf")))
     assert text.count("IMPORTANT LEGAL NOTICE AND DISCLAIMER") == 1
     assert "LEGAL NOTICE & DISCLAIMER:" not in text and "informal framework" not in text  # old notice gone
     i = text.index("IMPORTANT LEGAL NOTICE AND DISCLAIMER")
@@ -56,6 +56,6 @@ def test_wellness_section_in_agreement_and_pdf():
     assert w["label"] == "Wellness, Phones & Social Media" and w["specific_agreements"] and w["communication_method"]
     m = court_agreement_model(doc)
     assert m["wellness"] and m["wellness_foundation"] and "smartphone" in " ".join(m["wellness_foundation"]).lower()
-    text = _norm("\n".join(p.get_text() for p in pymupdf.open(stream=build_agreement_pdf(rep, doc=doc, is_sample=True), filetype="pdf")))
+    text = _norm("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_agreement_pdf(rep, doc=doc, is_sample=True), filetype="pdf")))
     assert "Wellness, Phones & Social Media" in text and "RAISED IN THE PARENTS' FOUNDATION STATEMENTS" in text.upper()
     assert text.index("Wellness, Phones & Social Media") < text.index("Information Sharing") < text.index("Our Shared Commitment")

@@ -74,7 +74,7 @@ def assert_export_clean(pdf: bytes, label: str = "export") -> bytes:
 def scan_pdf(pdf: bytes) -> list[str]:
     import pymupdf
     with pymupdf.open(stream=pdf, filetype="pdf") as d:
-        return scan_text("\n".join(p.get_text() for p in d))
+        return scan_text("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in d))  # ligatures expanded so "fi"/"fl" words are scanned as typed
 
 
 def build_provisions_pdf(doc: dict, review: dict, pro: dict) -> bytes:

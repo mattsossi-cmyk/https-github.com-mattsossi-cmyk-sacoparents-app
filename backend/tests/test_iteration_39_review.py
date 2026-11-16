@@ -35,7 +35,7 @@ def _assert_footer_all_pages(content: bytes, label: str) -> None:
     doc = pymupdf.open(stream=content, filetype="pdf")
     assert len(doc) >= 1, f"{label}: no pages"
     for i, page in enumerate(doc):
-        txt = page.get_text()
+        txt = page.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
         assert FOOTER in txt, f"{label}: page {i + 1} missing footer copyright. Text head: {txt[:200]!r}"
 
 
@@ -121,7 +121,7 @@ def test_transmittal_pdf_owner_has_footer_and_cause(bundle) -> None:
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
     doc = pymupdf.open(stream=r.content, filetype="pdf")
     assert len(doc) == 1
-    text = doc[0].get_text()
+    text = doc[0].get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
     assert "Certificate of Transmittal" in text
     assert "2026-CI-00939" in text
     assert FOOTER in text

@@ -20,7 +20,7 @@ PRO = ("approval.test.pro1@gmail.com", "TestPass2026!")
 
 def _extract_text(pdf_bytes: bytes):
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    pages = [p.get_text() for p in doc]
+    pages = [p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in doc]
     return pages, "\n".join(pages)
 
 
@@ -33,13 +33,13 @@ class TestSampleLegalLensPDF:
         pages, text = _extract_text(r.content)
         assert len(pages) >= 2
         expected = [
-            "How to read this report",
-            "Report information",
-            "Sources and completion",
-            "Part 1: Parental Statements",
-            "Part 2: Assessment Comparison",
-            "Part 3: Professional Findings",
-            "Limitations and attestation",
+            "Legal Lens Report",
+            "Safety First",
+            "What was reviewed, and when",
+            "Professional findings",
+            "Options for the parties and the Court",
+            "Exhibit A",
+            "Where the parents align and differ",
             "Signed electronically by",
         ]
         missing = [e for e in expected if e not in text]

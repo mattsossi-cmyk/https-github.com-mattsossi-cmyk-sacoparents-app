@@ -31,12 +31,12 @@ def test_legal_report_flow() -> None:
     p = pro.patch(f"{API}/professional-legal-reports/{rid}", json={"fields": {"options_resources": ["BIFF communication principles"], "conflict_resolution_paths": ["Structured Communication", "Child-Focused Mediation"], "professional_comments": "Reviewed."}}).json()
     assert p["status"] == "professional_review" and p["report"]["conflict_resolution_paths"] == ["Structured Communication", "Child-Focused Mediation"]
     draft_pdf = pro.get(f"{API}/professional-legal-reports/{rid}/pdf")
-    text = "".join(pg.get_text() for pg in pymupdf.open(stream=io.BytesIO(draft_pdf.content), filetype="pdf"))
+    text = "".join(pg.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for pg in pymupdf.open(stream=io.BytesIO(draft_pdf.content), filetype="pdf"))
     assert "DRAFT - NOT CERT" in text and "NOT YET CERTIFIED" in text and "PARENT-REPORTED INFORMATION" in text
     assert pro.post(f"{API}/professional-legal-reports/{rid}/finalize", json={"certified": True, "certified_name": "", "certified_date": "2026-09-20"}).status_code == 400
     f = pro.post(f"{API}/professional-legal-reports/{rid}/finalize", json={"certified": True, "certified_name": "Test Pro, J.D.", "certified_date": "2026-09-20", "bar_number": "123"}).json()
     assert f["status"] == "finalized" and f["report"]["legal_version"] == 1 and len(f["versions"]) == 1 and f["report"]["status"] == "ready"
-    text = "".join(pg.get_text() for pg in pymupdf.open(stream=io.BytesIO(pro.get(f"{API}/professional-legal-reports/{rid}/pdf").content), filetype="pdf"))
+    text = "".join(pg.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for pg in pymupdf.open(stream=io.BytesIO(pro.get(f"{API}/professional-legal-reports/{rid}/pdf").content), filetype="pdf"))
     assert "DRAFT - NOT CERT" not in text and "Test Pro, J.D." in text and "12. PROFESSIONAL STATEMENT" in text
     # edits after finalization never overwrite silently: a new version is created on the next finalize
     assert pro.patch(f"{API}/professional-legal-reports/{rid}", json={"fields": {"professional_comments": "Updated."}}).json()["status"] == "professional_review"
@@ -82,7 +82,7 @@ def test_legal_report_attached_to_court_submission() -> None:
     assert "parent_a_notes" not in ls and view["level_history"][-1]["growth"]["a"] == {"met": 1, "total": 2, "items": ls["growth"]["a"]}
     lp = judge.get(f"{API}/court-dashboard/packets/{sub['packet_id']}/legal-report.pdf")
     assert lp.status_code == 200 and lp.headers["content-type"].startswith("application/pdf")
-    text = "".join(pg.get_text() for pg in pymupdf.open(stream=io.BytesIO(lp.content), filetype="pdf"))
+    text = "".join(pg.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for pg in pymupdf.open(stream=io.BytesIO(lp.content), filetype="pdf"))
     assert "Professional Alignment Report" in text and "Court Pro, J.D." in text and "MET at reassessment" in text and "Starting With Alignment" in text and "DRAFT" not in text
     secs = judge.get(f"{API}/court-dashboard/packets/{sub['packet_id']}/legal-report-sections")
     assert secs.status_code == 200, secs.text

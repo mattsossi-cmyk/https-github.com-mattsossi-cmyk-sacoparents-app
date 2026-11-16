@@ -9,14 +9,14 @@ from test_legal_report import API
 
 
 def test_sample_report_has_research_base_json_and_pdf() -> None:
-    """Public sample is the Legal Lens Report (Parts 1/2/3): six topics drafted from fictional answers, Part 3 by the professional."""
+    """Public sample is the Legal Lens Report builder output: 4 report pages + Exhibit A, fictional E.T. case."""
     r = requests.get(f"{API}/joint/sample-legal-lens", timeout=30)
     assert r.status_code == 200
     v = r.json()
-    assert v["format"] == "lens_v2" and len(v["topics"]) == 6 and v["report"]["part3"]["conclusions"]
+    assert v["sample"] is True and len(v["pages"]["report"]) == 4 and len(v["pages"]["exhibit"]) == 2 and all(f <= 100 for f in v["fits"])
     pdf = requests.get(f"{API}/joint/sample-legal-lens/pdf", timeout=60)
-    text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
-    assert "Part 3: Professional Findings" in text and "Signed electronically by" in text
+    text = "".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
+    assert "Professional findings" in text and "Signed electronically by" in text
 
 
 def test_court_sources_only_when_ticked() -> None:

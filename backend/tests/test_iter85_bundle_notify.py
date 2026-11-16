@@ -26,7 +26,7 @@ def test_bundle_zip_contains_both_pdfs(flow):
     for n in names:
         doc = pymupdf.open(stream=z.read(n), filetype="pdf")
         assert len(doc) >= 1
-    assert "Professional Alignment Report" in pymupdf.open(stream=z.read(names[1]), filetype="pdf")[0].get_text()
+    assert "Professional Alignment Report" in pymupdf.open(stream=z.read(names[1]), filetype="pdf")[0].get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE)
 
 
 def test_both_complete_flag_set(flow):

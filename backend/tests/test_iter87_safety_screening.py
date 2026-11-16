@@ -88,7 +88,7 @@ def test_pdf_shows_receipt_tier_but_never_raw_answers():
     from sample_legal_lens import sample_legal_lens
     v = sample_legal_lens()
     v["safety_screening"] = {"a": build_record("A", RAW_A), "b": None}
-    text = " ".join("\n".join(p.get_text() for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split())
+    text = " ".join("\n".join(p.get_text(flags=pymupdf.TEXT_PRESERVE_WHITESPACE) for p in pymupdf.open(stream=build_legal_lens_pdf(v), filetype="pdf")).split())
     assert "Version A" in text and "women" not in text and "Tier 3" not in text and "Not started" in text
     assert "not a validated or diagnostic instrument" in text.lower()
     assert "UNIQUE-FREETEXT-XYZ" not in text and "humiliate" not in text.lower() and "Frequently" not in text
