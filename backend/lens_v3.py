@@ -91,7 +91,7 @@ def sources_rows(doc: dict, ctx: dict, rep: dict) -> list:
         if key in ASSESSMENT_SOURCES:
             if key not in present:
                 continue
-            court_ok = requested is None or "co_parenting" in requested
+            court_ok = requested is None or bool(requested & {"co_parenting", "general", "communication", "coparenting", "education", "educational", "medical", "psychological", "mental_health", "high_conflict"})
             row["a"], row["b"] = _completion(doc, "a", ref)[0], _completion(doc, "b", ref)[0]
         elif key == "foundation":
             court_ok = requested is None or "foundation" in requested
@@ -351,6 +351,18 @@ def _deep_text(d: dict, keys: tuple, n: int) -> dict:
     return {k: _clip(d.get(k), n) for k in keys if k in d}
 
 
+def part1_withheld(doc: dict, rep: dict) -> dict:
+    """Part 1 of the detailed record: the parent's own redactions plus the professional's per-row withholdings (both print 'Not included')."""
+    out = {}
+    for role in ("a", "b"):
+        p = part1(doc, role)
+        for key, row in p.items():
+            if ((rep.get("rows") or {}).get(key) or {}).get("withheld", {}).get(role):
+                p[key] = [{**row[0], "answer": None, "missing": "not_included"}]
+        out[role] = p
+    return out
+
+
 class LensV3Store:
     def __init__(self, db, log_event):
         self.db, self.log_event = db, log_event
@@ -440,7 +452,7 @@ class LensV3Store:
                 raise HTTPException(status_code=400, detail="The current version is still a draft")
             upd = {"status": "draft", "version": rep["version"] + 1, "finalized_at": None, "attestation": None, "snapshot": None, "pdf_sha256": None, "delivery": None, "opened": [],
                    "rows": {k: {**r, "confirmed": False} for k, r in (rep.get("rows") or {}).items()},
-                   "versions": (rep.get("versions") or []) + [{"version": rep["version"], "finalized_at": rep.get("finalized_at"), "attestation": rep.get("attestation"), "sha256": rep.get("pdf_sha256"), "format": FORMAT}]}
+                   "versions": (rep.get("versions") or []) + [{"version": rep["version"], "finalized_at": rep.get("finalized_at"), "attestation": rep.get("attestation"), "sha256": rep.get("pdf_sha256"), "pdf_sha256": rep.get("pdf_sha256"), "format": FORMAT, "snapshot": rep.get("snapshot"), "delivery": rep.get("delivery")}]}
             return await self._save(rep, doc, user, upd, "LEGAL_LENS_NEW_VERSION", statement_status="draft")
         if final:
             raise HTTPException(status_code=409, detail=f"Version {rep['version']} is final and locked. Start a new version to make changes.")
@@ -580,7 +592,7 @@ class LensV3Store:
         signed = {**rep, "status": "final", "finalized_at": now, "attestation": {"name": name, "at": now}}
         a = self.assemble(doc, ctx, signed)  # re-render with the signature and the final date
         sha = hashlib.sha256(a["pdf"]).hexdigest()
-        snapshot = {"C": a["C"], "S": a["S"], "rows": a["rows"], "sources": a["sources"], "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "part1": {"a": part1(doc, "a"), "b": part1(doc, "b")}, "topics": topics(doc)}
+        snapshot = {"C": a["C"], "S": a["S"], "rows": a["rows"], "sources": a["sources"], "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "part1": part1_withheld(doc, rep), "topics": topics(doc)}
         await self.db.legal_report_files.insert_one({"id": str(uuid.uuid4()), "case_id": doc["id"], "report_id": rep["id"], "version": rep["version"], "pdf": Binary(a["pdf"]), "sha256": sha, "created_at": now})
         upd = {"status": "final", "finalized_at": now, "attestation": {"name": name, "at": now}, "snapshot": snapshot, "pdf_sha256": sha}
         saved = await self._save(rep, doc, user, upd, f"LEGAL_LENS_REPORT_FINALIZED (version {rep['version']}, SHA-256 {sha[:12]}…)")
@@ -687,10 +699,14 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         return _pdf_response(assert_export_clean(pdf, "Legal Lens report"), f"legal-lens-report-v{old.get('version', 1)}-{doc.get('case_code') or rid[:8]}.pdf")
 
     async def _party_case(rid: str, user: dict) -> tuple[dict, dict | None, bool]:
+        """Parties see the latest RELEASED version (kept available while the professional drafts the next one)."""
         from joint_helpers import get_joint_report_doc
         doc = await get_joint_report_doc(rid, user)
         rep = await db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
         is_pro = user["_id"] in (doc.get("professional_id"), doc.get("created_by")) or user.get("role") == "admin"
+        if rep and rep.get("format") == FORMAT and rep.get("status") == "draft" and not is_pro:
+            last = next((v for v in reversed(rep.get("versions") or []) if v.get("format") == FORMAT and v.get("snapshot")), None)
+            rep = {**rep, **last, "status": "final"} if last else rep
         released = bool(rep and rep.get("format") == FORMAT and rep.get("status") in ("final", "submitted_to_court"))
         return doc, rep, (released or is_pro)
 
@@ -726,7 +742,7 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
             C, S, rows, p1, tops = snap["C"], snap["S"], snap["rows"], snap["part1"], snap["topics"]
         else:
             a = s.assemble(doc, await s.context(doc), rep)
-            C, S, rows, p1, tops = a["C"], a["S"], a["rows"], {"a": part1(doc, "a"), "b": part1(doc, "b")}, topics(doc)
+            C, S, rows, p1, tops = a["C"], a["S"], a["rows"], part1_withheld(doc, rep), topics(doc)
         opts = [{"name": o["name"], "view": dict(VIEWS).get((S["options"].get(o["key"]) or {}).get("view"), ""), "note": (S["options"].get(o["key"]) or {}).get("note", ""), "what": o["what"]}
                 for o in OPTIONS if (S["options"].get(o["key"]) or {}).get("view") != "omit"]
         return {"available": True, "status": rep["status"], "version": rep["version"], "finalized_at": rep.get("finalized_at"), "name": C["name"], "parents": C["parents"], "childLine": C["childLine"],
@@ -735,6 +751,13 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
                 "part4": {"options": opts, "methods": {"biff": S.get("biff"), "clear": S.get("clear"), "builder": S.get("builder"), "note": S.get("methodsNote", "")},
                           "resources": [x["name"] for x in RESOURCES if x.get("verified") and (S.get("resources") or {}).get(x["key"])], "platform": [p["name"] for p in PLATFORM if (S.get("platform") or {}).get(p["key"])]},
                 "part5": {"issues": [i for i, on in zip(C["openIssues"], S["issues"]) if on], "steps": resolution_steps(S), "agree": [a for a, on in zip(C["agree"], S["agree"]) if on], "conflicts": [c for c, on in zip(C["conflicts"], S["conflicts"]) if on]}}
+
+    @r.get("/joint/sample-exhibit-a/pdf")
+    async def sample_exhibit_a(inline: int = 0):
+        """Owner-supplied sample Exhibit A (fictional E.T., M.T. and L.T.) shown on the dashboard as the model for the prepared report's Exhibit A."""
+        import os
+        with open(os.path.join(os.path.dirname(__file__), "static", "sample_exhibit_a.pdf"), "rb") as f:
+            return _pdf_response(f.read(), "sample-exhibit-a.pdf", bool(inline))
 
     @r.get("/joint/sample-legal-report")
     async def sample_json():

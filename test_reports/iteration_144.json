@@ -1,0 +1,47 @@
+{
+  "summary": "Frontend E2E of the lens_v3 Report Builder, release, detailed record, parent view, public sample and judge court page. Most of the builder flow works: fit chips, the 6 preview pages, problem gating, opening all 10 sections, row confirm/reset, live preview of findings/briefs/BIFF after about 1s, the over-limit counter (bad) and fit chip (over), the screening override, finalize with the v1 SHA and delivery line, the 6-page filed PDF, the locked note, the new-version flow, the v1 PDF link, the record Parts 1-5 for the professional and the parents, the parent released card (PDF download has the same SHA), the pre-release gating, the parent blocked from the builder, and the sample page (6 pages, chips 38-97%, 6-page PDF, no overflow at 390/768). Found 2 HIGH bugs: (1) a court referral asking for an Educational/Medical/Mental Health report marks that assessment 'Not selected by the Court', so the released report compares nothing and Exhibit A is empty on the judge page; (2) a withheld answer still prints in Part 1 of the detailed record, which goes to both parents. Also: JudgeReportGuide renders for lens_v3, and parents lose access to the released v1 once the professional starts v2.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "lens_v3.sources_rows (GET /cases/{rid}/legal-report)", "issue": "Line 94: assessment sources are court_ok only when 'co_parenting' is in ref.requested_reports. A court referral with requested_reports=['education'] (a valid REPORT_TYPES key) makes the Educational Perspective source 'Not selected by the Court' and not selectable. Result: sources.educational=false, total rows=0, the comparison check passes with 0 of 0, the report finalizes and is submitted with an empty Exhibit A. On the judge page court-v3-topics shows 'categories confirmed by the professional:' with nothing after it, and 'Sources reviewed:' is empty. Fix: map each source to its report type (coparenting->co_parenting, educational->education, medical->medical, mental->psychological). Also consider blocking finalize when no assessment source is selected.", "priority": "HIGH"},
+      {"endpoint": "GET /joint/reports/{rid}/legal-record (Part 1)", "issue": "The professional's per-row 'Withhold A/B answer' (cur['withheld']) is used in the comparison and Exhibit A ('A: Not included.'). But Part 1 uses lens_v2.part1(), which only honours the parent's own _redacted list. So the withheld raw answer still prints verbatim in Part 1 of the detailed record released to BOTH parents. Seen in the UI: after withholding A on needs_most, record-part1 still shows 'Our child needs alpha…' and record-part2 shows 'A: Not included.'", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /joint/reports/{rid}/legal-report/released[.pdf], /legal-record (parent)", "issue": "After the professional clicks 'Start a new version', parents get {available:false}, released.pdf returns 404 and the record says it is unavailable, even though v1 was released and emailed to them. The released card disappears from /joint/:id until v2 is finalized. Parents should keep access to the last released version."},
+      {"endpoint": "POST /cases/{rid}/legal-report/action set_selections findings", "issue": "_deep_text caps each findings field at 4000 characters with no message. Pasting 420 words (about 5.4k chars) leaves 317 words, and the textarea is overwritten with the cut text."},
+      {"endpoint": "new_version", "issue": "The screening override recorded for v1 carries into v2 (Safety First dot is green and no screening problem is listed). Confirm this is intended; v2 otherwise re-opens every section and category."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CourtCase.jsx line 118", "issue": "JudgeReportGuide renders for lens_v3 because the condition only excludes 'lens_v2'. judge-report-guide plus 11 guide items show above court-legal-summary-v3. It should be !['lens_v2','lens_v3'].includes(format).", "selector": "[data-testid=judge-report-guide]", "priority": "HIGH"},
+      {"component": "CourtCase.jsx lens_v3 statement block", "issue": "Below LensV3Summary the old statement fields also render (Role and basis / Process completed 'Sources reviewed:' empty / Professional observations / Safety / Recommended next steps). This duplicates the findings and shows an empty 'Sources reviewed:'.", "selector": "court-legal-report", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Court-referred case -> judge view", "issue": "Exhibit A topics are empty because of the backend sources_rows bug; court-v3-topics has no list items.", "affected_selectors": ["[data-testid=court-v3-topics]"]}
+    ],
+    "design_issues": [
+      {"screen": "Report Builder (finalized state)", "issues": ["The white controls aside ends right after the locked note (about 325px tall) while the preview runs on. The grey gap below looks unfinished."]},
+      {"screen": "Report Builder FinalizePanel", "issues": ["The lr-final-confirm label text is about 16px while the rest of the panel is 12-13px. It looks oversized."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/iter144_setup.py", "/app/tests/iter144_court_setup.py"],
+  "action_items": [
+    "HIGH: lens_v3.sources_rows: map assessment sources to REPORT_TYPES keys (education/medical/psychological/co_parenting) instead of requiring 'co_parenting'. Block finalize when 0 comparison rows are selected.",
+    "HIGH: apply the professional's row withhold (rows[].withheld) to the Part 1 record (live and snapshot) so withheld answers print 'Not included'.",
+    "HIGH: CourtCase.jsx: do not render JudgeReportGuide for lens_v3. Hide or adapt the old statement fields (empty 'Sources reviewed:') for lens_v3.",
+    "MEDIUM: keep the last released version (PDF + record + released card) available to parents while a new version is a draft.",
+    "LOW: show a notice when findings text is cut at 4000 chars. Fix the aside height on the final state and the size of the confirm label."
+  ],
+  "critical_code_review_comments": [
+    "lens_v3.py:94 uses one court_ok check for all ASSESSMENT_SOURCES and ignores SUBJECT_SOURCE/REPORT_TYPES (root cause of HIGH #1).",
+    "lens_v2.part1 ignores the lens_v3 rows[].withheld; the record snapshot at finalize (line 583) stores the raw part1 too, so already-finalized records keep the leak.",
+    "CourtCase.jsx:118 format check is stale since lens_v3 was added.",
+    "Finalize gating 'confirm every category' is true when total=0 (LegalReport.jsx uses total>0 for the dot, but the backend problems list let it finalize)."
+  ],
+  "updated_files": ["/app/tests/iter144_setup.py", "/app/tests/iter144_court_setup.py"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "about 85% (core builder, release, record, parent and sample flows pass; court summary and withhold/record privacy fail)"},
+  "seed_data_creation": "Created with the qa-iter144.com domain (not example.com, so pytest cleanup will not delete them), password testpass123. Case 1 (non-court): rid 2a291808-4dbc-4ddd-9899-e2e64f69b7a9, pro pro_2b01e2@qa-iter144.com, parents pa_2b01e2 / pb_2b01e2 @qa-iter144.com. v1 is finalized and released; v2 is a draft with needs_most A withheld and the pf note 'TESTPFNOTE short.'. Court case: rid b2592726-5810-44b4-ae86-ba56061378e3, ref f39a5d51-cb0b-4388-a14b-9ba75d40a23f, pro cpro_3d387a@qa-iter144.com, judge judge_3d387a@qa-iter144.com, parents cpa_3d387a / cpb_3d387a @qa-iter144.com. lens v1 is finalized and submitted to court.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login at /auth. New accounts land on /privacy-notice (privacy-ack-checkbox + privacy-continue-btn) and professionals then land on /professional-notice (pro-notice-ack-checkbox + pro-notice-continue-btn). The judge is at /court/case/:refId. Re-run /app/tests/iter144_court_setup.py to make a fresh court case after fixes and check that court-v3-topics lists the topics and that judge-report-guide is absent. For the withhold check: withhold a row in the builder, then open /cases/:id/legal-record and inspect record-part1. Legacy (earlier-format) view and legacy.pdf were NOT tested in the UI."
+}

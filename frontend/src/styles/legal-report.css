@@ -11,7 +11,7 @@
 .lr .hb.ghost { background: transparent; color: #fff; border: 1px solid #5b6b8f; }
 .lr .hb:disabled { opacity: .55; cursor: not-allowed; }
 .lr .wrap { display: flex; flex-wrap: wrap; align-items: flex-start; }
-.lr .controls { flex: 1 1 440px; max-width: 560px; min-width: 0; background: #fff; border-right: 1px solid #d6dbe6; padding: 14px 16px 80px; position: sticky; top: 64px; max-height: calc(100vh - 64px); overflow: auto; }
+.lr .controls { flex: 1 1 440px; max-width: 560px; min-width: 0; background: #fff; border-right: 1px solid #d6dbe6; padding: 14px 16px 80px; position: sticky; top: 64px; max-height: calc(100vh - 64px); min-height: calc(100vh - 64px); overflow: auto; align-self: stretch; }
 .lr .preview { flex: 999 1 560px; min-width: 0; padding: 20px 20px 60px; }
 @media (max-width: 1000px) { .lr .controls { position: static; max-height: none; max-width: none; border-right: 0; border-bottom: 1px solid #d6dbe6; } .lr .preview { padding: 14px 8px 40px; } }
 .lr details.sec { border: 1px solid #d6dbe6; border-radius: 10px; margin: 0 0 10px; background: #fbfcfe; }

@@ -19,7 +19,9 @@ export function LegalLensCard({ rid, canSubmit }) {
         <Button asChild data-testid="legal-lens-prepare-btn"><Link to={`/cases/${rid}/professional-report`}>Open the Report Builder</Link></Button>
         <Button variant="outline" asChild data-testid="legal-lens-record-btn"><Link to={`/cases/${rid}/legal-record`}>Detailed record (Parts 1–5)</Link></Button>
         <Button variant="outline" asChild data-testid="legal-lens-pdf-btn"><a href={`${process.env.REACT_APP_BACKEND_URL}/api/cases/${rid}/legal-report/pdf`} download>Report PDF</a></Button>
+        <Button variant="outline" asChild data-testid="legal-lens-sample-exhibit-a-btn"><a href={`${process.env.REACT_APP_BACKEND_URL}/api/joint/sample-exhibit-a/pdf?inline=1`} target="_blank" rel="noopener noreferrer">Sample Exhibit A (model)</a></Button>
       </div>
+      <p className="text-xs text-muted-foreground mt-2" data-testid="legal-lens-exhibit-a-note">Exhibit A — Summary of the Parents' Situation (2 pages) is attached to every prepared report: where the parents agree, where they ultimately conflict, each parent and child in brief, and the color-coded comparison. The sample shows the model with a fictional family.</p>
       {canSubmit !== undefined && <SubmitToCourtBox rid={rid} canSubmit={canSubmit} lensStatus={d?.status} />}
     </section>
   );

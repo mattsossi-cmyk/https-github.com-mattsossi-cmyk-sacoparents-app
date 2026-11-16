@@ -14,7 +14,7 @@ export function FinalizePanel({ view, send, busy, pdfUrl }) {
         <>
           <b>Finalize</b>
           {probs.length ? <ul className="probs" data-testid="lr-problems">{probs.map((p) => <li key={p}>{p}</li>)}</ul> : <div className="okbox" data-testid="lr-ready">Every page fits, every limit is met and every category is confirmed. Ready to sign.</div>}
-          <label className="ck"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="lr-final-confirm" /><span>I confirm the Professional's verification printed on report page 4; it covers the report and Exhibit A. This version will be locked, hashed and released to the Court and both parties at the same time.</span></label>
+          <label className="ck" style={{ fontSize: 12.5 }}><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="lr-final-confirm" /><span>I confirm the Professional's verification printed on report page 4; it covers the report and Exhibit A. This version will be locked, hashed and released to the Court and both parties at the same time.</span></label>
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Type your full name to sign" data-testid="lr-final-name" />
           <button type="button" className="btn" disabled={busy || !confirm || !name.trim() || probs.length > 0} onClick={() => send({ action: "finalize", confirm, name }, "Report finalized and released.")} data-testid="lr-finalize-btn">Sign, finalize and release</button>
         </>

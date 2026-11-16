@@ -197,3 +197,22 @@ def test_samples_public():
         assert r.status_code == 200 and _pages(r.content) == 6
         t = _text(r.content)
         assert "Robin T." in t and "Exhibit A" in t and "BIFF Response" in t and "Report page 1 of 4" in t
+
+
+def test_withheld_answer_hidden_in_part1_and_release_survives_new_version():
+    pro, pa, _pb, d, _ = completed_case(API)
+    rid = d["id"]
+    v = pro.get(f"{API}/cases/{rid}/legal-report").json()
+    key = v["rows"][0]["key"]
+    assert _act(pro, rid, {"action": "withhold", "key": key, "parent": "a", "on": True}).status_code == 200
+    rec = pro.get(f"{API}/joint/reports/{rid}/legal-record").json()
+    assert rec["part1"]["a"][key][0]["missing"] == "not_included" and rec["part1"]["a"][key][0]["answer"] is None
+    finalize_lens(API, pro, rid, "QA Withhold Pro")
+    rec = pa.get(f"{API}/joint/reports/{rid}/legal-record").json()
+    assert rec["available"] and rec["part1"]["a"][key][0]["missing"] == "not_included"
+    assert _act(pro, rid, {"action": "new_version"}).status_code == 200
+    rel = pa.get(f"{API}/joint/reports/{rid}/legal-report/released").json()
+    assert rel["available"] and rel["version"] == 1, rel
+    assert pa.get(f"{API}/joint/reports/{rid}/legal-report/released.pdf").status_code == 200
+    assert pa.get(f"{API}/joint/reports/{rid}/legal-record").json()["available"] is True
+    assert requests.get(f"{API}/joint/sample-exhibit-a/pdf").status_code == 200
