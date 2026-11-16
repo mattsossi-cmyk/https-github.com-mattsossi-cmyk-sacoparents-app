@@ -167,9 +167,7 @@ def test_public_sample_pdf_7_headings():
     r = requests.get(f"{API}/joint/sample-legal-lens/pdf", timeout=30)
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/pdf")
     text = _pdf_text(r.content)
-    for h in ("Case & Assessment Overview", "Parent A Perspective", "Parent B Perspective",
-              "Joint Co-Parenting Assessment", "Child-Focused Legal Issues",
-              "Options & Resources", "Conflict Resolution Pathways",
-              "Legal Conflict & Agreement-Building Analysis", "Professional Legal Statement & Roadmap", "Concise Court Summary"):
+    for h in ("How to read this report", "Report information", "Sources and completion", "Part 1: Parental Statements",
+              "Part 2: Assessment Comparison", "Part 3: Professional Findings", "Limitations and attestation"):
         assert h in text, f"sample PDF missing {h!r}"
-    assert "SELECTED" in text
+    assert "Signed electronically by" in text

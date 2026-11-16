@@ -21,8 +21,31 @@ export function GrowthProgress({ met = 0, total = 0, testId }) {
   );
 }
 
+const CAT_STYLE = { Aligned: "bg-align-green/15 text-align-green", "Partly aligned": "bg-amber-100 text-amber-800", Different: "bg-orange-100 text-orange-800", "One parent answered": "bg-secondary text-muted-foreground", "Neither answered": "bg-secondary text-muted-foreground" };
+
+// Court-safe snapshot of a Legal Lens Report (Parts 1/2/3) frozen with the submission: Part 2 counts + Part 3 conclusions, options and unresolved issues.
+function LensV2Summary({ s }) {
+  const c = s.counts || {};
+  return (
+    <div className="space-y-3" data-testid="court-legal-summary">
+      <Block title="Legal Lens Report — appointment" testId="court-lens-appointment"><p>{s.role || "Appointed professional"}{s.period ? ` · period covered ${s.period}` : ""}</p>{s.scope && <p className="whitespace-pre-wrap text-muted-foreground">{s.scope}</p>}</Block>
+      <Block title="Part 2 — Assessment Comparison (reported perspectives, not findings)" testId="court-lens-part2">
+        <p className="text-xs text-muted-foreground">Aligned {c.aligned ?? 0} · Partly aligned {c.partly_aligned ?? 0} · Different {c.different ?? 0} · One parent answered {c.one_parent ?? 0} · Neither {c.neither ?? 0}</p>
+        <ul className="grid gap-1 sm:grid-cols-2">{(s.topics || []).map((t) => <li key={t.label} className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CAT_STYLE[t.category] || CAT_STYLE["Neither answered"]}`}>{t.category || "—"}</span><span className="font-medium">{t.label}</span></li>)}</ul>
+      </Block>
+      {s.conclusions && <Block title="Part 3 — Conclusions within the scope of the appointment" testId="court-lens-conclusions"><p className="whitespace-pre-wrap">{s.conclusions}</p></Block>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {s.unresolved && <Block title="Part 3 — Unresolved issues" testId="court-lens-unresolved"><p className="whitespace-pre-wrap">{s.unresolved}</p></Block>}
+        {s.options && <Block title="Part 3 — Options or recommendations" testId="court-lens-options"><p className="whitespace-pre-wrap">{s.options}</p></Block>}
+      </div>
+      <p className="text-xs text-muted-foreground">{s.attestation ? `Signed electronically by ${s.attestation.name} · ${s.attestation.at?.slice(0, 10)}` : ""}{s.finalized_at ? ` · report finalized ${s.finalized_at.slice(0, 10)}` : ""} · Parts 1 and 2 are what each parent reported; only Part 3 is the professional's finding.</p>
+    </div>
+  );
+}
+
 export function CourtLegalSummary({ s }) {
   if (!s) return null;
+  if (s.format === "lens_v2") return <LensV2Summary s={s} />;
   const names = s.parent_names || {};
   return (
     <div className="space-y-3" data-testid="court-legal-summary">

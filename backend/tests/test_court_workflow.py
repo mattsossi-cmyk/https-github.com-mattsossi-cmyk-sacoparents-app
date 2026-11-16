@@ -100,7 +100,8 @@ def test_submit_freezes_and_judge_sees(flow) -> None:
     pk = [p for p in dash["packets"] if p["id"] == s["packet_id"]]
     assert pk and pk[0]["submission_version"] == 1 and pk[0]["frozen"]
     view = judge.get(f"{API}/court-dashboard/packets/{s['packet_id']}")
-    assert view.status_code == 200 and view.json()["statement"]["observations"] == STMT["observations"] and len(view.json()["reports"]) == 1
+    # Part 3 of the finalized Legal Lens Report is the professional statement the court sees
+    assert view.status_code == 200 and view.json()["statement"]["observations"] == "Both parents describe the same goal for the child." and len(view.json()["reports"]) == 1
     pdf = judge.get(f"{API}/court-dashboard/packets/{s['packet_id']}/pdf")
     import hashlib
     assert pdf.status_code == 200 and hashlib.sha256(pdf.content).hexdigest() == s["sha256"]

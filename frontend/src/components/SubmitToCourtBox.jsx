@@ -57,8 +57,8 @@ export function SubmitToCourtBox({ rid, canSubmit, lensStatus }) {
       </div>
       <CaseProgress stage={data.stage} />
       <ul className="mb-3 mt-3 space-y-1 text-sm" data-testid="submit-checklist">
-        <li className="flex items-center gap-2" data-testid="submit-check-lens"><span className={`h-2.5 w-2.5 rounded-full ${lensFinal ? "bg-align-green" : "bg-muted-foreground/40"}`} />Professional Legal Report finalized (signed in Section 11){!lensFinal && <Link to={`/cases/${rid}/professional-report`} className="text-xs font-semibold text-brand-purple underline">open report</Link>}</li>
-        <li className="flex items-center gap-2" data-testid="submit-check-statement"><span className={`h-2.5 w-2.5 rounded-full ${statementReady ? "bg-align-green" : "bg-muted-foreground/40"}`} />Professional Statement (Section 12) marked ready</li>
+        <li className="flex items-center gap-2" data-testid="submit-check-lens"><span className={`h-2.5 w-2.5 rounded-full ${lensFinal ? "bg-align-green" : "bg-muted-foreground/40"}`} />Legal Lens Report signed and finalized (Parts 1–3){!lensFinal && <Link to={`/cases/${rid}/professional-report`} className="text-xs font-semibold text-brand-purple underline">open report</Link>}</li>
+        <li className="flex items-center gap-2" data-testid="submit-check-statement"><span className={`h-2.5 w-2.5 rounded-full ${statementReady ? "bg-align-green" : "bg-muted-foreground/40"}`} />Part 3 findings recorded for the court record</li>
         <li className="flex items-center gap-2" data-testid="submit-check-parents"><span className={`h-2.5 w-2.5 rounded-full ${canSubmit ? "bg-align-green" : "bg-muted-foreground/40"}`} />Both parents completed their assessments</li>
       </ul>
       <fieldset className="mb-3 rounded-md border border-border bg-white p-3 text-sm" data-testid="packet-mode">
@@ -103,9 +103,9 @@ export function SubmitToCourtBox({ rid, canSubmit, lensStatus }) {
       </div>
       {packetUrl && <iframe title="Court packet preview" src={packetUrl} className="mt-3 h-[70vh] w-full rounded-lg border border-border" data-testid="court-packet-preview-frame" />}
       <Button onClick={submit} disabled={!submittable || !attest || busy} className="mt-4 w-full h-14 text-base font-bold tracking-wide bg-brand-purple hover:bg-brand-purple/90 text-white" data-testid="submit-to-court-btn">
-        <Lock className="h-5 w-5 mr-2" /> {busy ? "Submitting…" : `SUBMIT PROFESSIONAL LEGAL REPORT + ${packetMode === "individual" ? "INDIVIDUAL PERSPECTIVE REPORTS" : "JOINT REPORT"} TO COURT`}
+        <Lock className="h-5 w-5 mr-2" /> {busy ? "Submitting…" : `SUBMIT LEGAL LENS REPORT + ${packetMode === "individual" ? "INDIVIDUAL PERSPECTIVE REPORTS" : "JOINT REPORT"} TO COURT`}
       </Button>
-      {!submittable && <p className="mt-2 text-xs text-muted-foreground" data-testid="submit-blocked-reason">{!canSubmit ? "Both parents must complete their assessments first." : !lensFinal ? "Finalize the Professional Legal Report (sign it in Section 11) to enable submission." : !statementReady ? "Mark the Professional Statement (Section 12) ready to enable submission." : ""}</p>}
+      {!submittable && <p className="mt-2 text-xs text-muted-foreground" data-testid="submit-blocked-reason">{!canSubmit ? "Both parents must complete their assessments first." : !lensFinal || !statementReady ? "Sign and finalize the Legal Lens Report (approve every Part 2 row, complete Part 3) to enable submission." : ""}</p>}
       <SubmissionReceipt sub={receipt} onClose={() => setReceipt(null)} />
       {subs.length > 0 && <div className="mt-4 space-y-4"><ReassessmentCompare history={data.level_history || []} /><ScoreTrendChart history={data.level_history || []} /></div>}
       {subs.length > 0 && (

@@ -1,0 +1,42 @@
+{
+  "summary": "Tested the merged Professional Legal Report (iter150) on the backend and in the UI. Backend: the regression suites (iter150, court_workflow, iter56, iter58, iter69) gave 24 passed and 1 skipped. A new negatives suite, test_iter150b_merged_report_negatives.py, passed 8/8. It covers: the legacy PDF returning 400 before the report is opened; submit returning 400 when the statement is not ready and 400 when the Legal Lens report is not final; custody wording rejected; a merged PDF with exactly one Professional Certification and the legacy filename; anonymous, parent and unrelated-pro access to the report, its PDF and the legacy PDF all denied (401/403/404); and a successful submit with statement_sha256 == legal_sha256 and the packet visible to the judge. UI: on the smoke pro case there is exactly one legal-lens-card titled 'Professional Legal Report', no professional-statement card, the prepare and PDF buttons work (PDF returns 200), and the submit-not-court-case notice shows. The /cases/:id/professional-report editor has 12 steps, Section 12 sits inside lens-statement with role, materials, findings, framework, Save and Mark-ready. A Save + reload kept the textarea and materials; a custody sentence was rejected with a toast; clean text marked ready ('Ready · v3', button 'Update & keep ready'). Full court flow on fresh @qa-smoke-sacp.com accounts: the box showed the blocked reason, the button read 'SUBMIT PROFESSIONAL LEGAL REPORT + JOINT REPORT TO COURT' and was disabled, and the old include-Legal-Lens checkbox is gone. I then marked the statement ready, signed and finalized the report ('Report marked Final'), attested and submitted, and the receipt plus submissions list (v1) appeared. On the judge side, /court-dashboard listed the packet; /court/case/:refId showed Section 4 'Professional Legal Report' with the LEGAL REPORT badge and a 'Professional Legal Report PDF' link (200 PDF). The judge packet PDF has one certification and includes the statement text. Another judge gets 404 for that packet.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/cases/:rid/professional-report", "issue": "'statement' is null (not an object) until at least one statement field is written (statement_view returns None by design). The frontend handles it, but API consumers expecting {statement, findings, attestation_text, level_history} always present will break."},
+      {"endpoint": "STATEMENT_ATTESTATION (court_workflow.py line 25)", "issue": "Attestation text still says 'I attest that this Professional Assessment Statement reflects…'. It is printed in the merged PDF (Section 12 'Professional Attestation') and in the Submit-to-court attest checkbox. It should say Professional Legal Report / Professional Statement."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SubmissionReceipt.jsx", "issue": "The receipt still lists two professional-document hashes: 'Statement SHA-256' and 'Professional Alignment Report SHA-256'. After the merge they hold the same hash. It should be one row, e.g. 'Professional Legal Report SHA-256'. Also, 'Report SHA-256' (joint) is vague; 'Joint Report SHA-256' would be clearer.", "selector": "[data-testid=receipt-statement-sha-256], [data-testid=receipt-professional-alignment-report-sha-256]", "priority": "MEDIUM"},
+      {"component": "StatementFields role select (smoke case)", "issue": "Seen once and not reproducible: on the smoke case, the role picked with select_option(index=1), followed by a material checkbox and Save draft, was empty after reload (DB role ''), while the materials were kept. On the fresh case the role saved correctly 3/3 times (payload role='Therapist', kept after reload). Possibly a timing issue; worth a quick look.", "selector": "[data-testid=statement-role]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Submit-to-court box", "issues": ["Attest checkbox text says 'Professional Assessment Statement' (stale name)."]},
+      {"screen": "LegalLensReport Section 10 vs Section 12", "issues": ["Section 10 has a field labelled 'Professional statement' (professional_summary), and Section 12 is titled 'Professional Statement'. Two similarly named items in one document is confusing; consider renaming the Section 10 field (e.g. 'Professional summary')."]},
+      {"screen": "/joint/:rid session outcome", "issues": ["'Check-in date' uses the browser's native date input (mm/dd/yyyy) instead of the shadcn calendar (pre-existing)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter150b_merged_report_negatives.py", "/app/backend/tests/ui_setup_iter150.py", "/app/test_reports/pytest/iter150b.xml"],
+  "action_items": [
+    "SubmissionReceipt.jsx: show ONE professional document hash row ('Professional Legal Report SHA-256') instead of 'Statement SHA-256' + 'Professional Alignment Report SHA-256'.",
+    "Update STATEMENT_ATTESTATION wording (removes 'Professional Assessment Statement' from the attest checkbox and the merged PDF).",
+    "Optional: always return a statement object (with empty statement) from GET /cases/:rid/professional-report, or document that it is null.",
+    "Optional: rename the Section 10 'Professional statement' field so it isn't confused with Section 12.",
+    "Optional: 'Save statement draft' on a ready statement silently downgrades it to draft and re-blocks court submission; consider a confirm or a keep-ready option."
+  ],
+  "critical_code_review_comments": [
+    "court_workflow.py is 1383 lines (>700); split statement/submit routes into their own modules.",
+    "SubmitToCourtBox and StatementFields each fetch /joint/reports/:rid/professional-statement on their own. After marking the statement ready in the editor, the /joint card only refreshes when lensStatus changes; it works today because the page remounts on navigation.",
+    "The legacy statement_pdf route builds the PDF regardless of Legal Lens status (draft allowed). That is fine for the pro, but the PDF is not marked as a draft."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter150b_merged_report_negatives.py", "/app/backend/tests/ui_setup_iter150.py"],
+  "success_rate": {"backend": "100% (32/32 incl. regression + new; 1 skipped)", "frontend": "~92% (all core flows pass; receipt labelling issue)"},
+  "seed_data_creation": "Fresh UI accounts: judge t150ui.judge.2b6d0a@qa-smoke-sacp.com and pro t150ui.pro.2b6d0a@qa-smoke-sacp.com / testpass123 (approved). I also copied privacy_notice and professional_notice acks from the smoke pro in Mongo, because new pros are otherwise gated by the Privacy notice page. Parents: t150ui.pa/pb.2b6d0a@qa-smoke-sacp.com. Court case rid f421110e-25fc-4403-b303-a0de19bca8fa, referral 15f9e9de-c09a-4edb-8936-6fe2b2b9f5b4, submitted v1. The smoke case 17f5b61e statement was edited during UI testing and then restored from a backup to its original value (draft); new activity-log entries remain.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use backend/tests/ui_setup_iter150.py to create a fresh court-referred completed case with @qa-smoke-sacp.com accounts. Then copy privacy_notice and professional_notice from the smoke139 pro user onto the new pro and judge, otherwise /joint shows the Privacy notice page. lens-finalize-btn appears twice (lens-actions and lens-actions-bottom); scope to [data-testid=lens-actions]. window.confirm fires on submit (accept the dialog).",
+  "rca of the issue": "The receipt duplication comes from SubmissionReceipt.jsx, which was not updated for the merge: the backend sets statement_sha256 = legal_sha256, and the component renders both rows. The stale attestation wording comes from the STATEMENT_ATTESTATION constant in court_workflow.py."
+}

@@ -23,7 +23,7 @@ def test_walkthrough_endpoint_and_pdf_reader_page() -> None:
     assert judge.get(f"{API}/cases/{case['id']}/professional-report/walkthrough").status_code in (403, 404)
     pdf = requests.get(f"{API}/joint/sample-legal-lens/pdf")
     text = "".join(p.get_text() for p in pymupdf.open(stream=pdf.content, filetype="pdf"))
-    assert "How to Read This Report" in text and "Reader's guardrail" in text and "Reading the 1–10 scale" in text
+    assert "How to read this report" in text and "Important notice" in text and "Part 2: Assessment Comparison" in text
 
 
 def _temp_admin():

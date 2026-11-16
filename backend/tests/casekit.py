@@ -160,15 +160,19 @@ def complete_both(api: str, pro: requests.Session, rid: str, invitations: list) 
 
 
 def finalize_lens(api: str, pro: requests.Session, rid: str, signature: str = "QA Court Pro") -> dict:
-    """Bootstrap + finalize the Legal Lens (Professional Legal Report) so the merged court packet can be built."""
-    assert pro.get(f"{api}/cases/{rid}/professional-report").status_code == 200
-    prep = pro.put(f"{api}/cases/{rid}/professional-report", json={"fields": {
-        "parent_a_rating": 5, "parent_b_rating": 7, "joint_rating": 6,
-        "parent_a_growth": "Use BIFF messages.\nUpdate the portal weekly.", "parent_b_growth": "Arrive on time.\nCheck portal daily.",
-        "conflict_pathway": "mediation"}})
-    assert prep.status_code == 200, prep.text
-    ok = pro.put(f"{api}/cases/{rid}/professional-report", json={
-        "fields": {"signature_name": signature, "professional_title": "Mediator", "professional_summary": "Neutral facilitation observations."},
-        "status": "final"})
-    assert ok.status_code == 200, ok.text
-    return ok.json()["report"]
+    """Walk the Legal Lens Report (Parts 1/2/3) to final: info -> approve every Part 2 row -> Part 3 -> sign. Returns the view."""
+    v = pro.get(f"{api}/cases/{rid}/legal-report")
+    assert v.status_code == 200, v.text
+    v = v.json()
+    act = lambda body: pro.post(f"{api}/cases/{rid}/legal-report/action", json=body)  # noqa: E731
+    r = act({"action": "set_info", "info": {"case_name": "In the interest of E.T.", "court": "285th District Court", "cause_number": "2026-CI-QA", "professional_name": signature, "role": "mediator",
+                                            "appointment": "Appointed by the court as mediator.", "scope": "Report on the parents' communication."}})
+    assert r.status_code == 200, r.text
+    for t in v["topics"]:
+        assert act({"action": "approve_row", "topic": t["key"]}).status_code == 200
+    r = act({"action": "set_part3", "part3": {"assessments_reviewed": "Both assessments and the Joint Report.", "observations": "Both parents describe the same goal for the child.",
+                                               "conclusions": "The difference is one of method, not goal.", "options": "A written communication protocol."}})
+    assert r.status_code == 200, r.text
+    r = act({"action": "finalize", "confirm": True, "name": signature})
+    assert r.status_code == 200, r.text
+    return r.json()

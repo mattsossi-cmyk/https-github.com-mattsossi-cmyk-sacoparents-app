@@ -33,22 +33,14 @@ class TestSampleLegalLensPDF:
         pages, text = _extract_text(r.content)
         assert len(pages) >= 2
         expected = [
-            "Case & Assessment Overview",
-            "Alignment Snapshot",
-            "Safety Screening",
-            "Parent A Perspective",
-            "Next developmental goal",
-            "Joint Co-Parenting Assessment",
-            "Child-Focused Legal Issues",
-            "Options & Resources",
-            "Conflict Resolution Pathways",
-            "SELECTED",
-            "Safety Override",
-            "Professional Legal Statement & Roadmap",
-            "30–90 Day Goals",
-            "Fewer transition disputes",
-            "Concise Court Summary",
-            "Professional Certification",
+            "How to read this report",
+            "Report information",
+            "Sources and completion",
+            "Part 1: Parental Statements",
+            "Part 2: Assessment Comparison",
+            "Part 3: Professional Findings",
+            "Limitations and attestation",
+            "Signed electronically by",
         ]
         missing = [e for e in expected if e not in text]
         assert not missing, f"Missing strings in Legal Lens PDF: {missing}"
@@ -56,9 +48,9 @@ class TestSampleLegalLensPDF:
     def test_brand_header_on_every_page(self):
         r = requests.get(f"{BASE}/api/joint/sample-legal-lens/pdf", timeout=60)
         pages, _ = _extract_text(r.content)
-        brand = "Starting With Alignment, Ending With Agreement"
+        brand = "SA CoParents Align"
         missing_pages = [i for i, p in enumerate(pages) if brand not in p]
-        assert not missing_pages, f"Brand header missing on pages: {missing_pages}"
+        assert not missing_pages, f"Brand footer missing on pages: {missing_pages}"
 
 
 # ---- Sample Co-Parenting Agreement (JSON + PDF) ----

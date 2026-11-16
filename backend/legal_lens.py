@@ -386,6 +386,8 @@ def _report_routes(s: LensStore, get_current_user) -> APIRouter:
     async def save_report(rid: str, body: ReportIn, user=Depends(get_current_user)):
         doc = await s.own_case(rid, user)
         rep = await s.get_or_create(doc, user)
+        if rep.get("format") == "lens_v2":
+            raise HTTPException(status_code=409, detail="This case uses the Legal Lens Report (Parts 1–3). Edit it at /cases/{id}/professional-report.")
         upd = sanitize_fields(body.fields)
         if body.status:
             apply_status(rep, upd, body.status)

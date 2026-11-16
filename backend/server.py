@@ -927,17 +927,17 @@ async def sample_agreement_pdf(inline: int = 0):
 
 @api.get("/joint/sample-legal-lens")
 async def sample_legal_lens_json():
-    from sample_legal_lens import sample_legal_lens
-    return sample_legal_lens()
+    from sample_lens_v2 import sample_view
+    return sample_view()
 
 
 @api.get("/joint/sample-legal-lens/pdf")
 async def sample_legal_lens_pdf(inline: int = 0):
-    from pdf_lens import build_legal_lens_pdf
-    from sample_legal_lens import sample_legal_lens
+    from pdf_lens_v2 import build_legal_report_pdf
+    from sample_lens_v2 import sample_view
     disposition = "inline" if inline else "attachment"
-    return Response(content=build_legal_lens_pdf(sample_legal_lens()), media_type="application/pdf",
-                    headers={"Content-Disposition": f'{disposition}; filename="sample-professional-report-legal-lens.pdf"'})
+    return Response(content=build_legal_report_pdf(sample_view()), media_type="application/pdf",
+                    headers={"Content-Disposition": f'{disposition}; filename="sample-legal-lens-report.pdf"'})
 
 
 @api.post("/joint/sample-legal-lens/email")
@@ -947,7 +947,7 @@ async def email_sample_legal_lens(body: EmailSampleIn):
         subject=f"Sample Legal Lens Review and Report to Court - {EMAIL_FROM_NAME}",
         html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
               "<p>Hello,</p><p>Here is the sample <strong>SA CoParents Legal Lens Review and Report to Court</strong> from SA CoParents Align — a fully completed, fictional example "
-              "of the professional legal report: Safety First, individual and joint co-parenting ratings, resources, Parent Alignment, Conflict Management, Roadmap and Professional Summary.</p>"
+              "of the Legal Lens Report: Part 1 what each parent says, Part 2 where the answers align or differ, Part 3 the appointed professional's findings.</p>"
               f'<p><a href="{app_url()}/samples/legal-lens-report" style="color:#5B2A86">View the sample online</a></p>'
               f'<p><a href="{app_url()}/api/joint/sample-legal-lens/pdf" style="color:#5B2A86">Download the sample PDF</a></p>'
               f'<p style="font-size:12px;color:#888">Sample uses fictional data. Sent by {escape(EMAIL_FROM_NAME)} via the public sample-sharing form.</p></td></tr></table>'))
@@ -2005,6 +2005,8 @@ from legal_report import build_router as _build_legal_router  # noqa: E402
 app.include_router(_build_legal_router(db, get_current_user, _log_lifecycle), prefix="/api")
 from legal_lens import build_router as _build_lens_router  # noqa: E402
 app.include_router(_build_lens_router(db, get_current_user, _log_lifecycle), prefix="/api")
+from lens_v2 import build_router as _build_lens_v2_router  # noqa: E402
+app.include_router(_build_lens_v2_router(db, get_current_user, _log_lifecycle), prefix="/api")
 from providers import build_router as _build_providers_router  # noqa: E402
 app.include_router(_build_providers_router(db, get_current_user), prefix="/api")
 from safety_screening import build_router as _build_safety_router  # noqa: E402

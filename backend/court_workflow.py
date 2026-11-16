@@ -398,7 +398,7 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
     if missing:
         raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge the three Important Notices before anything is finalized for the court")
     if (doc.get("professional_statement") or {}).get("status") != "ready":
-        raise HTTPException(status_code=400, detail="Mark the Professional Statement (Section 12 of the Professional Legal Report) ready before submitting")
+        raise HTTPException(status_code=400, detail="Sign and finalize the Legal Lens Report (Part 3 and attestation) before submitting")
     if not body.attest:
         raise HTTPException(status_code=400, detail="Please attest before submitting to the court")
     return court
@@ -1022,7 +1022,14 @@ async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False) -> tupl
     from pdf_lens import build_legal_lens_pdf
     rep = await db.professional_reports.find_one({"case_id": doc["id"]}, {"_id": 0})
     if not rep or rep.get("status") not in ("final", "submitted_to_court"):
-        raise HTTPException(status_code=400, detail="Finalize the Professional Legal Report (sign it in Section 11) before submitting to the court")
+        raise HTTPException(status_code=400, detail="Sign and finalize the Legal Lens Report before submitting to the court")
+    if rep.get("format") == "lens_v2":
+        from lens_v2 import court_summary_v2, frozen_view
+        from pdf_lens_v2 import build_legal_report_pdf
+        from safety_review import assert_export_clean
+        view = await frozen_view(db, rep, doc)
+        await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
+        return assert_export_clean(build_legal_report_pdf(view), "Legal Lens Report"), court_summary_v2(rep, {"part2": view["report"]["part2"], "topics": view["topics"]})
     summary = court_summary(rep)
     packets = await db.court_packets.find({"report_id": doc["id"], "frozen": True}, {"_id": 0, "submission_version": 1, "created_at": 1, "statement": 1, "legal_summary": 1}).to_list(100)
     view = {"report": rep, "readiness": readiness(doc), "classification": {"parent_a": classify_individual(rep.get("parent_a_rating")), "parent_b": classify_individual(rep.get("parent_b_rating")), "joint": classify_joint(rep.get("joint_rating"))},
@@ -1294,7 +1301,12 @@ def _statement_routes(c: Ctx) -> APIRouter:
         doc = await _own_case(db, rid, user)
         rep = await db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
         if not rep:
-            raise HTTPException(status_code=400, detail="Open the Professional Legal Report for this case first")
+            raise HTTPException(status_code=400, detail="Open the Legal Lens Report for this case first")
+        if rep.get("format") == "lens_v2":
+            from lens_v2 import frozen_view
+            from pdf_lens_v2 import build_legal_report_pdf
+            return Response(content=assert_export_clean(build_legal_report_pdf(await frozen_view(db, rep, doc)), "Legal Lens Report"), media_type="application/pdf",
+                            headers={"Content-Disposition": f'attachment; filename="legal-lens-report-{doc.get("case_code") or rid[:8]}.pdf"'})
         return Response(content=assert_export_clean(build_legal_lens_pdf(await _lens_view(db, rep, doc)), "Legal Lens report"), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="professional-legal-report-{doc.get("case_code") or rid[:8]}.pdf"'})
 

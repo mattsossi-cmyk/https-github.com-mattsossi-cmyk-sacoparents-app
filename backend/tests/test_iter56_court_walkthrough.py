@@ -117,7 +117,7 @@ def test_submit_without_finalize_first_then_with(flow):
     # Attempt submit without a ready statement
     bad = pro.post(f"{API}/joint/reports/{rid}/submit-to-court",
                    json={"attest": True, "include_legal_report": True})
-    assert bad.status_code == 400 and "Professional Statement" in bad.text
+    assert bad.status_code == 400 and "Legal Lens Report" in bad.text
 
 
 def test_statement_ready_then_submit_with_legal(flow):
@@ -172,12 +172,11 @@ def test_legal_pdf_and_sample_pdf(flow):
     text = _pdf_text(pdf.content)
     for needle in ("Individual Challenges & Growth", "Joint Co-Parenting Dynamic", "growth areas met ("):
         assert needle in text, f"missing {needle!r} in legal-lens PDF; got head={text[:400]!r}"
-    # public sample PDF
+    # public sample PDF (Legal Lens Report, Parts 1/2/3)
     sp = requests.get(f"{API}/joint/sample-legal-lens/pdf")
     assert sp.status_code == 200 and sp.headers["content-type"].startswith("application/pdf")
     stext = _pdf_text(sp.content)
-    assert "1 of 3 growth areas met (33%)" in stext, "sample PDF missing 33% caption"
-    assert "2 of 3 growth areas met (67%)" in stext, "sample PDF missing 67% caption"
+    assert "Part 2: Assessment Comparison" in stext and "Part 3: Professional Findings" in stext
 
 
 def test_submit_before_finalize_400(flow):
