@@ -247,3 +247,37 @@ def test_parent_statement_review_and_correction_blocks_signing():
     finalize_lens(API, pro, rid, "QA Corrections Pro")
     assert pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "too late now please"}).status_code == 409
     assert pa.get(f"{API}/joint/reports/{rid}/my-statement").json()["can_request"] is False
+
+
+def test_correction_digest_runs_daily_via_follow_up_cron():
+    """While a parent correction request is open, the daily cron emails the professional once per day; answered requests stop it."""
+    import os, time, pymongo
+    from datetime import datetime, timezone
+    CRON = {"Authorization": f"Bearer {os.environ['WEBHOOK_CRON_SECRET']}", "Content-Type": "application/json"}
+    pro, pa, _pb, d, _ = completed_case(API)
+    rid = d["id"]
+    pro.get(f"{API}/cases/{rid}/legal-report")
+    key = pa.get(f"{API}/joint/reports/{rid}/my-statement").json()["items"][0]["key"]
+    assert pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "Please change daily to weekly."}).status_code == 200
+    pro_id = pro.get(f"{API}/auth/me").json()["id"]
+    db = pymongo.MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+    today = datetime.now(timezone.utc).date().isoformat()
+    db.cron_runs.delete_many({"job": "correction-digest-sent", "pro_id": pro_id})
+    assert requests.post(f"{API}/cron/follow-up-reminder", json={"run_id": f"cd-{uuid.uuid4().hex}"}).status_code == 401
+    assert requests.post(f"{API}/cron/follow-up-reminder", json={"run_id": f"cd-{uuid.uuid4().hex}"}, headers=CRON).status_code == 200
+    for _ in range(40):
+        row = db.cron_runs.find_one({"job": "correction-digest-sent", "pro_id": pro_id, "day": today})
+        if row:
+            break
+        time.sleep(0.5)
+    assert row and row["count"] == 1, "digest should be recorded for the professional"
+    requests.post(f"{API}/cron/follow-up-reminder", json={"run_id": f"cd-{uuid.uuid4().hex}"}, headers=CRON)
+    time.sleep(3)
+    assert db.cron_runs.count_documents({"job": "correction-digest-sent", "pro_id": pro_id, "day": today}) == 1, "one digest per professional per day"
+    # answered -> nothing left to digest
+    cid = pro.get(f"{API}/cases/{rid}/legal-report").json()["corrections"][0]["id"]
+    assert _act(pro, rid, {"action": "resolve_correction", "correction_id": cid, "resolution": "declined", "note": "The source answer says daily; left as is."}).status_code == 200
+    db.cron_runs.delete_many({"job": "correction-digest-sent", "pro_id": pro_id})
+    requests.post(f"{API}/cron/follow-up-reminder", json={"run_id": f"cd-{uuid.uuid4().hex}"}, headers=CRON)
+    time.sleep(3)
+    assert db.cron_runs.count_documents({"job": "correction-digest-sent", "pro_id": pro_id}) == 0

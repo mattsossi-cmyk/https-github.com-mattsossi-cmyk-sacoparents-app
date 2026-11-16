@@ -130,6 +130,8 @@ async def cron_follow_up_reminder(request: Request):
     asyncio.create_task(run_invite_reminders())
     from link_nudges import run_unopened_link_nudges
     asyncio.create_task(run_unopened_link_nudges())
+    from correction_digest import run_correction_digests
+    asyncio.create_task(run_correction_digests())
     # Retention Engine (retention.run_retention) is built but intentionally NOT scheduled — owner has it PAUSED pending report sign-off.
     return ack
 
