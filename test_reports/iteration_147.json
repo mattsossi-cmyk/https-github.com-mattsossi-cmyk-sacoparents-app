@@ -1,0 +1,39 @@
+{
+  "summary": "Tested Admin Report Menus (backend + UI), draft builder pickup, finalized-report freeze, reset, and the Exhibit A auto tour for parent and judge. Backend: 33/34 pass, including the regression suites iter153, court_workflow and iter155. The one failure is an edge-case bug: saving empty menus brings the seed back. Admin UI, builder pickup and reset all work. Auto tour was BROKEN in preview: it never auto-opened for parent or judge (React StrictMode double effect). Fixed in ExhibitAGuide.jsx and re-verified: it opens once for the parent and the judge, does not open after a reload, does not open for the professional or on sample pages, and the manual button still works.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "lens_v3_html.M() / PUT /api/admin/report-menus", "issue": "M(key) falls back to the package seed whenever the stored list is empty (`if m and m.get(key)`). So if an admin saves resources=[] and roster=[], the seed 'Helping Children Cope with Divorce' (hcc) comes back in every draft builder, and it would also be frozen into finalized snapshots. Meanwhile GET /admin/report-menus shows an empty list. Fix: `if m and key in m: return m[key]`. Test: test_iter156_report_menus.py::test_empty_resources_not_resurrected."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ExhibitAGuide auto tour", "issue": "FIXED BY TESTER. The tour never auto-opened. The effect wrote localStorage seenKey BEFORE the 600ms timer. React.StrictMode (preview runs craco start) runs effects twice, and the cleanup cleared the first timer. On the second run the key already existed and the effect returned early, so the key was marked seen but the dialog never showed. Moved localStorage.setItem into the timer callback. Re-verified for parent and judge.", "selector": "[data-testid='exhibit-a-guide']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Builder Resources section (roster row)", "issues": ["A roster entry with an empty 'For' field shows a dangling separator: 'UI QA Pro · Mediator, JD (roster) — · 210-555-0000'. Hide the '— forText' part when it is empty."]},
+      {"screen": "Exhibit A guide", "issues": ["The auto-note 'Shown once, the first time you open a released report…' also appears when the user reopens the tour with the manual button, because it is gated on the autoOpen prop rather than on whether the tour actually opened automatically. The same wording also shows for judges, who open a submitted case, not a 'released report'."]},
+      {"screen": "Admin Report Menus", "issues": ["Keys for new rows come from placeholders (option-8, resource-2, pro-3) rather than the entered name. This works, but the keys mean nothing in the stored data."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter156_report_menus.py", "/app/test_reports/pytest/pytest_iter156.xml"],
+  "action_items": [
+    "Fix M() in lens_v3_html.py so an empty admin list is respected (use `key in m`, not truthiness).",
+    "Show exhibit-a-guide-auto-note only when the tour opened automatically, and adjust the wording for judges.",
+    "Hide the empty forText separator for roster rows in ResourcesSec (BuilderB.jsx).",
+    "Keep the ExhibitAGuide.jsx StrictMode fix (seenKey written inside the timer)."
+  ],
+  "critical_code_review_comments": [
+    "ExhibitAGuide: the seenKey fallback `exhibitA_tour:anon` would use up the tour for everyone if `user` were not loaded yet. Gate autoOpen on user?.id.",
+    "report_menus._current and load_menus duplicate the same merge logic. Extract one helper.",
+    "The admin menus are one global document. Concurrent test suites (iter155 and iter156) both edit and reset it, so parallel xdist runs can race. Both suites passed this run."
+  ],
+  "updated_files": ["/app/frontend/src/components/legalreport/ExhibitAGuide.jsx", "/app/backend/tests/test_iter156_report_menus.py"],
+  "success_rate": {"backend": "97% (33/34)", "frontend": "100% after the tester fix (the auto tour failed before the fix)"},
+  "seed_data_creation": "None new for UI. Reused the iteration-145 cases (i154.*.f808c9@qa-smoke-sacp.com from /tmp/iter154.json). Backend tests created throwaway example.com completed cases via casekit. The admin menus were reset to the seed at the end (verified: customized=false, 7 options, hcc, brad and kelly). The draft 426f8e09 resource selections were toggled back off.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin: smoke139.admin@qa-smoke-sacp.com. Parent i154.rpa.f808c9@ for released /joint/a0e1695d-bb04-4767-952f-c9138ff668a9. Judge i154.judge.f808c9@ for /court/case/48a2c302-73f9-44ba-9d90-6c67b32ea0bd. Draft builder: pro i154.pro.f808c9@ at /cases/426f8e09-582c-4b24-abfe-fddf9ea3978b/professional-report. Each browser_automation call gets a fresh localStorage. Builder checkboxes are controlled (they update after the API call): use click() and then wait, not check(). Always POST /api/admin/report-menus/reset after editing the menus.",
+  "rca of the issue": "Auto tour: useEffect set localStorage before scheduling setTimeout. Under StrictMode the mount -> cleanup -> mount cycle cleared the timer, and the second mount found the key already set. Mitigation applied: write the key inside the timer callback."
+}

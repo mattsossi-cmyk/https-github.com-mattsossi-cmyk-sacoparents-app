@@ -30,8 +30,9 @@ function Row({ item, fields, onChange, onRemove, testId, locked, verify }) {
   );
 }
 
-function Group({ title, hint, items, fields, setItems, prefix, add, lockedKeys = [], verify }) {
-  const upd = (i, v) => setItems(items.map((x, j) => (j === i ? v : x)));
+function Group({ title, hint, items, fields, setItems, prefix, add, lockedKeys = [], verify, rekey }) {
+  // New rows take their key from the name as it is typed; saved rows keep their key.
+  const upd = (i, v) => setItems(items.map((x, j) => (j === i ? (v._fresh && v.name ? { ...v, key: rekey(v.name, [x]) } : v) : x)));
   return (
     <section className="space-y-2" data-testid={`${prefix}-group`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">{title}</h3><p className="text-xs text-muted-foreground">{hint}</p></div>
@@ -58,7 +59,7 @@ export function AdminReportMenus() {
     setBusy(true);
     try { const r = await api.post("/admin/report-menus/reset"); setM(r.data); toast.success("Menus reset to the package seed."); } catch (e) { toast.error(formatApiError(e)); } finally { setBusy(false); }
   };
-  const newKey = (name) => { let k = slug(name); const all = [...m.options, ...m.resources, ...m.roster].map((x) => x.key); while (all.includes(k)) k = `${k}2`; return k; };
+  const newKey = (name, exclude = []) => { let k = slug(name); const all = [...m.options, ...m.resources, ...m.roster].filter((x) => !exclude.includes(x)).map((x) => x.key); while (all.includes(k)) k = `${k}2`; return k; };
   return (
     <div className="space-y-6" data-testid="admin-report-menus">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,9 +69,9 @@ export function AdminReportMenus() {
           <Button size="sm" onClick={save} disabled={busy} data-testid="rm-save-btn"><Save className="h-4 w-4 mr-1" /> Save menus</Button>
         </div>
       </div>
-      <Group title="Options for the parties and the Court" hint="Report page 2. The seven seeded options can be edited, not removed." items={m.options} fields={OPT_FIELDS} setItems={(v) => setM({ ...m, options: v })} prefix="rm-opt" lockedKeys={m.seeded_option_keys} add={() => ({ key: newKey(`option-${m.options.length + 1}`), name: "", short: "", what: "" })} />
-      <Group title="Resource Directory" hint="Report page 3. Only verified entries with a verification date can be listed." items={m.resources} fields={RES_FIELDS} setItems={(v) => setM({ ...m, resources: v })} prefix="rm-res" verify add={() => ({ key: newKey(`resource-${m.resources.length + 1}`), name: "", forText: "", contact: "", verified: false, verified_on: "" })} />
-      <Group title="Professional Roster" hint="Printed as 'Name · Role, credentials' with 'Relationship: disclosure'. Verified entries need a role and a disclosure." items={m.roster} fields={ROS_FIELDS} setItems={(v) => setM({ ...m, roster: v })} prefix="rm-ros" verify add={() => ({ key: newKey(`pro-${m.roster.length + 1}`), name: "", role: "", credentials: "", forText: "", contact: "", disclosure: "", verified: false, verified_on: "" })} />
+      <Group title="Options for the parties and the Court" hint="Report page 2. The seven seeded options can be edited, not removed." items={m.options} fields={OPT_FIELDS} setItems={(v) => setM({ ...m, options: v })} prefix="rm-opt" lockedKeys={m.seeded_option_keys} rekey={newKey} add={() => ({ key: newKey(`option-${m.options.length + 1}`), name: "", short: "", what: "", _fresh: true })} />
+      <Group title="Resource Directory" hint="Report page 3. Only verified entries with a verification date can be listed." items={m.resources} fields={RES_FIELDS} setItems={(v) => setM({ ...m, resources: v })} prefix="rm-res" verify rekey={newKey} add={() => ({ key: newKey(`resource-${m.resources.length + 1}`), name: "", forText: "", contact: "", verified: false, verified_on: "", _fresh: true })} />
+      <Group title="Professional Roster" hint="Printed as 'Name · Role, credentials' with 'Relationship: disclosure'. Verified entries need a role and a disclosure." items={m.roster} fields={ROS_FIELDS} setItems={(v) => setM({ ...m, roster: v })} prefix="rm-ros" verify rekey={newKey} add={() => ({ key: newKey(`pro-${m.roster.length + 1}`), name: "", role: "", credentials: "", forText: "", contact: "", disclosure: "", verified: false, verified_on: "", _fresh: true })} />
       <p className="text-xs text-muted-foreground">SA CoParents platform resources ({(m.platform || []).map((p) => p.name).join(", ")}) are fixed: free, optional, never required.</p>
     </div>
   );

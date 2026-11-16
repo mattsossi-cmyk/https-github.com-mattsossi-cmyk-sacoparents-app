@@ -17,7 +17,7 @@ def set_menus(m: dict | None) -> None:
 def M(key: str) -> list:
     """Current menu (admin-edited or frozen in a snapshot), else the package seed."""
     m = _MENUS.get()
-    if m and m.get(key):
+    if m and key in m and m[key] is not None:
         return m[key]
     return {"options": OPTIONS, "resources": RESOURCES, "platform": PLATFORM}[key]
 

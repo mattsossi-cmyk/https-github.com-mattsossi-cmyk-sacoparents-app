@@ -14,20 +14,25 @@ const STEPS = [
 export function ExhibitAGuide({ variant = "button", className = "", autoOpen = false, seenKey = "" }) {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const manual = () => { setAuto(false); setI(0); setOpen(true); };
   useEffect(() => {
     if (!autoOpen || !seenKey) return;
     try {
       if (localStorage.getItem(seenKey)) return;
-      localStorage.setItem(seenKey, new Date().toISOString());
     } catch { return; }
-    const t = setTimeout(() => { setI(0); setOpen(true); }, 600);
+    // Mark as seen only when the tour actually opens (StrictMode/dev double-runs effects and clears the first timer).
+    const t = setTimeout(() => {
+      try { localStorage.setItem(seenKey, new Date().toISOString()); } catch { /* storage unavailable */ }
+      setAuto(true); setI(0); setOpen(true);
+    }, 600);
     return () => clearTimeout(t);
   }, [autoOpen, seenKey]);
   const s = STEPS[i];
   const sample = `${process.env.REACT_APP_BACKEND_URL}/api/joint/sample-exhibit-a/pdf?inline=1`;
   const trigger = variant === "hb"
-    ? <button type="button" className={`hb ghost ${className}`} onClick={() => { setI(0); setOpen(true); }} data-testid="exhibit-a-guide-btn"><BookOpen size={14} /> How to read Exhibit A</button>
-    : <button type="button" className={`inline-flex items-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold hover:bg-secondary ${className}`} onClick={() => { setI(0); setOpen(true); }} data-testid="exhibit-a-guide-btn"><BookOpen className="h-4 w-4" /> How to read Exhibit A</button>;
+    ? <button type="button" className={`hb ghost ${className}`} onClick={manual} data-testid="exhibit-a-guide-btn"><BookOpen size={14} /> How to read Exhibit A</button>
+    : <button type="button" className={`inline-flex items-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-sm font-semibold hover:bg-secondary ${className}`} onClick={manual} data-testid="exhibit-a-guide-btn"><BookOpen className="h-4 w-4" /> How to read Exhibit A</button>;
   return (
     <>
       {trigger}
@@ -38,7 +43,7 @@ export function ExhibitAGuide({ variant = "button", className = "", autoOpen = f
             <DialogDescription className="sr-only">A short guided tour of how to read Exhibit A's colour-coded comparison.</DialogDescription>
           </DialogHeader>
           <div className="flex gap-1 mb-1" aria-hidden="true">{STEPS.map((_, n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= i ? "bg-brand-purple" : "bg-secondary"}`} />)}</div>
-          {autoOpen && i === 0 && <p className="text-xs text-muted-foreground" data-testid="exhibit-a-guide-auto-note">Shown once, the first time you open a released report. You can reopen it any time from "How to read Exhibit A".</p>}
+          {auto && i === 0 && <p className="text-xs text-muted-foreground" data-testid="exhibit-a-guide-auto-note">Shown once, the first time you open this report. You can reopen it any time from "How to read Exhibit A".</p>}
           <h3 className="font-semibold text-base" data-testid="exhibit-a-guide-title">{s.t}</h3>
           <p className="text-sm text-muted-foreground" data-testid="exhibit-a-guide-body">{s.b}</p>
           {s.pills && (
