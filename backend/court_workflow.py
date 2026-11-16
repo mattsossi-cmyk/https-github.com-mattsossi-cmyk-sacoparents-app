@@ -398,7 +398,7 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
     if missing:
         raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge the three Important Notices before anything is finalized for the court")
     if (doc.get("professional_statement") or {}).get("status") != "ready":
-        raise HTTPException(status_code=400, detail="Mark the Professional Statement ready before submitting")
+        raise HTTPException(status_code=400, detail="Mark the Professional Statement (Section 12 of the Professional Legal Report) ready before submitting")
     if not body.attest:
         raise HTTPException(status_code=400, detail="Please attest before submitting to the court")
     return court
@@ -807,11 +807,11 @@ async def run_hearing_reminders(db, send_email, app_url, email_from_name, logger
             if pro.get("email"):
                 await send_email(to=pro["email"], case_id=x.get("case_id") or x["id"], kind="hearing_reminder", to_role="Professional", subject=f"Hearing in {days} days - Cause No. {x['cause_number']} not yet submitted",
                                  html=(head + f"<p>Hi {escape(pro.get('name', ''))},</p><p>The hearing for Cause No. {cause} ({escape(x.get('court_name') or 'court')}) is on <strong>{x['hearing_date']}</strong>. "
-                                       "The Joint Alignment Report and Professional Assessment Statement have not yet been submitted to the court.</p>"
+                                       "The Professional Legal Report (with your Professional Statement) and the Joint Alignment Report have not yet been submitted to the court.</p>"
                                        f'<p><a href="{app_url()}/orders" style="color:#5B2A86">Open Court Orders</a></p>' + foot))
             await send_email(to=x["judge_email"], case_id=x.get("case_id") or x["id"], kind="hearing_reminder", to_role="Court", subject=f"Hearing in {days} days - Cause No. {x['cause_number']} awaiting submission",
                              html=(head + f"<p>Your Honor,</p><p>The hearing for Cause No. {cause} is on <strong>{x['hearing_date']}</strong>. The referred professional, {escape(x.get('professional_name', ''))}, "
-                                   "has not yet submitted the Joint Alignment Report and Professional Assessment Statement. The professional has been reminded as well.</p>"
+                                   "has not yet submitted the Professional Legal Report and Joint Alignment Report. The professional has been reminded as well.</p>"
                                    f'<p><a href="{app_url()}/court-dashboard" style="color:#5B2A86">Open Court Dashboard</a></p>' + foot))
         except Exception as exc:
             logger.warning("hearing reminder failed for %s: %s", x["id"], exc)
@@ -1007,21 +1007,31 @@ def _org_key(user: dict) -> str:
     return ((user.get("profile") or {}).get("organization") or "").strip().lower()
 
 
+def statement_view(doc: dict, level_hist: list | None = None, compare: dict | None = None) -> dict | None:
+    """The Professional Statement block folded into the one Professional Legal Report PDF (None when nothing has been written yet)."""
+    st = doc.get("professional_statement") or {}
+    if not any(st.get(k) for k in STATEMENT_FIELDS) and not st.get("framework"):
+        return None
+    return {"statement": st, "findings": joint_findings(doc), "level_history": level_hist or [], "compare": compare, "attestation_text": STATEMENT_ATTESTATION}
+
+
 async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False) -> tuple[bytes, dict]:
-    """Finalized Professional Evaluation Report PDF + court-safe summary snapshot for a frozen court submission."""
+    """Finalized Professional Legal Report PDF (Legal Lens sections + Professional Statement) + court-safe summary snapshot for a frozen court submission."""
     from legal_lens import classify_individual, classify_joint, court_summary, readiness
     from legal_lens import INTRO_TEXT, SAFETY_ALERT
     from pdf_lens import build_legal_lens_pdf
     rep = await db.professional_reports.find_one({"case_id": doc["id"]}, {"_id": 0})
     if not rep or rep.get("status") not in ("final", "submitted_to_court"):
-        raise HTTPException(status_code=400, detail="Finalize the Professional Evaluation Report before attaching it to a court submission")
+        raise HTTPException(status_code=400, detail="Finalize the Professional Legal Report (sign it in Section 11) before submitting to the court")
+    summary = court_summary(rep)
+    packets = await db.court_packets.find({"report_id": doc["id"], "frozen": True}, {"_id": 0, "submission_version": 1, "created_at": 1, "statement": 1, "legal_summary": 1}).to_list(100)
     view = {"report": rep, "readiness": readiness(doc), "classification": {"parent_a": classify_individual(rep.get("parent_a_rating")), "parent_b": classify_individual(rep.get("parent_b_rating")), "joint": classify_joint(rep.get("joint_rating"))},
             "notes": {"tagline": "SA CoParents — Starting With Alignment, Ending With Agreement", "safety": "Safety findings may alter or override ordinary co-parenting, mediation, communication, or joint-process recommendations.",
                       "rating": "The rating does not automatically determine the process. Safety screening, professional judgment, court orders, and the specific needs of the child remain controlling considerations.",
                       "alert": SAFETY_ALERT, "intro": INTRO_TEXT},
-            "case": {"id": doc["id"], "case_code": doc.get("case_code"), "child_name": doc.get("child_name"), "subject_label": doc.get("subject_label")}}
+            "case": {"id": doc["id"], "case_code": doc.get("case_code"), "child_name": doc.get("child_name"), "subject_label": doc.get("subject_label")},
+            "statement": statement_view(doc, level_history(packets), await _compare_rows(db, doc, summary))}
     await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
-    summary = court_summary(rep)
     rb = rep.get("research_base") or {}
     if include_sources and rb.get("citations"):
         summary["research_sources"] = {"citations": rb["citations"][:10], "fetched_at": rb.get("fetched_at"), "model": rb.get("model"),
@@ -1155,12 +1165,12 @@ async def _compare_rows(db, doc: dict, legal_summary: dict | None) -> dict | Non
     return {"prev": hist[-1], "cur": cur}
 
 
-async def _submission_pdfs(db, doc: dict, pro: dict, app_url, include_legal: bool, include_sources: bool = False) -> tuple[bytes, bytes, bytes | None, dict | None]:
-    """Joint Report PDF, Professional Statement PDF and (optionally) the finalized Legal Lens PDF + court-safe summary."""
+async def _submission_pdfs(db, doc: dict, pro: dict, app_url, include_sources: bool = False) -> tuple[bytes, bytes, dict]:
+    """Joint Report PDF + the ONE Professional Legal Report PDF (Legal Lens sections with the Professional Statement folded in) + court-safe summary."""
     joint_pdf = build_joint_pdf({**generate_joint_report(doc), "professional": {"name": pro["name"], "credentials_verified": pro["credentials_verified"]},
                                  "verify": {"case_code": doc.get("case_code"), "url": f"{app_url()}/verify?code={doc.get('case_code')}"}})
-    legal_pdf, legal_summary = (await _legal_pdf_bytes(db, doc, include_sources)) if include_legal else (None, None)
-    return joint_pdf, _statement_pdf_bytes(doc, pro, await _compare_rows(db, doc, legal_summary)), legal_pdf, legal_summary
+    legal_pdf, legal_summary = await _legal_pdf_bytes(db, doc, include_sources)
+    return joint_pdf, legal_pdf, legal_summary
 
 
 async def _persist_submission(db, s: Submission, doc: dict, combined: bytes, legal_pdf: bytes | None, agreement_pdf: bytes | None = None) -> dict:
@@ -1188,8 +1198,8 @@ def _submission_email_html(user: dict, court: dict, version: int, app_url, email
     if ai_disclosure:
         summary += f'<p style="margin:12px 0 0;font-size:12px;color:#555;font-style:italic">{escape(ai_disclosure)}</p>'
     return ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
-            f"<p>Your Honor,</p><p>{escape(user.get('name', ''))} has submitted the Joint Alignment Report and Professional Assessment Statement for Cause No. {escape(court.get('cause_number', ''))}"
-            f" (version {version}). Both documents are locked and hash-sealed; open them in your Court Dashboard.</p>{summary}"
+            f"<p>Your Honor,</p><p>{escape(user.get('name', ''))} has submitted the Professional Legal Report and the Joint Alignment Report for Cause No. {escape(court.get('cause_number', ''))}"
+            f" (version {version}). The documents are locked and hash-sealed; open them in your Court Dashboard.</p>{summary}"
             f'<p><a href="{app_url()}/court-dashboard" style="color:#5B2A86">Open the Court Dashboard</a></p>'
             f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)}.</p></td></tr></table>')
 
@@ -1277,11 +1287,16 @@ def _statement_routes(c: Ctx) -> APIRouter:
 
     @r.get("/joint/reports/{rid}/professional-statement.pdf")
     async def statement_pdf(rid: str, user=Depends(get_current_user)):
+        """The one Professional Legal Report PDF (Legal Lens sections + Professional Statement) — kept at the old address for existing links."""
+        from legal_lens import _lens_view
+        from pdf_lens import build_legal_lens_pdf
+        from safety_review import assert_export_clean
         doc = await _own_case(db, rid, user)
-        if not doc.get("professional_statement"):
-            raise HTTPException(status_code=400, detail="Write the Professional Statement first")
-        return Response(content=_statement_pdf_bytes(doc, await pro_profile(doc["professional_id"])), media_type="application/pdf",
-                        headers={"Content-Disposition": f'attachment; filename="professional-statement-{doc.get("case_code") or rid[:8]}.pdf"'})
+        rep = await db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
+        if not rep:
+            raise HTTPException(status_code=400, detail="Open the Professional Legal Report for this case first")
+        return Response(content=assert_export_clean(build_legal_lens_pdf(await _lens_view(db, rep, doc)), "Legal Lens report"), media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="professional-legal-report-{doc.get("case_code") or rid[:8]}.pdf"'})
 
     return r
 
@@ -1320,17 +1335,17 @@ def _submit_routes(c: Ctx) -> APIRouter:
 
 
 async def _build_bundle(db, doc: dict, pro: dict, app_url, user: dict, body: SubmitIn) -> dict:
-    """All PDFs for one submission (statement + joint OR individual perspective reports; Legal Lens / Agreement only when explicitly selected) and the merged packet."""
+    """All PDFs for one submission: the Professional Legal Report (one document) + joint OR individual perspective reports; Agreement only when explicitly selected; and the merged packet."""
     mode = resolve_packet_mode(doc, body.packet_mode)
-    joint_pdf, stmt_pdf, legal_pdf, legal_summary = await _submission_pdfs(db, doc, pro, app_url, body.include_legal_report, body.include_research_sources)
+    joint_pdf, legal_pdf, legal_summary = await _submission_pdfs(db, doc, pro, app_url, body.include_research_sources)
     if mode == "individual":
         from pdf_individual import build_individual_reports_pdf
         from safety_review import assert_export_clean
         joint_pdf = assert_export_clean(build_individual_reports_pdf(doc, pro), "Individual Perspective Reports")
     agreement_pdf, agreement_card = await _agreement_pdf_bytes(db, doc, user, body.agreement_report_id)
     from safety_review import assert_export_clean
-    combined = assert_export_clean(merge_pdfs([stmt_pdf, joint_pdf] + ([legal_pdf] if legal_pdf else []) + ([agreement_pdf] if agreement_pdf else [])), "Court packet")
-    return {"mode": mode, "joint_pdf": joint_pdf, "stmt_pdf": stmt_pdf, "legal_pdf": legal_pdf, "legal_summary": legal_summary, "agreement_pdf": agreement_pdf, "agreement_card": agreement_card, "combined": combined}
+    combined = assert_export_clean(merge_pdfs([legal_pdf, joint_pdf] + ([agreement_pdf] if agreement_pdf else [])), "Court packet")
+    return {"mode": mode, "joint_pdf": joint_pdf, "stmt_pdf": legal_pdf, "legal_pdf": legal_pdf, "legal_summary": legal_summary, "agreement_pdf": agreement_pdf, "agreement_card": agreement_card, "combined": combined}
 
 
 def _build_submission(rid: str, user: dict, court: dict, doc: dict, version: int, b: dict) -> Submission:
@@ -1343,11 +1358,10 @@ def _build_submission(rid: str, user: dict, court: dict, doc: dict, version: int
 
 
 async def _log_submission(c: Ctx, rid: str, user: dict, court: dict, version: int, sub: dict, b: dict) -> None:
-    extras = ("" if not b["legal_pdf"] else " + Professional Legal Report") + ("" if not b["agreement_pdf"] else " + Co-Parenting Agreement")
+    extras = "" if not b["agreement_pdf"] else " + Co-Parenting Agreement"
     main = "Individual Perspective Reports" if b.get("mode") == "individual" else "Joint Report"
-    await c.log_report_event(rid, f"Submitted {main} + Professional Statement{extras} to {court.get('court_name') or 'the court'} (v{version}, SHA-256 {sub['sha256'][:12]}…)", user)
-    if b["legal_pdf"]:
-        await c.log_report_event(rid, "LEGAL_REPORT_SHARED", user)
+    await c.log_report_event(rid, f"Submitted Professional Legal Report + {main}{extras} to {court.get('court_name') or 'the court'} (v{version}, SHA-256 {sub['sha256'][:12]}…)", user)
+    await c.log_report_event(rid, "LEGAL_REPORT_SHARED", user)
 
 
 async def _notify_court(c: Ctx, user: dict, court: dict, doc: dict, version: int, legal_summary: dict | None) -> None:

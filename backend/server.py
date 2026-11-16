@@ -25,7 +25,7 @@ from joint_engine import SAMPLE_SCENARIOS, generate_agreement, sample_mediation_
 from joint_pause import assert_joint_open as _assert_joint_open, parent_view as _pause_view
 
 
-from sample_professional_report import sample_judicial_case, sample_professional_report
+from sample_professional_report import sample_judicial_case
 
 from pdf_report import build_joint_pdf, build_agreement_pdf, build_case_pdf, build_methodology_pdf, build_session_prep_pdf, build_communications_log_pdf, verify_qr_png
 
@@ -894,32 +894,6 @@ async def list_sample_reports():
 
 class EmailSampleIn(BaseModel):
     email: EmailStr
-
-
-@api.get("/joint/sample-professional-report")
-async def sample_professional_report_json():
-    return sample_professional_report()
-
-
-@api.get("/joint/sample-professional-report/pdf")
-async def sample_professional_report_pdf():
-    from pdf_report import build_professional_statement_pdf
-    return Response(content=build_professional_statement_pdf(sample_professional_report()), media_type="application/pdf",
-                    headers={"Content-Disposition": 'attachment; filename="sample-professional-report.pdf"'})
-
-
-@api.post("/joint/sample-professional-report/email")
-async def email_sample_professional_report(body: EmailSampleIn):
-    await send_email(
-        to=str(body.email).lower(),
-        subject=f"Sample Professional Report (legal) - {EMAIL_FROM_NAME}",
-        html=('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif">'
-              "<p>Hello,</p><p>Here is the sample <strong>Professional Report</strong> from SA CoParents Align — the single legal deliverable a professional submits to the court, "
-              "with the parents' Joint Report findings infused, the Co-Parenting Ability Level, Parent Alignment, options and resources, and conflict-management techniques.</p>"
-              f'<p><a href="{app_url()}/samples/legal-lens-report" style="color:#5B2A86">View the sample online</a></p>'
-              f'<p><a href="{app_url()}/api/joint/sample-legal-lens/pdf" style="color:#5B2A86">Download the sample PDF</a></p>'
-              f'<p style="font-size:12px;color:#888">Sample uses fictional data. Sent by {escape(EMAIL_FROM_NAME)} via the public sample-sharing form.</p></td></tr></table>'))
-    return {"ok": True}
 
 
 @api.get("/joint/sample-foundation-statement")

@@ -157,3 +157,18 @@ def complete_both(api: str, pro: requests.Session, rid: str, invitations: list) 
         fill(api, s, rid, "alpha" if role == "a" else "beta")
         sessions[role] = s
     return sessions["a"], sessions["b"]
+
+
+def finalize_lens(api: str, pro: requests.Session, rid: str, signature: str = "QA Court Pro") -> dict:
+    """Bootstrap + finalize the Legal Lens (Professional Legal Report) so the merged court packet can be built."""
+    assert pro.get(f"{api}/cases/{rid}/professional-report").status_code == 200
+    prep = pro.put(f"{api}/cases/{rid}/professional-report", json={"fields": {
+        "parent_a_rating": 5, "parent_b_rating": 7, "joint_rating": 6,
+        "parent_a_growth": "Use BIFF messages.\nUpdate the portal weekly.", "parent_b_growth": "Arrive on time.\nCheck portal daily.",
+        "conflict_pathway": "mediation"}})
+    assert prep.status_code == 200, prep.text
+    ok = pro.put(f"{api}/cases/{rid}/professional-report", json={
+        "fields": {"signature_name": signature, "professional_title": "Mediator", "professional_summary": "Neutral facilitation observations."},
+        "status": "final"})
+    assert ok.status_code == 200, ok.text
+    return ok.json()["report"]

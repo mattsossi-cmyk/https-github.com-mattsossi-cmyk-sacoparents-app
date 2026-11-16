@@ -6,7 +6,7 @@ import pymongo
 import pytest
 import requests
 
-from casekit import new_user, complete_both, ref_parents
+from casekit import new_user, complete_both, ref_parents, finalize_lens
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or "https://align-report.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -61,7 +61,8 @@ def test_case_created_from_referral_carries_court(flow) -> None:
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["court"]["cause_number"] == "2026-CI-09090" and d["court_stage"]["index"] == 1  # accepted, links not yet sent
-    assert pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").json() == {"ok": True, "sent": 2}
+    inv = pro.post(f"{API}/professional/court-referrals/{ref['id']}/send-invites").json()
+    assert inv["ok"] is True and inv["sent"] == 2
     d = pro.get(f"{API}/joint/reports/{ref['case_id']}").json()
     assert d["court_stage"]["index"] == 2
     ref["invitations"] = pro.get(f"{API}/professional/court-referrals/{ref['id']}/invites").json()["invitations"]
@@ -80,6 +81,9 @@ def test_statement_blocks_custody_language_and_marks_ready(flow) -> None:
     assert pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**STMT, "next_steps": "", "status": "ready"}).status_code == 400
     ok = pro.put(f"{API}/joint/reports/{rid}/professional-statement", json={**STMT, "status": "ready"})
     assert ok.status_code == 200 and ok.json()["stage"]["index"] == 5
+    # merged report: statement is Section 12 of the Professional Legal Report, so the Legal Lens must exist/finalize first
+    assert pro.post(f"{API}/joint/reports/{rid}/submit-to-court", json={"attest": True}).status_code == 400
+    finalize_lens(API, pro, rid)
     pdf = pro.get(f"{API}/joint/reports/{rid}/professional-statement.pdf")
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
 
@@ -107,7 +111,7 @@ def test_submit_freezes_and_judge_sees(flow) -> None:
     dash2 = {p["id"]: p for p in judge.get(f"{API}/court-dashboard/packets").json()["packets"]}
     assert dash2[s["packet_id"]]["superseded"] and dash2[sub2["packet_id"]].get("superseded") is not True
     act = pro.get(f"{API}/joint/reports/{rid}/activity").json()
-    assert sum(1 for e in act["lifecycle"] if "Submitted Joint Report" in e["action"]) == 2
+    assert sum(1 for e in act["lifecycle"] if "Submitted Professional Legal Report + Joint Report" in e["action"]) == 2
     assert judge.get(f"{API}/court-dashboard/referrals").json()[0]["status"] == "submitted"
 
 

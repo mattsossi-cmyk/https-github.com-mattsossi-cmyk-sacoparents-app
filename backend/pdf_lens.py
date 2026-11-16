@@ -3,6 +3,7 @@ from fpdf import FPDF
 from fpdf.fonts import FontFace
 
 from pdf_report import FONT, PURPLE, TEAL, BLUE, GREEN, GRAY, DARK, BODY, _s, _body, _stmt_text, _lens_heading, _lens_subhead, _lens_table, _lens_individual_scale, _lens_joint_scale, _legal_kv, _new_pdf
+from pdf_report import _label, _statement_compare, _statement_framework, _statement_level_history, _stmt_list
 from safety_import import screening_summary
 
 GOLD_FILL, PURPLE_FILL, TEAL_FILL, BLUE_FILL, GREEN_FILL, ORANGE_FILL, GOLD_SOFT = (255, 243, 201), (243, 237, 251), (232, 247, 247), (234, 244, 251), (234, 247, 241), (255, 240, 232), (255, 247, 223)
@@ -525,6 +526,47 @@ def render_lens_body(pdf: FPDF, v: dict) -> None:
     full_card(pdf, "Our Report Principle", notes.get("principle") or [], PURPLE_FILL, PURPLE)
 
 
+def _lens_statement(pdf: FPDF, sv: dict) -> None:
+    """Section 12 — the professional's own statement (formerly the separate Professional Assessment Statement), now part of the one report."""
+    st = sv.get("statement") or {}
+    heading(pdf, 12, "Professional Statement")
+    _body(pdf, "The professional's account of the process, the Co-Parenting Ability Level, parent alignment and the facilitation roadmap. Prepared for the professional and the court only; it is not shared with the parents.", italic=True)
+    _stmt_text(pdf, "Professional role", st.get("role"))
+    _stmt_text(pdf, "Role and basis of involvement", st.get("role_basis"), required=True)
+    _stmt_text(pdf, "Materials reviewed", " · ".join(st.get("materials_reviewed") or []) or None, required=True)
+    _stmt_text(pdf, "Process completed by the parents", st.get("process_summary"), required=True)
+    f = sv.get("findings") or {}
+    if f:
+        _label(pdf, "JOINT ASSESSMENT FINDINGS")
+        _body(pdf, f"Drawn from the Joint Alignment Report ({f.get('subject_label') or 'joint assessment'}). Differences are listed by area only; neither parent's individual responses appear here.", italic=True)
+        _stmt_list(pdf, "Areas of alignment", f.get("alignment") or [], "None identified.")
+        _stmt_list(pdf, "Differences in perspective", f.get("differences") or [], "None identified.")
+        _stmt_list(pdf, "Child-focused considerations", f.get("child_focused") or [])
+    if st.get("framework"):
+        fw = st["framework"]
+        _statement_framework(pdf, {**fw, "level_change_note": (f"Level {st['level_changed_from']} → {fw['score']}: {st['level_change_note']}" if st.get("level_changed_from") and st.get("level_change_note") else "")})
+        _statement_level_history(pdf, sv.get("level_history") or [])
+        _statement_compare(pdf, sv.get("compare"))
+        _label(pdf, "CONFLICT MANAGEMENT — APPROACHES TO CONFLICT")
+        _stmt_list(pdf, "Options & resources", (fw.get("subject_options") or []) + (fw.get("resources") or []) + (fw.get("tools") or []), "None selected.")
+        _stmt_list(pdf, "Conflict-management techniques", fw.get("techniques") or [], "None selected.")
+    _label(pdf, "PARENT ALIGNMENT — BASED ON JOINT REPORT")
+    _stmt_text(pdf, "Where the parents agree / are aligned", st.get("alignment_areas"), required=True)
+    _stmt_text(pdf, "Where the parents do not agree / are not aligned", st.get("further_attention"), required=True)
+    _stmt_text(pdf, "Partial alignment / potential areas for agreement", st.get("partial_alignment"))
+    _stmt_text(pdf, "Professional alignment summary", st.get("alignment_summary"))
+    _stmt_text(pdf, "Resources / interventions considered by the professional", st.get("resources_considered"))
+    _stmt_text(pdf, "Safety considerations", st.get("safety_considerations"))
+    _label(pdf, "ROADMAP")
+    _stmt_text(pdf, "Current status", st.get("current_status"))
+    _stmt_text(pdf, "Recommended next steps for facilitation", st.get("next_steps"), required=True)
+    _stmt_text(pdf, "Professional observations", st.get("observations"), required=True)
+    if sv.get("attestation_text"):
+        _label(pdf, "PROFESSIONAL ATTESTATION")
+        _body(pdf, sv["attestation_text"], italic=True)
+    pdf.ln(2)
+
+
 def _lens_ai_appendix(pdf: FPDF, rep: dict) -> None:
     drafts = rep.get("ai_drafts") or {}
     if not drafts:
@@ -569,9 +611,15 @@ def build_legal_lens_pdf(v: dict) -> bytes:
         pdf.watermark_text = "DRAFT"
     pdf.brand_header_fn = brand_header
     render_lens_body(pdf, v)
+    if v.get("statement"):
+        _lens_statement(pdf, v["statement"])
     _lens_heading(pdf, "Professional Certification")
     _body(pdf, "Important: " + REPORT_DISCLAIMER, italic=True)
     _body(pdf, "This report reflects the professional's review of the individual assessments, safety screenings and Joint Report. It contains no custody recommendation, credibility determination, diagnosis or legal conclusion.", italic=True)
+    _body(pdf, "Verification (Order of Referral, Section 6C). The undersigned professional verifies that: (1) the professional personally reviewed the assessment information and other materials on which this report is based; "
+               "(2) AI-assisted tools, if any were used, served only to organize information, summarize parent responses, or produce draft text; (3) the professional reviewed any AI-assisted content against the underlying "
+               "source information, corrected or revised it as necessary, and adopted only what the professional independently confirmed to be accurate; and (4) every finding, conclusion, and recommendation in this report "
+               "reflects the professional's own independent professional judgment and was not adopted from AI-generated material without that judgment. The professional remains responsible for the entire content of this report.")
     sig = ((v.get("professional") or {}).get("images") or {}).get("signature")
     if sig and rep.get("status") in ("final", "submitted_to_court"):
         _signature_image(pdf, sig)

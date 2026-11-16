@@ -12,6 +12,7 @@ import { IndividualScaleTable, JointScaleTable, growthOf } from "@/components/Le
 import { WorkflowGuide } from "@/components/WorkflowGuide";
 import { SectionGuide, WalkthroughOverview, useWalkthrough } from "@/components/LensWalkthrough";
 import { REPORT_STEPS, ReportPrinciple, ChildFocusList, PathwayPicker, ReportHeader, ReportDisclaimer, AlignmentStatusGrid, LensSec } from "@/components/LensSections";
+import { StatementFields } from "@/components/StatementFields";
 import { ReportCover } from "@/components/ReportCover";
 import { ProfileContactForm } from "@/components/ProfileContactForm";
 import { SignatureCapture } from "@/components/SignatureCapture";
@@ -231,6 +232,7 @@ export default function LegalLensReport() {
               {rep.finalized_at && <p className="text-xs text-align-green font-semibold" data-testid="lens-finalized">Date finalized: {rep.finalized_at.slice(0, 10)}</p>}
               <ReportDisclaimer notes={notes} signature={rep.signature_name} date={rep.finalized_at?.slice(0, 10)} />
 </>),
+    S(12, "Professional Statement", "statement", <StatementFields rid={id} />),
   ];
   return (
     <div className="min-h-screen bg-white" data-testid="lens-page">

@@ -31,7 +31,7 @@ crons:
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
   - name: hearing-reminder
-    description: "Daily 8am Central: 7-day hearing reminder to professional + judge, and hearing-day judge email when the report is still not filed"
+    description: "Daily 8am Central: 7-day hearing reminder to professional + judge, hearing-day not-filed emails, Legal Report due (7-day) reminder, unfiled Order of Referral (5-day) reminder"
     cron: "0 8 * * *"
     timezone: "America/Chicago"
     endpoint: "{{BASE_URL}}/api/cron/hearing-reminder"
