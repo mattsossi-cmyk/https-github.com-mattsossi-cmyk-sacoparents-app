@@ -24,7 +24,7 @@ export default function SampleLegalLensReport() {
         </div>
       </header>
       <div className="preview-wrap">
-        <div style={{ maxWidth: "8.5in", margin: "16px auto 0", padding: "0 8px", display: "flex", justifyContent: "flex-end" }} className="no-print"><SampleEmailForm endpoint="/joint/sample-legal-lens/email" label="Sample Legal Lens Report" /></div>
+        <div style={{ maxWidth: "8.5in", margin: "16px auto 0", padding: "0 8px", display: "flex", justifyContent: "flex-end" }} className="no-print"><SampleEmailForm endpoint="/joint/sample-legal-lens/email" label="Sample Legal Lens Report" idPrefix="sample-legal-lens" /></div>
         <Preview pages={d.pages} metas={d.metas} fits={d.fits} css={d.css} />
         <div className="record no-print" style={{ paddingTop: 0 }}>
           <div className="sheet" style={{ textAlign: "center" }} data-testid="sample-lens-cta">

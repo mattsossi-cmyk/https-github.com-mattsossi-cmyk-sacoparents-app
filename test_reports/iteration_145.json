@@ -1,0 +1,40 @@
+{
+  "summary": "Tested iter-154 features end to end on 3 new court-referred cases (draft / finalized+released / finalized+submitted). Backend: 10/10 new tests pass, and the regression suites (test_court_workflow.py, test_iter153_legal_report_v3.py) also pass, 28/28 in total. The packet preview works on a draft and on a final report and records nothing (status stays draft/final, no court_submissions). It sends X-Packet-Preview: 1, refuses parents (401/403), and preview:true in a submit body does not bypass the draft check (400). part2 rows and the judge's legal_summary.topics carry 'cat'. The sample Exhibit A PDF is public. Frontend: the builder Preview button, DRAFT note, blob iframe and unchanged Draft status all work. The builder strip, segment-to-row scroll and live recount after a category change all work. The record strip and pills, the parent released card plus record tour, the judge court-v3 strip, pills and tour button all work. The dashboard companion-app card works on desktop and at 390px with no overflow. Regression checks pass: SubmitToCourtBox preview and the sample page (6 pages, View/Download PDF 200). One HIGH UI bug: a global .lr style (min-height:100vh plus a grey background) is applied to inline elements. Because of it the Exhibit A tour cannot be finished with normal clicks on step 4, and the judge's Exhibit A block has two empty full-screen-tall grey areas.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/joint/reports/{rid}/court-packet-preview (legacy formats)", "issue": "court_workflow._legal_pdf_bytes: the lens_v2 branch (line ~1044) and the old legal_lens branch (line ~1054) run update_one(status='submitted_to_court') without an 'if not preview' guard. Previewing a finalized court-referred case that still uses an older format wrongly marks the report as submitted. Only the lens_v3 branch is guarded. Not reproduced live (no such legacy court case exists); found by code review."},
+      {"endpoint": "POST /api/court-dashboard/referrals (pre-existing)", "issue": "A referral with no requested_reports (empty list, which becomes ['family_violence']) still opens a co-parenting case. In the Legal Lens builder that Co-Parenting source is then 'Not selected by the Court' (selectable=false), so Comparison/Part 2, the topic strip and legal_summary.topics are all empty, and finalize is still allowed. Either default the requested reports to co_parenting, or block finalize when no source is selected."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ExhibitAGuide step 4 (colour pills)", "issue": "<ul className='lr ...'> picks up .lr { min-height:100vh; background:#eef1f6 } from styles/legal-report.css. The pills list becomes 100vh tall, so at 1920x1080 the dialog is 1390px tall (top at -155px) and the Next button sits at y=1210, off-screen. Playwright's normal click times out ('element is outside of the viewport'). The dialog has no max-height or overflow, so a judge or parent on a normal laptop cannot reach Next or Done on step 4. This affects the court case page, the released card and the detailed record.", "selector": "[data-testid=exhibit-a-guide-pills], [data-testid=exhibit-a-guide-next]", "priority": "HIGH"},
+      {"component": "CourtLegalSummary LensV3Summary (judge court case page)", "issue": "Lines 49-50 wrap the TopicStrip <div className='lr'> and the topics <ul className='lr'> in .lr. Each becomes at least 100vh tall with a grey background, which leaves two huge empty grey blocks around the strip and the pill list in [court-v3-topics].", "selector": "[data-testid=court-v3-topics] .lr", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sample Legal Lens Report page", "issues": ["The 'Email me' button renders data-testid='undefined-email-btn' because the testId prop is missing (pre-existing, cosmetic or testability only)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter154_packet_preview_strip.py", "/app/backend/tests/setup_iter154_ui.py", "/app/test_reports/pytest/iter154.xml"],
+  "action_items": [
+    "Fix the .lr leakage: add a scoped class, e.g. .lr-inline { min-height:auto; background:transparent; font-family:inherit }, or move the .pillrow and .tstrip styles to a selector that does not need .lr. Apply it in ExhibitAGuide.jsx line 35 and CourtLegalSummary.jsx lines 49-50. Also give the ExhibitAGuide DialogContent max-h-[90vh] overflow-y-auto.",
+    "Add 'if not preview' guards to the lens_v2 and old legal_lens status updates in court_workflow._legal_pdf_bytes so a preview never records a submission.",
+    "(Optional) Handle referrals with no requested reports so the case's assessment source can be selected in the builder, or block finalize when no source is selected.",
+    "(Optional) Pass a testId for the sample page Email button."
+  ],
+  "critical_code_review_comments": [
+    "court_workflow.py _legal_pdf_bytes: the preview flag only protects the lens_v3 path; the legacy paths still change status during a preview.",
+    "The test_court_workflow.py assertion all(t['cat'] in ...) over part2 passes trivially when part2 is empty, which it is for that fixture: its referral has no requested_reports, so no source can be selected. Add a requested_reports=['co_parenting'] fixture and assert len(part2)>0.",
+    "PacketPreview.jsx: OK. It revokes the blob on change or unmount and reads blob errors. Closing the dialog does not revoke the URL until the next run, which is acceptable.",
+    "The ExhibitAGuide sample link uses REACT_APP_BACKEND_URL correctly."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter154_packet_preview_strip.py", "/app/backend/tests/setup_iter154_ui.py"],
+  "success_rate": {"backend": "100% (28/28 incl. regression)", "frontend": "~85% (all features functional; the Exhibit A tour cannot be finished by a normal click on step 4, and the judge summary block has a layout defect)"},
+  "seed_data_creation": "setup_iter154_ui.py (domain qa-smoke-sacp.com, password testpass123) wrote /tmp/iter154.json. Judge i154.judge.f808c9@, pro i154.pro.f808c9@. Draft case rid 426f8e09-582c-4b24-abfe-fddf9ea3978b (parents i154.dpa/dpb.f808c9@). Released case rid a0e1695d-bb04-4767-952f-c9138ff668a9 (parents i154.rpa/rpb.f808c9@; categories aligned/partly/different/one/aligned/different). Submitted case rid 6439d4b6-6ade-4455-8b1b-bb92a5bb9c27, ref 48a2c302-73f9-44ba-9d90-6c67b32ea0bd (judge view at /court/case/48a2c302-...). An earlier run (uuid 5b985c) also created 3 cases without requested_reports; they are unused.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The builder route is /cases/{rid}/professional-report (not /legal-report). Log in via /auth with the UI form; cookies set through page.request did not work. New accounts go through /privacy-notice. To retest the tour fix, open [exhibit-a-guide-btn] at 1920x1080, click Next 3 times with normal (non-JS) clicks, and check that [exhibit-a-guide-next] is inside the viewport on step 4. Also check that [court-v3-topics] on /court/case/48a2c302-73f9-44ba-9d90-6c67b32ea0bd has no tall empty grey areas. Re-run setup_iter154_ui.py for fresh data, then pytest tests/test_iter154_packet_preview_strip.py.",
+  "rca of the issue": "styles/legal-report.css line 2-3 defines '.lr { ...; background: var(--bg); min-height: 100vh; font-family: Arial }' as the page-root class. The new components reuse class 'lr' on inline elements so that the '.lr .pillrow' and '.lr .tstrip' descendant styles apply, and in doing so they also inherit the page-root min-height:100vh and background. Repro: open the tour, go to step 4, and measure getBoundingClientRect of [exhibit-a-guide-pills]: height = innerHeight. Fix: scope with a different class or override min-height/background on these inline usages."
+}

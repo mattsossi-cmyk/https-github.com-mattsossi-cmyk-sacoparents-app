@@ -23,7 +23,7 @@ export function ExhibitAGuide({ variant = "button", className = "" }) {
     <>
       {trigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg" data-testid="exhibit-a-guide">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="exhibit-a-guide">
           <DialogHeader>
             <DialogTitle className="text-base">Guided tour · Exhibit A <span className="text-xs font-normal text-muted-foreground ml-2" data-testid="exhibit-a-guide-step">Step {i + 1} of {STEPS.length}</span></DialogTitle>
             <DialogDescription className="sr-only">A short guided tour of how to read Exhibit A's colour-coded comparison.</DialogDescription>
@@ -32,7 +32,7 @@ export function ExhibitAGuide({ variant = "button", className = "" }) {
           <h3 className="font-semibold text-base" data-testid="exhibit-a-guide-title">{s.t}</h3>
           <p className="text-sm text-muted-foreground" data-testid="exhibit-a-guide-body">{s.b}</p>
           {s.pills && (
-            <ul className="lr space-y-2 text-sm" data-testid="exhibit-a-guide-pills">
+            <ul className="lr lr-inline space-y-2 text-sm" data-testid="exhibit-a-guide-pills">
               {[["aligned", "both parents reported the same approach or view"], ["partly_aligned", "the answers overlap but differ in method, timing or degree"], ["different", "the answers point in different directions"], ["one_parent", "only one parent answered this question"], ["neither", "neither parent answered"]].map(([k, d]) => (
                 <li key={k} className="flex items-start gap-2"><CatPill cat={k} /><span>— {d}</span></li>
               ))}

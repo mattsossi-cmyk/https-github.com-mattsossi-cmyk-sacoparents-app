@@ -1,6 +1,7 @@
 /* Legal Lens Report — Report Builder (controls left, live preview right) + the paper pages. */
 .lr { --ink: #1f2430; --muted: #4a5060; --line: #dde0e8; --head: #eef0f5; --blue: #2952cc; --navy: #14213d; --bg: #eef1f6; --bad: #8a1c12; --good: #14532d;
   color: var(--ink); background: var(--bg); min-height: 100vh; font-family: Arial, Helvetica, sans-serif; }
+.lr.lr-inline { min-height: auto; background: transparent; font-family: inherit; color: inherit; }
 .lr header.app { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 20px; background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 20; }
 .lr header.app h1 { font-size: 17px; margin: 0; }
 .lr header.app .sub { font-size: 12px; color: #c9d2e6; margin-top: 2px; }

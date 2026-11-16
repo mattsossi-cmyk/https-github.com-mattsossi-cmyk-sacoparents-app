@@ -1041,7 +1041,8 @@ async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False, preview
         from pdf_lens_v2 import build_legal_report_pdf
         from safety_review import assert_export_clean
         view = await frozen_view(db, rep, doc)
-        await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
+        if not preview:
+            await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
         return assert_export_clean(build_legal_report_pdf(view), "Legal Lens Report"), court_summary_v2(rep, {"part2": view["report"]["part2"], "topics": view["topics"]})
     summary = court_summary(rep)
     packets = await db.court_packets.find({"report_id": doc["id"], "frozen": True}, {"_id": 0, "submission_version": 1, "created_at": 1, "statement": 1, "legal_summary": 1}).to_list(100)
@@ -1051,7 +1052,8 @@ async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False, preview
                       "alert": SAFETY_ALERT, "intro": INTRO_TEXT},
             "case": {"id": doc["id"], "case_code": doc.get("case_code"), "child_name": doc.get("child_name"), "subject_label": doc.get("subject_label")},
             "statement": statement_view(doc, level_history(packets), await _compare_rows(db, doc, summary))}
-    await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
+    if not preview:
+        await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
     rb = rep.get("research_base") or {}
     if include_sources and rb.get("citations"):
         summary["research_sources"] = {"citations": rb["citations"][:10], "fetched_at": rb.get("fetched_at"), "model": rb.get("model"),

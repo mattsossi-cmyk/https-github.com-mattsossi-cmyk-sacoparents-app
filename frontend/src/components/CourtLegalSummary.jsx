@@ -46,8 +46,8 @@ function LensV3Summary({ s }) {
           <p className="text-xs text-muted-foreground">{names.a || "Parent A"} · {names.b || "Parent B"} · every category confirmed by the professional before release</p>
           <ExhibitAGuide />
         </div>
-        <div className="lr"><TopicStrip topics={s.topics || []} testId="court-v3-topic-strip" /></div>
-        <ul className="lr text-sm space-y-1 mt-2">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between items-center gap-3"><span>{t.label}</span><CatPill cat={catKey(t)} label={t.category} /></li>)}</ul>
+        <div className="lr lr-inline"><TopicStrip topics={s.topics || []} testId="court-v3-topic-strip" /></div>
+        <ul className="lr lr-inline text-sm space-y-1 mt-2">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between items-center gap-3"><span>{t.label}</span><CatPill cat={catKey(t)} label={t.category} /></li>)}</ul>
       </Block>
     </div>
   );
