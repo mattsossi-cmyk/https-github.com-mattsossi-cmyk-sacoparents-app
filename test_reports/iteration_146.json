@@ -1,0 +1,16 @@
+{
+  "summary": "Retest of the iteration-145 fixes plus the new Share SA CoParents app button. Everything passes. Backend: tests/test_iter154_packet_preview_strip.py passes 10/10. That covers court-packet-preview on draft and final lens_v3 cases, with status left unchanged. A code review confirms that court_workflow._legal_pdf_bytes now has 'if not preview' guards on the lens_v3, lens_v2 and legacy branches. Frontend: the Exhibit A tour has normal height on step 4. At 1920x1080 the pills list is 172px tall and the dialog 482px; at 390x844 they are 224px and 598px. Next on step 4 and Done on step 5 work with normal clicks at both sizes. This holds on the judge's court case page, the parent's released card and the detailed record. The judge's [court-v3-topics] block is 317px tall, both .lr-inline wrappers have a transparent background and min-height 0, and there are no grey areas. The sample page Email me button has data-testid sample-legal-lens-email-btn and opens the form. LinkedIn is gone: [proposed-order-linkedin] count is 0 on /dashboard (professional) and /court-dashboard (judge), and no 'LinkedIn' text is left on the pro dashboard. [share-app-btn] sits inside [proposed-order-actions]. Without navigator.share it copies https://sacoparentsapp.online and shows the toast 'Link copied: sacoparentsapp.online'. With a stubbed navigator.share it is called with {title:'SA CoParents', text, url:'https://sacoparentsapp.online'}. The judge view also works, including the Start an order button. [sacoparents-app-share] behaves the same way, and [sacoparents-app-open] links to https://sacoparentsapp.online with target=_blank. At 390px nothing overflows horizontally (scrollWidth 390). Regression: [lr-packet-preview-btn] on a draft opens the 'Court packet preview · DRAFT' dialog with a blob: PDF iframe, and [lr-topic-strip] renders.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter154_packet_preview_strip.py", "/app/test_reports/pytest/iter146.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "shareApp(): if navigator.share throws something other than AbortError (e.g. NotAllowedError), it falls through to the clipboard. That is fine. If the clipboard also fails it opens the app in a new tab and shows no toast. Acceptable."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None new. Reused the iteration-145 cases from /tmp/iter154.json (i154.*.f808c9@qa-smoke-sacp.com) and the smoke139 pro and judge accounts.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Judge court page: /court/case/48a2c302-73f9-44ba-9d90-6c67b32ea0bd. Released case: /joint/a0e1695d-bb04-4767-952f-c9138ff668a9 and /cases/a0e1695d-.../legal-record (parent i154.rpa.f808c9@qa-smoke-sacp.com). Draft builder: /cases/426f8e09-582c-4b24-abfe-fddf9ea3978b/professional-report (pro i154.pro.f808c9@). All passwords are testpass123. headless Chromium has no navigator.share, so the clipboard path runs by default; stub navigator.share with Object.defineProperty to test the share path."
+}
