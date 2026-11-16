@@ -2007,6 +2007,8 @@ from legal_lens import build_router as _build_lens_router  # noqa: E402
 app.include_router(_build_lens_router(db, get_current_user, _log_lifecycle), prefix="/api")
 from lens_v3 import build_router as _build_lens_v3_router  # noqa: E402
 app.include_router(_build_lens_v3_router(db, get_current_user, _log_lifecycle), prefix="/api")
+from share_card import build_router as _build_share_router  # noqa: E402
+app.include_router(_build_share_router(), prefix="/api")
 from providers import build_router as _build_providers_router  # noqa: E402
 app.include_router(_build_providers_router(db, get_current_user), prefix="/api")
 from safety_screening import build_router as _build_safety_router  # noqa: E402
