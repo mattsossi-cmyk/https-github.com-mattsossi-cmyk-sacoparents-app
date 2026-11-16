@@ -26,7 +26,7 @@ export function GrowthProgress({ met = 0, total = 0, testId }) {
 const CAT_STYLE = { Aligned: "bg-align-green/15 text-align-green", "Partly aligned": "bg-amber-100 text-amber-800", Different: "bg-orange-100 text-orange-800", "One parent answered": "bg-secondary text-muted-foreground", "Neither answered": "bg-secondary text-muted-foreground" };
 
 // Court-safe snapshot of a Legal Lens Report (Parts 1/2/3) frozen with the submission: Part 2 counts + Part 3 conclusions, options and unresolved issues.
-function LensV3Summary({ s }) {
+function LensV3Summary({ s, autoTour = false, tourKey = "" }) {
   const names = s.parent_names || {};
   return (
     <div className="space-y-3" data-testid="court-legal-summary-v3">
@@ -44,7 +44,7 @@ function LensV3Summary({ s }) {
       <Block title="Exhibit A — where the parents align and differ" testId="court-v3-topics">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <p className="text-xs text-muted-foreground">{names.a || "Parent A"} · {names.b || "Parent B"} · every category confirmed by the professional before release</p>
-          <ExhibitAGuide />
+          <ExhibitAGuide autoOpen={autoTour} seenKey={tourKey} />
         </div>
         <div className="lr lr-inline"><TopicStrip topics={s.topics || []} testId="court-v3-topic-strip" /></div>
         <ul className="lr lr-inline text-sm space-y-1 mt-2">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between items-center gap-3"><span>{t.label}</span><CatPill cat={catKey(t)} label={t.category} /></li>)}</ul>
@@ -72,9 +72,9 @@ function LensV2Summary({ s }) {
   );
 }
 
-export function CourtLegalSummary({ s }) {
+export function CourtLegalSummary({ s, autoTour = false, tourKey = "" }) {
   if (!s) return null;
-  if (s.format === "lens_v3") return <LensV3Summary s={s} />;
+  if (s.format === "lens_v3") return <LensV3Summary s={s} autoTour={autoTour} tourKey={tourKey} />;
   if (s.format === "lens_v2") return <LensV2Summary s={s} />;
   const names = s.parent_names || {};
   return (

@@ -4,7 +4,23 @@ build_report(C, S) -> {"report": [4 page HTML strings], "exhibit": [2 page HTML 
 The same HTML drives the live preview (browser) and the filed PDF (PyMuPDF Story), so they match page for page.
 Only selected sources appear; options are grouped; BIFF prints its trademark line; the SAFETY FIRST paragraph never names which party alleged."""
 import re
+from contextvars import ContextVar
 from html import escape as _escape
+
+_MENUS: ContextVar = ContextVar("lens_menus", default=None)
+
+
+def set_menus(m: dict | None) -> None:
+    _MENUS.set(m)
+
+
+def M(key: str) -> list:
+    """Current menu (admin-edited or frozen in a snapshot), else the package seed."""
+    m = _MENUS.get()
+    if m and m.get(key):
+        return m[key]
+    return {"options": OPTIONS, "resources": RESOURCES, "platform": PLATFORM}[key]
+
 
 OPTIONS = [
     {"key": "pf", "name": "Parenting facilitator designation", "short": "extend the parenting facilitator designation", "what": "A court-appointed facilitator helps the parents carry out the plan and work through day-to-day disagreements."},
@@ -58,7 +74,7 @@ def selected_sources(C: dict, S: dict) -> list:
 
 
 def opts_by_view(S: dict, view: str) -> list:
-    return [o for o in OPTIONS if _opt(S, o["key"]).get("view") == view]
+    return [o for o in M("options") if _opt(S, o["key"]).get("view") == view]
 
 
 def flagged(S: dict) -> bool:
@@ -194,7 +210,7 @@ def options_table(S: dict) -> str:
         how = [x for x in ("brief and informative when relaying information" if S.get("biff") else None, "CLEAR when back-and-forth is needed" if S.get("clear") else None) if x]
         rows += ('<tr><td><b>SA Communication Builder</b></td><td><b>Optional</b></td><td>Lets each parent draft a message before sending it' + (": " + ", ".join(how) if how else "")
                  + '. Offered free by SA CoParents. What a parent writes in it is never reviewed or included in any report (Order of Referral § 6(C)).</td></tr>')
-    proto = next(o for o in OPTIONS if o["key"] == "proto")
+    proto = next(o for o in M("options") if o["key"] == "proto")
     if _opt(S, "proto").get("view") == "proposed":
         rows += grp_row("COMMUNICATION PROTOCOL", 3)
         rows += f'<tr><td><b>{esc(proto["name"])}</b></td><td><b>Proposed</b></td><td>{esc(_opt(S, "proto").get("note"))}</td></tr>'
@@ -210,7 +226,7 @@ def options_table(S: dict) -> str:
 
 def page2(C: dict, S: dict) -> str:
     f = S.get("findings") or {}
-    considered = sum(1 for o in OPTIONS if _opt(S, o["key"]).get("view") != "omit")
+    considered = sum(1 for o in M("options") if _opt(S, o["key"]).get("view") != "omit")
     return f"""
   <h2 style="margin-top:0">Professional findings</h2>
   <p class="small">Written only by the appointed professional, within the scope of the appointment.</p>
@@ -225,8 +241,8 @@ def page2(C: dict, S: dict) -> str:
 
 
 def page3(C: dict, S: dict) -> str:
-    res = [r for r in RESOURCES if r.get("verified") and (S.get("resources") or {}).get(r["key"])]
-    plat = [p for p in PLATFORM if (S.get("platform") or {}).get(p["key"])]
+    res = [r for r in M("resources") if r.get("verified") and (S.get("resources") or {}).get(r["key"])]
+    plat = [p for p in M("platform") if (S.get("platform") or {}).get(p["key"])]
     rows = "".join(f'<tr><td>{esc(r["name"])}</td><td>{esc(r["forText"])}</td><td>{esc(r["contact"])}</td></tr>' for r in res)
     if plat:
         rows += f'<tr><td><b>SA CoParents resources</b></td><td colspan="2">{" · ".join(esc(p["name"]) + " (free)" for p in plat)} <span class="small">· offered free by the company that operates this platform; optional, never required</span></td></tr>'

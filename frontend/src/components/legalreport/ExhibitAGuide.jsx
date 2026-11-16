@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CAT, CatPill } from "./TopicStrip";
@@ -11,9 +11,18 @@ const STEPS = [
   { t: "What the colours do not mean", b: "\"Different\" means the two answers differ — not that either parent is wrong. \"One parent answered\" and \"Neither answered\" are never counted against a parent; a source not completed is simply not compared. \"Not included\" marks an answer the professional withheld (logged). Screening answers are never shown." },
 ];
 
-export function ExhibitAGuide({ variant = "button", className = "" }) {
+export function ExhibitAGuide({ variant = "button", className = "", autoOpen = false, seenKey = "" }) {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!autoOpen || !seenKey) return;
+    try {
+      if (localStorage.getItem(seenKey)) return;
+      localStorage.setItem(seenKey, new Date().toISOString());
+    } catch { return; }
+    const t = setTimeout(() => { setI(0); setOpen(true); }, 600);
+    return () => clearTimeout(t);
+  }, [autoOpen, seenKey]);
   const s = STEPS[i];
   const sample = `${process.env.REACT_APP_BACKEND_URL}/api/joint/sample-exhibit-a/pdf?inline=1`;
   const trigger = variant === "hb"
@@ -29,6 +38,7 @@ export function ExhibitAGuide({ variant = "button", className = "" }) {
             <DialogDescription className="sr-only">A short guided tour of how to read Exhibit A's colour-coded comparison.</DialogDescription>
           </DialogHeader>
           <div className="flex gap-1 mb-1" aria-hidden="true">{STEPS.map((_, n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= i ? "bg-brand-purple" : "bg-secondary"}`} />)}</div>
+          {autoOpen && i === 0 && <p className="text-xs text-muted-foreground" data-testid="exhibit-a-guide-auto-note">Shown once, the first time you open a released report. You can reopen it any time from "How to read Exhibit A".</p>}
           <h3 className="font-semibold text-base" data-testid="exhibit-a-guide-title">{s.t}</h3>
           <p className="text-sm text-muted-foreground" data-testid="exhibit-a-guide-body">{s.b}</p>
           {s.pills && (

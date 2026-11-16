@@ -18,6 +18,7 @@ import { DeleteAccountButton } from "@/components/DeleteAccount";
 import { AdminProfessionals } from "@/components/AdminProfessionals";
 import { AdminJudges } from "@/components/AdminJudges";
 import { AdminProviders } from "@/components/AdminProviders";
+import { AdminReportMenus } from "@/components/AdminReportMenus";
 import { SmsStatusCard } from "@/components/SmsStatusCard";
 import { ProposedOrderButton } from "@/components/court/ProposedOrderButton";
 import { InviteProfessional } from "@/components/InviteProfessional";
@@ -472,6 +473,7 @@ export default function Dashboard() {
               <TabsTrigger value="approved" data-testid="admin-tab-approved">Approved Professionals</TabsTrigger>
               <TabsTrigger value="judges" data-testid="admin-tab-judges">Judges</TabsTrigger>
               <TabsTrigger value="providers" data-testid="admin-tab-providers">Provider Directory</TabsTrigger>
+              <TabsTrigger value="report-menus" data-testid="admin-tab-report-menus">Report Menus</TabsTrigger>
               <TabsTrigger value="listings" data-testid="admin-tab-listings">Public Listings</TabsTrigger>
               <TabsTrigger value="acceptance" data-testid="admin-tab-acceptance">Acceptance Log</TabsTrigger>
               <TabsTrigger value="texting" data-testid="admin-tab-texting">Texting Health</TabsTrigger>
@@ -544,6 +546,7 @@ export default function Dashboard() {
             <TabsContent value="listings"><AdminListings /></TabsContent>
             <TabsContent value="judges"><AdminJudges /></TabsContent>
             <TabsContent value="providers"><AdminProviders /></TabsContent>
+            <TabsContent value="report-menus"><AdminReportMenus /></TabsContent>
             <TabsContent value="texting"><SmsStatusCard /></TabsContent>
             <TabsContent value="acceptance">
               <h3 className="mb-3 text-base font-bold md:text-lg" data-testid="privacy-log-heading">Privacy Notification — parents and professionals</h3>

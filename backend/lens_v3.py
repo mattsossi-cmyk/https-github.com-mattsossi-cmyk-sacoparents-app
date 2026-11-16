@@ -13,8 +13,9 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from lens_v2 import BANNED_OUTCOME_RE, LABEL, _answers, _clip, _date, _now, _redacted, _resp, _short, auto_part2, part1, topics
-from lens_v3_html import OPTIONS, PLATFORM, REPORT_CSS, RESOURCES, VIEWS, build_report, page_metas, proposed_line, resolution_steps, words
+from lens_v3_html import M, REPORT_CSS, VIEWS, build_report, page_metas, proposed_line, resolution_steps, set_menus, words
 from lens_v3_pdf import render_pdf
+from report_menus import load_menus
 
 FORMAT = "lens_v3"
 REPORT_NAME = "Legal Lens Report"
@@ -190,8 +191,8 @@ def safety_effective(doc: dict, ctx: dict, stored: dict) -> tuple[dict, dict]:
 
 def default_selections(sources: list) -> dict:
     return {"sources": {s["key"]: bool(s["selectable"]) for s in sources}, "safety": {"po": "none", "poCause": "", "poCourt": "", "poExpires": "", "stip": False, "stipSource": ""},
-            "nature": "", "safetyStatement": "", "options": {o["key"]: {"view": "not_proposed", "note": ""} for o in OPTIONS}, "biff": False, "clear": False, "builder": False, "methodsNote": "",
-            "resources": {r["key"]: False for r in RESOURCES}, "platform": {p["key"]: False for p in PLATFORM}, "findings": {"obs": "", "con": "", "safety": "", "limits": ""}, "child": "", "briefs": {"A": "", "B": "", "child": ""}}
+            "nature": "", "safetyStatement": "", "options": {o["key"]: {"view": "not_proposed", "note": ""} for o in M("options")}, "biff": False, "clear": False, "builder": False, "methodsNote": "",
+            "resources": {r["key"]: False for r in M("resources")}, "platform": {p["key"]: False for p in M("platform")}, "findings": {"obs": "", "con": "", "safety": "", "limits": ""}, "child": "", "briefs": {"A": "", "B": "", "child": ""}}
 
 
 def info_prefill(doc: dict, ctx: dict) -> dict:
@@ -208,6 +209,7 @@ def info_prefill(doc: dict, ctx: dict) -> dict:
 
 
 def new_report(doc: dict, ctx: dict, base: dict | None = None) -> dict:
+    set_menus(ctx.get("menus"))
     now = _now()
     rep = {**(base or {}), "id": (base or {}).get("id") or str(uuid.uuid4()), "case_id": doc["id"], "professional_id": doc["professional_id"], "professional_name": (ctx.get("pro") or {}).get("name", ""),
            "format": FORMAT, "status": "draft", "version": (base or {}).get("version") or 1, "created_at": (base or {}).get("created_at") or now, "updated_at": now, "finalized_at": None, "attestation": None,
@@ -261,7 +263,7 @@ def counts(S: dict, C: dict) -> dict:
     on_conf = [c for c, on in zip(C["conflicts"], S["conflicts"]) if on]
     box = words(S.get("nature")) + words(S.get("safetyStatement")) + words(S.get("methodsNote")) + sum(words(a["text"]) for a in on_agree) + sum(words(c["issue"]) + words(c["text"]) for c in on_conf)
     return {"findings": sum(words(f.get(k)) for k in ("obs", "con", "safety", "limits")), "child": words(S.get("child")), "briefA": words(b.get("A")), "briefB": words(b.get("B")), "briefChild": words(b.get("child")),
-            "notes": {o["key"]: words((S["options"].get(o["key"]) or {}).get("note")) for o in OPTIONS}, "box": box, "agree": len(on_agree), "conflicts": len(on_conf), "issues": sum(1 for x in S["issues"] if x)}
+            "notes": {o["key"]: words((S["options"].get(o["key"]) or {}).get("note")) for o in M("options")}, "box": box, "agree": len(on_agree), "conflicts": len(on_conf), "issues": sum(1 for x in S["issues"] if x)}
 
 
 def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> list:
@@ -273,7 +275,7 @@ def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> 
     for k, lbl in (("briefA", "Parent A's brief"), ("briefB", "Parent B's brief"), ("briefChild", "The child's brief")):
         if cnt[k] > LIMITS["brief"]:
             out.append(f"{lbl}: {cnt[k]} words (maximum {LIMITS['brief']}).")
-    over = [o["name"] for o in OPTIONS if cnt["notes"][o["key"]] > LIMITS["note"]]
+    over = [o["name"] for o in M("options") if cnt["notes"][o["key"]] > LIMITS["note"]]
     if over:
         out.append(f"Option \"Why\" over {LIMITS['note']} words: {', '.join(over)}.")
     for k, lbl in (("agree", "agree bullets"), ("conflicts", "conflict bullets"), ("issues", "open issues")):
@@ -310,6 +312,7 @@ def _strip_tags(h: str) -> str:
 
 
 def court_summary_v3(rep: dict, C: dict, S: dict, rows: list) -> dict:
+    set_menus((rep.get("snapshot") or {}).get("menus"))
     f = S.get("findings") or {}
     cats = [r["category"] for r in rows if S["sources"].get(r["src"])]
     return {"format": FORMAT, "version": rep.get("version"), "finalized_at": rep.get("finalized_at"), "sha256": rep.get("pdf_sha256"), "parent_names": {"a": C["parents"]["A"]["name"], "b": C["parents"]["B"]["name"]},
@@ -387,7 +390,7 @@ class LensV3Store:
                 if {str(((ag.get("participants") or {}).get(r) or {}).get("email") or "").lower() for r in ("a", "b")} == emails:
                     agreement = ag
                     break
-        return {"pro": pro, "ref": ref, "order": (order or {}).get("fields") or {}, "agreement": agreement}
+        return {"pro": pro, "ref": ref, "order": (order or {}).get("fields") or {}, "agreement": agreement, "menus": await load_menus(self.db)}
 
     async def get_or_create(self, doc: dict, user: dict) -> dict:
         rep = await self.db.professional_reports.find_one({"case_id": doc["id"]}, {"_id": 0})
@@ -405,6 +408,7 @@ class LensV3Store:
 
     def assemble(self, doc: dict, ctx: dict, rep: dict) -> dict:
         """Everything derived from the case + the professional's builder state, rendered once (pages + fit)."""
+        set_menus(ctx.get("menus"))
         sources = sources_rows(doc, ctx, rep)
         rows = auto_rows(doc, rep)
         S, locks = effective_selections(doc, ctx, rep, sources)
@@ -424,6 +428,7 @@ class LensV3Store:
         final = rep.get("status") in ("final", "submitted_to_court")
         if final and rep.get("snapshot"):
             snap = rep["snapshot"]
+            set_menus(snap.get("menus"))
             a = {"sources": snap["sources"], "rows": snap["rows"], "S": snap["S"], "locks": {}, "C": snap["C"], "pages": snap["pages"], "metas": snap["metas"], "fits": snap["fits"], "counts": counts(snap["S"], snap["C"]), "problems": []}
         else:
             a = self.assemble(doc, ctx, rep)
@@ -431,11 +436,12 @@ class LensV3Store:
                 "delivery": rep.get("delivery"), "case": case, "readiness": readiness(doc), "caseData": a["C"], "selections": a["S"], "locks": a["locks"], "sources": a["sources"], "rows": a["rows"],
                 "lists": rep.get("lists") or {}, "records": rep.get("records") or [], "not_available_extra": rep.get("not_available_extra") or "", "info": rep.get("info") or {},
                 "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "css": REPORT_CSS, "counts": a["counts"], "limits": LIMITS, "problems": a["problems"], "opened": rep.get("opened") or [],
-                "sections": SECTIONS, "menus": {"options": OPTIONS, "views": VIEWS, "resources": [r for r in RESOURCES if r.get("verified")], "platform": PLATFORM, "categories": CATEGORIES},
+                "sections": SECTIONS, "menus": {"options": M("options"), "views": VIEWS, "resources": [r for r in M("resources") if r.get("verified")], "platform": M("platform"), "categories": CATEGORIES},
                 "screening_override": rep.get("screening_override"), "versions": [{k: v.get(k) for k in ("version", "finalized_at", "legacy", "format", "sha256")} for v in rep.get("versions") or []]}
 
     async def apply(self, rep: dict, doc: dict, body: ActionIn, user: dict) -> dict:
         ctx = await self.context(doc)
+        set_menus(ctx.get("menus"))
         if rep.get("format") != FORMAT:
             if body.action != "new_version":
                 raise HTTPException(status_code=409, detail="This report was finalized in an earlier format and is locked. Start a new version to use the Legal Lens Report builder.")
@@ -494,15 +500,15 @@ class LensV3Store:
         if "options" in src:
             views = {v for v, _ in VIEWS}
             opts = {**(cur.get("options") or {})}
-            for o in OPTIONS:
+            for o in M("options"):
                 if o["key"] in (src["options"] or {}):
                     v = src["options"][o["key"]] or {}
                     opts[o["key"]] = {"view": v.get("view") if v.get("view") in views else (opts.get(o["key"]) or {}).get("view", "not_proposed"), "note": _clip(v.get("note", (opts.get(o["key"]) or {}).get("note")), 400)}
             cur["options"] = opts
         if "resources" in src:
-            cur["resources"] = {**(cur.get("resources") or {}), **{r["key"]: bool((src["resources"] or {}).get(r["key"])) for r in RESOURCES if r["key"] in (src["resources"] or {}) and r.get("verified")}}
+            cur["resources"] = {**(cur.get("resources") or {}), **{r["key"]: bool((src["resources"] or {}).get(r["key"])) for r in M("resources") if r["key"] in (src["resources"] or {}) and r.get("verified")}}
         if "platform" in src:
-            cur["platform"] = {**(cur.get("platform") or {}), **{p["key"]: bool((src["platform"] or {}).get(p["key"])) for p in PLATFORM if p["key"] in (src["platform"] or {})}}
+            cur["platform"] = {**(cur.get("platform") or {}), **{p["key"]: bool((src["platform"] or {}).get(p["key"])) for p in M("platform") if p["key"] in (src["platform"] or {})}}
         if "findings" in src:
             cur["findings"] = {**(cur.get("findings") or {}), **_deep_text(src["findings"] or {}, ("obs", "con", "safety", "limits"), 4000)}
         if "briefs" in src:
@@ -592,7 +598,7 @@ class LensV3Store:
         signed = {**rep, "status": "final", "finalized_at": now, "attestation": {"name": name, "at": now}}
         a = self.assemble(doc, ctx, signed)  # re-render with the signature and the final date
         sha = hashlib.sha256(a["pdf"]).hexdigest()
-        snapshot = {"C": a["C"], "S": a["S"], "rows": a["rows"], "sources": a["sources"], "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "part1": part1_withheld(doc, rep), "topics": topics(doc)}
+        snapshot = {"C": a["C"], "S": a["S"], "rows": a["rows"], "sources": a["sources"], "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "part1": part1_withheld(doc, rep), "topics": topics(doc), "menus": {k: M(k) for k in ("options", "resources", "platform")}}
         await self.db.legal_report_files.insert_one({"id": str(uuid.uuid4()), "case_id": doc["id"], "report_id": rep["id"], "version": rep["version"], "pdf": Binary(a["pdf"]), "sha256": sha, "created_at": now})
         upd = {"status": "final", "finalized_at": now, "attestation": {"name": name, "at": now}, "snapshot": snapshot, "pdf_sha256": sha}
         saved = await self._save(rep, doc, user, upd, f"LEGAL_LENS_REPORT_FINALIZED (version {rep['version']}, SHA-256 {sha[:12]}…)")
@@ -748,17 +754,18 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         final = rep.get("status") in ("final", "submitted_to_court")
         if final and rep.get("snapshot"):
             snap = rep["snapshot"]
+            set_menus(snap.get("menus"))
             C, S, rows, p1, tops = snap["C"], snap["S"], snap["rows"], snap["part1"], snap["topics"]
         else:
             a = s.assemble(doc, await s.context(doc), rep)
             C, S, rows, p1, tops = a["C"], a["S"], a["rows"], part1_withheld(doc, rep), topics(doc)
         opts = [{"name": o["name"], "view": dict(VIEWS).get((S["options"].get(o["key"]) or {}).get("view"), ""), "note": (S["options"].get(o["key"]) or {}).get("note", ""), "what": o["what"]}
-                for o in OPTIONS if (S["options"].get(o["key"]) or {}).get("view") != "omit"]
+                for o in M("options") if (S["options"].get(o["key"]) or {}).get("view") != "omit"]
         return {"available": True, "status": rep["status"], "version": rep["version"], "finalized_at": rep.get("finalized_at"), "name": C["name"], "parents": C["parents"], "childLine": C["childLine"],
                 "part1": {"topics": tops, "a": p1["a"], "b": p1["b"]}, "part2": [{**{k: r[k] for k in ("key", "src", "topic", "summary", "confirmed")}, "cat": r["category"], "category": CATEGORIES.get(r["category"], "")} for r in rows if S["sources"].get(r["src"])],
                 "part3": {**(S.get("findings") or {}), "child": S.get("child", ""), "briefs": S.get("briefs") or {}},
                 "part4": {"options": opts, "methods": {"biff": S.get("biff"), "clear": S.get("clear"), "builder": S.get("builder"), "note": S.get("methodsNote", "")},
-                          "resources": [x["name"] for x in RESOURCES if x.get("verified") and (S.get("resources") or {}).get(x["key"])], "platform": [p["name"] for p in PLATFORM if (S.get("platform") or {}).get(p["key"])]},
+                          "resources": [x["name"] for x in M("resources") if x.get("verified") and (S.get("resources") or {}).get(x["key"])], "platform": [p["name"] for p in M("platform") if (S.get("platform") or {}).get(p["key"])]},
                 "part5": {"issues": [i for i, on in zip(C["openIssues"], S["issues"]) if on], "steps": resolution_steps(S), "agree": [a for a, on in zip(C["agree"], S["agree"]) if on], "conflicts": [c for c, on in zip(C["conflicts"], S["conflicts"]) if on]}}
 
     @r.get("/joint/sample-exhibit-a/pdf")

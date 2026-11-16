@@ -49,7 +49,8 @@ def test_builder_view_shape(flow):
     assert [k for k, _ in v["sections"]] == ["sources", "safety", "info", "comparison", "summary", "findings", "options", "resources", "child", "issues"]
     assert v["selections"]["builder"] is False and not any(v["selections"]["platform"].values())
     assert "Not completed by the deadline" not in v["pages"]["report"][0]  # both parents completed
-    assert [r["key"] for r in v["menus"]["resources"]] == ["hcc"], "unverified roster entries stay hidden"
+    keys = [r["key"] for r in v["menus"]["resources"]]
+    assert "hcc" in keys and not ({"brad", "kelly"} & set(keys)), "unverified roster entries stay hidden"
 
 
 def test_problems_block_finalize(flow):

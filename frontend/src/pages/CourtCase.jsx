@@ -116,7 +116,7 @@ export default function CourtCase({ sample = false }) {
                     </div>
                   )}
                   {d.statement.legal_report_included && !sample && !["lens_v2", "lens_v3"].includes(d.statement.legal_summary?.format) && <JudgeReportGuide packetId={d.statement.packet_id} />}
-                  <CourtLegalSummary s={d.statement.legal_summary} />
+                  <CourtLegalSummary s={d.statement.legal_summary} autoTour={!sample && user?.role === "judge"} tourKey={`exhibitA_tour:${user?.id || user?.email || "anon"}`} />
                   {d.statement.agreement_included && (
                     <div className={`rounded-xl border-2 p-4 space-y-3 ${d.statement.agreement_card?.safety_override ? "border-[#e0b04a] bg-[#fff7df]" : "border-teal-300 bg-[#eaf7f7]"}`} data-testid="court-agreement-card">
                       {d.statement.agreement_card?.safety_override && <div className="rounded-md border border-[#e0b04a] bg-white p-3 text-sm" data-testid="court-agreement-safety-override"><p className="text-xs font-bold uppercase tracking-widest text-[#b07d10]">{d.statement.agreement_card.safety_override.banner}</p><p className="mt-1">{d.statement.agreement_card.safety_override.note}</p></div>}

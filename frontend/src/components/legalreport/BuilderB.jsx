@@ -51,7 +51,7 @@ export function ResourcesSec({ view, send }) {
   return (
     <>
       <p className="hint">Report page 3, up to 5 rows. Listings are not endorsements. The safety resources line always prints. County court services the Court already knows are never listed.</p>
-      {M.resources.map((r) => <label key={r.key} className="ck"><input type="checkbox" checked={!!S.resources?.[r.key]} onChange={(e) => set({ resources: { [r.key]: e.target.checked } })} data-testid={`lr-res-${r.key}`} /><span><b>{r.name}</b> — {r.forText} · {r.contact}</span></label>)}
+      {M.resources.map((r) => <label key={r.key} className="ck"><input type="checkbox" checked={!!S.resources?.[r.key]} onChange={(e) => set({ resources: { [r.key]: e.target.checked } })} data-testid={`lr-res-${r.key}`} /><span><b>{r.name}</b>{r.roster ? " (roster)" : ""} — {r.forText}{r.contact ? ` · ${r.contact}` : ""}{r.verified_on ? <span className="hint"> · verified {r.verified_on}</span> : null}</span></label>)}
       <div className="row">
         <b>SA CoParents resources <span className="hint">(free only; off by default; printed as one row "offered free by the company that operates this platform; optional, never required")</span></b>
         {M.platform.map((p) => <label key={p.key} className="ck"><input type="checkbox" checked={!!S.platform?.[p.key]} onChange={(e) => set({ platform: { [p.key]: e.target.checked } })} data-testid={`lr-plat-${p.key}`} />{p.name} (free)</label>)}
