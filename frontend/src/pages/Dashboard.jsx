@@ -8,6 +8,7 @@ import { PrimaryTiles } from "@/components/dashboard/PrimaryTiles";
 import { SecondaryTools } from "@/components/dashboard/SecondaryTools";
 import { SafetyEntryBanner } from "@/components/SafetyEntryBanner";
 import { SampleReports } from "@/components/dashboard/SampleReports";
+import { AppLink } from "@/components/dashboard/AppLink";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -603,6 +604,8 @@ export default function Dashboard() {
             {user?.approved !== false && <SampleReports cases={joints} onLoadSample={loadSample} loading={sampleLoading} canLoad />}
           </>
         )}
+
+        <AppLink />
 
         {isPro && (
           <details className="rounded-lg border border-border bg-white" data-testid="more-tools">

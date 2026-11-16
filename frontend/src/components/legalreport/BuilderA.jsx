@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Counter, LABEL, useDraftText, words } from "./useLegalReport";
+import { TopicStrip } from "./TopicStrip";
 
 export function Section({ id, title, status, done, opened, send, children }) {
   const onToggle = (e) => { if (e.target.open && !opened.includes(id)) send({ action: "open_section", section: id }, ""); };
@@ -109,8 +110,11 @@ export function InfoSec({ view, send }) {
 export function Comparison({ view, send }) {
   const cats = Object.entries(view.menus.categories);
   const groups = view.sources.filter((s) => s.group && view.selections.sources[s.key]);
+  const shown = view.rows.filter((r) => view.selections.sources[r.src]).map((r) => ({ key: r.key, label: r.topic, cat: r.category }));
+  const jump = (t) => document.querySelector(`[data-testid="lr-row-${t.key}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   return (
     <>
+      <TopicStrip topics={shown} onPick={jump} testId="lr-topic-strip" />
       <p className="hint">Only questions both parents were asked in the same words are compared. Confirm every category; edit the summary in plain words (A: … B: …). Withholding an answer shows "Not included" and is logged.</p>
       {groups.map((g) => (
         <div key={g.key}>

@@ -6,6 +6,7 @@ import { FitBar, Preview } from "@/components/legalreport/Preview";
 import { Comparison, InfoSec, SafetySec, Section, Sources, SummarySec } from "@/components/legalreport/BuilderA";
 import { ChildSec, FindingsSec, IssuesSec, OptionsSec, ResourcesSec } from "@/components/legalreport/BuilderB";
 import { FinalizePanel } from "@/components/legalreport/Finalize";
+import { PacketPreview } from "@/components/legalreport/PacketPreview";
 
 const STATUS = { draft: "Draft", final: "Final", submitted_to_court: "Final · submitted to court" };
 
@@ -51,6 +52,7 @@ export default function LegalReport() {
         <div className="inline">
           <Link to={`/joint/${id}`} className="hb ghost" data-testid="lr-back-to-case"><ArrowLeft size={14} /> Case</Link>
           <Link to={`/cases/${id}/legal-record`} className="hb ghost" data-testid="lr-record-link"><FileText size={14} /> Detailed record</Link>
+          {view.case?.court_referred !== false && <PacketPreview rid={id} final={final} />}
           <a href={`${pdfBase}/pdf`} download className="hb" data-testid="lr-pdf-btn"><Download size={14} /> {final ? "Filed PDF" : "Draft PDF"}</a>
         </div>
       </header>

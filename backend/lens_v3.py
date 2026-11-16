@@ -313,7 +313,7 @@ def court_summary_v3(rep: dict, C: dict, S: dict, rows: list) -> dict:
     f = S.get("findings") or {}
     cats = [r["category"] for r in rows if S["sources"].get(r["src"])]
     return {"format": FORMAT, "version": rep.get("version"), "finalized_at": rep.get("finalized_at"), "sha256": rep.get("pdf_sha256"), "parent_names": {"a": C["parents"]["A"]["name"], "b": C["parents"]["B"]["name"]},
-            "counts": {k: cats.count(k) for k in CATEGORIES}, "topics": [{"label": r["topic"], "category": CATEGORIES.get(r["category"], "")} for r in rows if S["sources"].get(r["src"])],
+            "counts": {k: cats.count(k) for k in CATEGORIES}, "topics": [{"label": r["topic"], "cat": r["category"], "category": CATEGORIES.get(r["category"], "")} for r in rows if S["sources"].get(r["src"])],
             "conclusions": f.get("con", ""), "court_summary": f.get("con", ""), "observations": f.get("obs", ""), "safety": f.get("safety", ""), "limits": f.get("limits", ""),
             "proposed": _strip_tags(proposed_line(C, S)), "open_issues": [i["issue"] for i, on in zip(C["openIssues"], S["issues"]) if on][:6], "scope": C.get("scope", ""), "period": C.get("period", ""),
             "role": C.get("professional", ""), "attestation": rep.get("attestation"), "pages": 6}
@@ -639,6 +639,15 @@ def _pdf_response(content: bytes, filename: str, inline: bool = False) -> Respon
     return Response(content=content, media_type="application/pdf", headers={"Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"'})
 
 
+async def draft_pdf_for_court(db, doc: dict, rep: dict | None) -> tuple[bytes, dict]:
+    """Draft Legal Lens PDF + court summary for a packet preview only — never stored, never marks anything submitted."""
+    s = LensV3Store(db, None)
+    ctx = await s.context(doc)
+    rep = rep if rep and rep.get("format") == FORMAT else new_report(doc, ctx, rep)
+    a = s.assemble(doc, ctx, rep)
+    return a["pdf"], court_summary_v3(rep, a["C"], a["S"], a["rows"])
+
+
 def build_router(db, get_current_user, log_event) -> APIRouter:
     r, s = APIRouter(), LensV3Store(db, log_event)
 
@@ -746,7 +755,7 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         opts = [{"name": o["name"], "view": dict(VIEWS).get((S["options"].get(o["key"]) or {}).get("view"), ""), "note": (S["options"].get(o["key"]) or {}).get("note", ""), "what": o["what"]}
                 for o in OPTIONS if (S["options"].get(o["key"]) or {}).get("view") != "omit"]
         return {"available": True, "status": rep["status"], "version": rep["version"], "finalized_at": rep.get("finalized_at"), "name": C["name"], "parents": C["parents"], "childLine": C["childLine"],
-                "part1": {"topics": tops, "a": p1["a"], "b": p1["b"]}, "part2": [{**{k: r[k] for k in ("key", "src", "topic", "summary", "confirmed")}, "category": CATEGORIES.get(r["category"], "")} for r in rows if S["sources"].get(r["src"])],
+                "part1": {"topics": tops, "a": p1["a"], "b": p1["b"]}, "part2": [{**{k: r[k] for k in ("key", "src", "topic", "summary", "confirmed")}, "cat": r["category"], "category": CATEGORIES.get(r["category"], "")} for r in rows if S["sources"].get(r["src"])],
                 "part3": {**(S.get("findings") or {}), "child": S.get("child", ""), "briefs": S.get("briefs") or {}},
                 "part4": {"options": opts, "methods": {"biff": S.get("biff"), "clear": S.get("clear"), "builder": S.get("builder"), "note": S.get("methodsNote", "")},
                           "resources": [x["name"] for x in RESOURCES if x.get("verified") and (S.get("resources") or {}).get(x["key"])], "platform": [p["name"] for p in PLATFORM if (S.get("platform") or {}).get(p["key"])]},

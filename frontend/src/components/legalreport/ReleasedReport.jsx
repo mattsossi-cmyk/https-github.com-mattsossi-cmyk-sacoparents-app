@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, FileText, Scale } from "lucide-react";
 import api from "@/lib/api";
+import { ExhibitAGuide } from "./ExhibitAGuide";
 
 // Shown to both parties (and the professional) on the case page once the Legal Lens Report is released.
 export function ReleasedReport({ rid }) {
@@ -17,6 +18,7 @@ export function ReleasedReport({ rid }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <a href={pdf} download className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" data-testid="released-report-pdf"><Download className="h-4 w-4" /> Download the report (PDF)</a>
         <Link to={`/cases/${rid}/legal-record`} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold" data-testid="released-report-record"><FileText className="h-4 w-4" /> Open the detailed record</Link>
+        <ExhibitAGuide />
       </div>
     </section>
   );

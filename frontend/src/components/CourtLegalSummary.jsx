@@ -1,5 +1,7 @@
 import { CheckCircle2, Circle, ShieldAlert } from "lucide-react";
 import { IndividualScaleTable, JointScaleTable } from "@/components/LensScale";
+import { CatPill, catKey, TopicStrip } from "@/components/legalreport/TopicStrip";
+import { ExhibitAGuide } from "@/components/legalreport/ExhibitAGuide";
 
 const TONE = { "Co-Parenting Ratings (1–10)": "purple", "1–10 Scale Placement — Individual, then Joint": "white", "Safety First — IPV Risk Screening Summary": "orange", "Key Growth Areas — progress at reassessment": "green", "Conflict Resolution Pathways": "teal", "Child-Focused Issues": "blue", "Concise Court / Referral Summary": "court", "Professional Statement": "blue", "Short-Term Goals (30–90 days)": "teal", "Long-Term Goals (6–12 months)": "purple", "Resource & Support Options": "white" };
 const TONE_CLS = { purple: "border-[#dcd7e6] bg-[#f3edfb] [&>p:first-child]:text-brand-purple", teal: "border-[#dcd7e6] bg-[#e8f7f7] [&>p:first-child]:text-teal-700", blue: "border-[#dcd7e6] bg-[#eaf4fb] [&>p:first-child]:text-align-blue", green: "border-[#dcd7e6] bg-[#eaf7f1] [&>p:first-child]:text-align-green", orange: "border-[#dcd7e6] bg-[#fff0e8] [&>p:first-child]:text-[#d86936]", court: "border-brand-purple bg-white [&>p:first-child]:text-brand-purple", white: "border-border bg-white [&>p:first-child]:text-muted-foreground" };
@@ -40,8 +42,12 @@ function LensV3Summary({ s }) {
         {s.open_issues?.length ? <ul className="mt-2 list-disc pl-5 text-sm">{s.open_issues.map((i) => <li key={i}>{i}</li>)}</ul> : null}
       </Block>
       <Block title="Exhibit A — where the parents align and differ" testId="court-v3-topics">
-        <p className="text-xs text-muted-foreground mb-2">{names.a || "Parent A"} · {names.b || "Parent B"} · categories confirmed by the professional: {Object.entries(s.counts || {}).filter(([, n]) => n).map(([k, n]) => `${n} ${k.replace("_", " ")}`).join(", ")}</p>
-        <ul className="text-sm space-y-1">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between gap-3"><span>{t.label}</span><span className="font-semibold">{t.category}</span></li>)}</ul>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p className="text-xs text-muted-foreground">{names.a || "Parent A"} · {names.b || "Parent B"} · every category confirmed by the professional before release</p>
+          <ExhibitAGuide />
+        </div>
+        <div className="lr"><TopicStrip topics={s.topics || []} testId="court-v3-topic-strip" /></div>
+        <ul className="lr text-sm space-y-1 mt-2">{(s.topics || []).map((t, i) => <li key={i} className="flex justify-between items-center gap-3"><span>{t.label}</span><CatPill cat={catKey(t)} label={t.category} /></li>)}</ul>
       </Block>
     </div>
   );

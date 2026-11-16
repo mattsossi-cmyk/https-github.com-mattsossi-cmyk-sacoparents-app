@@ -221,6 +221,7 @@ class SubmitIn(BaseModel):
     include_research_sources: bool = False
     agreement_report_id: str | None = None
     packet_mode: str | None = None  # "joint" | "individual"; None = default (individual while joint features are paused, else joint)
+    preview: bool = False  # packet preview only: nothing stored, draft Legal Lens allowed
 
 
 def resolve_packet_mode(doc: dict, requested: str | None) -> str:
@@ -397,7 +398,7 @@ def assert_submittable(doc: dict, body: SubmitIn) -> dict:
     missing = parents_missing_ack(doc)
     if missing:
         raise HTTPException(status_code=400, detail=f"Parent {' and Parent '.join(r.upper() for r in missing)} must acknowledge the three Important Notices before anything is finalized for the court")
-    if (doc.get("professional_statement") or {}).get("status") != "ready":
+    if not body.preview and (doc.get("professional_statement") or {}).get("status") != "ready":
         raise HTTPException(status_code=400, detail="Sign and finalize the Legal Lens Report (Part 3 and attestation) before submitting")
     if not body.attest:
         raise HTTPException(status_code=400, detail="Please attest before submitting to the court")
@@ -1015,12 +1016,15 @@ def statement_view(doc: dict, level_hist: list | None = None, compare: dict | No
     return {"statement": st, "findings": joint_findings(doc), "level_history": level_hist or [], "compare": compare, "attestation_text": STATEMENT_ATTESTATION}
 
 
-async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False) -> tuple[bytes, dict]:
+async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False, preview: bool = False) -> tuple[bytes, dict]:
     """Finalized Professional Legal Report PDF (Legal Lens sections + Professional Statement) + court-safe summary snapshot for a frozen court submission."""
     from legal_lens import classify_individual, classify_joint, court_summary, readiness
     from legal_lens import INTRO_TEXT, SAFETY_ALERT
     from pdf_lens import build_legal_lens_pdf
     rep = await db.professional_reports.find_one({"case_id": doc["id"]}, {"_id": 0})
+    if preview and (not rep or rep.get("format") == "lens_v3") and (rep or {}).get("status") not in ("final", "submitted_to_court"):
+        from lens_v3 import draft_pdf_for_court
+        return await draft_pdf_for_court(db, doc, rep)
     if not rep or rep.get("status") not in ("final", "submitted_to_court"):
         raise HTTPException(status_code=400, detail="Sign and finalize the Legal Lens Report before submitting to the court")
     if rep.get("format") == "lens_v3":
@@ -1029,7 +1033,8 @@ async def _legal_pdf_bytes(db, doc: dict, include_sources: bool = False) -> tupl
         stored = await db.legal_report_files.find_one({"case_id": doc["id"], "version": rep.get("version")}, {"_id": 0, "pdf": 1})
         if not stored or not snap:
             raise HTTPException(status_code=400, detail="The finalized Legal Lens Report PDF is missing; start a new version and finalize again")
-        await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
+        if not preview:
+            await db.professional_reports.update_one({"case_id": doc["id"]}, {"$set": {"status": "submitted_to_court", "updated_at": _iso(_now())}})
         return bytes(stored["pdf"]), court_summary_v3(rep, snap["C"], snap["S"], snap["rows"])
     if rep.get("format") == "lens_v2":
         from lens_v2 import court_summary_v2, frozen_view
@@ -1180,11 +1185,11 @@ async def _compare_rows(db, doc: dict, legal_summary: dict | None) -> dict | Non
     return {"prev": hist[-1], "cur": cur}
 
 
-async def _submission_pdfs(db, doc: dict, pro: dict, app_url, include_sources: bool = False) -> tuple[bytes, bytes, dict]:
+async def _submission_pdfs(db, doc: dict, pro: dict, app_url, include_sources: bool = False, preview: bool = False) -> tuple[bytes, bytes, dict]:
     """Joint Report PDF + the ONE Professional Legal Report PDF (Legal Lens sections with the Professional Statement folded in) + court-safe summary."""
     joint_pdf = build_joint_pdf({**generate_joint_report(doc), "professional": {"name": pro["name"], "credentials_verified": pro["credentials_verified"]},
                                  "verify": {"case_code": doc.get("case_code"), "url": f"{app_url()}/verify?code={doc.get('case_code')}"}})
-    legal_pdf, legal_summary = await _legal_pdf_bytes(db, doc, include_sources)
+    legal_pdf, legal_summary = await _legal_pdf_bytes(db, doc, include_sources, preview)
     return joint_pdf, legal_pdf, legal_summary
 
 
@@ -1339,7 +1344,8 @@ def _submit_routes(c: Ctx) -> APIRouter:
         """Exact merged packet the court would receive for these options — nothing is recorded or frozen."""
         require_pro(user)
         doc = await _own_case(db, rid, user)
-        assert_submittable(doc, SubmitIn(**{**body.model_dump(), "attest": True}))
+        body = SubmitIn(**{**body.model_dump(), "attest": True, "preview": True})
+        assert_submittable(doc, body)
         bundle = await _build_bundle(db, doc, await pro_profile(user["_id"]), c.app_url, user, body)
         return Response(content=bundle["combined"], media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="court-packet-PREVIEW.pdf"', "X-Packet-Preview": "1"})
 
@@ -1347,6 +1353,7 @@ def _submit_routes(c: Ctx) -> APIRouter:
     async def submit_to_court(rid: str, body: SubmitIn, user=Depends(get_current_user)):
         require_pro(user)
         doc = await _own_case(db, rid, user)
+        body = SubmitIn(**{**body.model_dump(), "preview": False})
         court = assert_submittable(doc, body)
         bundle = await _build_bundle(db, doc, await pro_profile(user["_id"]), c.app_url, user, body)
         version = len(doc.get("court_submissions") or []) + 1
@@ -1365,7 +1372,7 @@ def _submit_routes(c: Ctx) -> APIRouter:
 async def _build_bundle(db, doc: dict, pro: dict, app_url, user: dict, body: SubmitIn) -> dict:
     """All PDFs for one submission: the Professional Legal Report (one document) + joint OR individual perspective reports; Agreement only when explicitly selected; and the merged packet."""
     mode = resolve_packet_mode(doc, body.packet_mode)
-    joint_pdf, legal_pdf, legal_summary = await _submission_pdfs(db, doc, pro, app_url, body.include_research_sources)
+    joint_pdf, legal_pdf, legal_summary = await _submission_pdfs(db, doc, pro, app_url, body.include_research_sources, body.preview)
     if mode == "individual":
         from pdf_individual import build_individual_reports_pdf
         from safety_review import assert_export_clean

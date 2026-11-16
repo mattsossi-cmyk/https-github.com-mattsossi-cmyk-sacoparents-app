@@ -83,7 +83,17 @@ def test_statement_blocks_custody_language_and_marks_ready(flow) -> None:
     assert ok.status_code == 200 and ok.json()["stage"]["index"] == 5
     # merged report: statement is Section 12 of the Professional Legal Report, so the Legal Lens must exist/finalize first
     assert pro.post(f"{API}/joint/reports/{rid}/submit-to-court", json={"attest": True}).status_code == 400
+    # one-click packet preview works on the draft and records nothing
+    prev = pro.post(f"{API}/joint/reports/{rid}/court-packet-preview", json={"packet_mode": None})
+    assert prev.status_code == 200 and prev.content[:4] == b"%PDF" and prev.headers.get("X-Packet-Preview") == "1", prev.text[:300]
+    assert pro.get(f"{API}/cases/{rid}/legal-report").json()["status"] == "draft"
+    # a preview flag in the body never relaxes a real submission
+    assert pro.post(f"{API}/joint/reports/{rid}/submit-to-court", json={"attest": True, "preview": True}).status_code == 400
     finalize_lens(API, pro, rid)
+    prev = pro.post(f"{API}/joint/reports/{rid}/court-packet-preview", json={"packet_mode": None})
+    assert prev.status_code == 200 and prev.content[:4] == b"%PDF"
+    assert pro.get(f"{API}/cases/{rid}/legal-report").json()["status"] == "final"
+    assert all(t["cat"] in ("aligned", "partly_aligned", "different", "one_parent", "neither") for t in pro.get(f"{API}/joint/reports/{rid}/legal-record").json()["part2"])
     pdf = pro.get(f"{API}/joint/reports/{rid}/professional-statement.pdf")
     assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
 

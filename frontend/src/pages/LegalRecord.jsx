@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import api from "@/lib/api";
 import "@/styles/legal-report.css";
 import { fmt, LABEL, REPORT_NAME } from "@/components/legalreport/useLegalReport";
+import { CatPill, TopicStrip } from "@/components/legalreport/TopicStrip";
+import { ExhibitAGuide } from "@/components/legalreport/ExhibitAGuide";
 
 // The detailed record (Parts 1–5) kept in the app for the Court and both parties — never released as the main report.
 export default function LegalRecord() {
@@ -18,7 +20,7 @@ export default function LegalRecord() {
   return (
     <div className="lr" data-testid="legal-record-page">
       <header className="app"><div><h1>{REPORT_NAME} · Detailed record</h1><div className="sub">{d.name} · {d.status === "draft" ? "Draft" : "Final"}, version {d.version}{d.finalized_at ? ` · ${fmt(d.finalized_at)}` : ""}</div></div>
-        <Link to={`/joint/${id}`} className="hb ghost" data-testid="record-back"><ArrowLeft size={14} /> Case</Link></header>
+        <div className="inline"><ExhibitAGuide variant="hb" /><Link to={`/joint/${id}`} className="hb ghost" data-testid="record-back"><ArrowLeft size={14} /> Case</Link></div></header>
       <div className="record">
         <div className="sheet"><p className="small">Parts 1 and 2 are what each parent reported and how the answers compare; they are not findings. Parts 3–5 are the appointed professional's findings, options and open issues as released. Parent A is listed first by fixed rule.</p></div>
         <div className="sheet" data-testid="record-part1">
@@ -31,8 +33,9 @@ export default function LegalRecord() {
         </div>
         <div className="sheet" data-testid="record-part2">
           <h1>Part 2 · Where the parents align and differ</h1>
+          <TopicStrip topics={d.part2.map((r) => ({ key: r.key, label: r.topic, cat: r.cat, category: r.category }))} testId="record-topic-strip" />
           <table><thead><tr><th style={{ width: "26%" }}>Topic</th><th style={{ width: "18%" }}>Category</th><th>Summary</th></tr></thead>
-            <tbody>{d.part2.map((r) => <tr key={r.key}><td>{r.topic}</td><td><span className="pillrow">{r.category}</span>{r.confirmed ? <><br /><span className="small">Confirmed by professional</span></> : null}</td><td>{r.summary}</td></tr>)}</tbody></table>
+            <tbody>{d.part2.map((r) => <tr key={r.key}><td>{r.topic}</td><td><CatPill cat={r.cat} label={r.category} />{r.confirmed ? <><br /><span className="small">Confirmed by professional</span></> : null}</td><td>{r.summary}</td></tr>)}</tbody></table>
         </div>
         <div className="sheet" data-testid="record-part3">
           <h1>Part 3 · Professional findings</h1>
