@@ -10,7 +10,7 @@ import hashlib
 import html
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from zoneinfo import ZoneInfo
 
@@ -69,6 +69,7 @@ class OrderFields(BaseModel):
     assess_coparenting: bool = False
     assess_foundation: bool = False
     assess_agreement: bool = False
+    assess_legal_report: bool = False       # §2 court orders the Professional Legal Report (Legal Lens Review)
     fv_alleged: bool = False
     fv_no_evidence: bool = False
     fv_not_determined: bool = False
@@ -208,6 +209,16 @@ def _public(order: dict) -> dict:
     return {k: v for k, v in order.items() if k != "signed_html"}
 
 
+def _legal_report_due(f: dict) -> str | None:
+    """Completion deadline + Section 7 report days (yyyy-mm-dd), when the Professional Legal Report is ordered."""
+    if not (f.get("assess_legal_report") and f.get("completion_deadline") and str(f.get("report_days") or "").isdigit()):
+        return None
+    try:
+        return (date.fromisoformat(f["completion_deadline"]) + timedelta(days=int(f["report_days"]))).isoformat()
+    except ValueError:
+        return None
+
+
 def order_pdf(order: dict) -> tuple[bytes, str]:
     """(pdf bytes, filename). Signed/filed/void orders print the fingerprint of the hashed document of record in the footer."""
     from referral_order_pdf import build_order_pdf
@@ -232,6 +243,7 @@ async def _after_signed(order: dict, user: dict) -> dict:
     from email_utils import EMAIL_FROM_NAME, send_email
     f = order["fields"]
     stamp = {"order_id": order["id"], "sha256": order["sha256"], "signed_at": order["signature"]["signed_at"], "signed_by": order["signature"]["name"], "template_version": order["template_version"]}
+    legal = {"legal_report_ordered": bool(f.get("assess_legal_report")), "legal_report_due": _legal_report_due(f)}
     pro = await db.users.find_one({"_id": f.get("professional_id"), "approved": True, "role": {"$in": list(PRO_ROLES)}}, {"name": 1, "email": 1, "profile": 1})
     if not pro:
         raise RuntimeError("appointed professional not found or not approved")
@@ -245,12 +257,12 @@ async def _after_signed(order: dict, user: dict) -> dict:
         ref = _new_referral(body, user, pro)
         case, _invites = await _open_case_for_referral(db, ref, pro)
         ref["case_id"] = case["id"]
-        ref.update({"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")), "completion_deadline": f.get("completion_deadline")})
+        ref.update({"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")), "completion_deadline": f.get("completion_deadline"), **legal})
         await db.court_referrals.insert_one(dict(ref))
         await db.referral_orders.update_one({"id": order["id"]}, {"$set": {"case_id": ref["id"], "joint_report_id": case["id"]}})
         created = True
     else:
-        upd = {"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")) or bool(ref.get("family_violence_alleged")), "completion_deadline": f.get("completion_deadline")}
+        upd = {"referral_order": stamp, "family_violence_alleged": bool(f.get("fv_alleged")) or bool(ref.get("family_violence_alleged")), "completion_deadline": f.get("completion_deadline"), **legal}
         if f.get("protective_order"):
             upd["protective_order"] = True
             if ref.get("case_id"):
@@ -264,7 +276,8 @@ async def _after_signed(order: dict, user: dict) -> dict:
             f"<p>{escape(order['signature']['name'])} ({escape(f['judicial_district'])} Judicial District Court, Bexar County) has signed a digital <strong>Order of Referral to SA CoParents Align</strong> "
             f"appointing you for <strong>Cause No. {escape(f['cause_number'])}</strong>{' and the case has been opened in your Court Orders' if created else ' on your existing order'}. "
             f"Completion deadline: <strong>{escape(f.get('completion_deadline') or '')}</strong>.</p>"
-            "<p>Under Section 1 of the order, please accept the order and send both parents their private links from your Court Orders page. The signed order (with its SHA-256 fingerprint) is attached to the order there.</p>"
+            + (f"<p>The Court has ordered a <strong>Professional Legal Report</strong> (Legal Lens Review) under Sections 2 and 7 — due <strong>{escape(legal['legal_report_due'] or '')}</strong> ({escape(str(f.get('report_days') or ''))} days after the completion deadline), with your verification under Section 6C.</p>" if legal["legal_report_ordered"] else "")
+            + "<p>Under Section 1 of the order, please accept the order and send both parents their private links from your Court Orders page. The signed order (with its SHA-256 fingerprint) is attached to the order there.</p>"
             f'<p><a href="{link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Open the order</a></p>'
             f'<p style="font-size:12px;color:#888">Sent by {escape(EMAIL_FROM_NAME)}. The parents\' names and emails are shown only inside your portal.</p></td></tr></table>')
     try:
@@ -347,7 +360,7 @@ def build_router(get_current_user) -> APIRouter:
             fields.update({"cause_number": ref.get("cause_number", ""), "professional_id": ref.get("professional_id"), "appointed_professional": ref.get("professional_name", ""),
                            "assess_coparenting": "co_parenting" in reports, "assess_foundation": "foundation" in reports or "agreement" in reports, "assess_agreement": "agreement" in reports,
                            "fv_alleged": bool(ref.get("family_violence_alleged")) or "family_violence" in reports, "completion_deadline": ref.get("completion_deadline"),
-                           "protective_order": bool(ref.get("protective_order")),
+                           "protective_order": bool(ref.get("protective_order")), "assess_legal_report": bool(reports),
                            "parent_a_name": ref.get("parent_a_name", ""), "parent_a_email": ref.get("parent_a_email", ""), "parent_b_name": ref.get("parent_b_name", ""), "parent_b_email": ref.get("parent_b_email", "")})
             linked = ref["id"]
         order = {"id": secrets.token_hex(12), "status": "draft", "case_id": linked, "county": "Bexar", "fields": fields, "template_version": TEMPLATE_VERSION,

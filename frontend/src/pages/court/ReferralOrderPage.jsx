@@ -204,6 +204,7 @@ export default function ReferralOrderPage() {
               <Check checked={f.assess_coparenting} onChange={(v) => set({ assess_coparenting: v })} testId="ro-assess-coparenting"><b>Co-Parenting Assessment</b></Check>
               <Check checked={f.assess_foundation} onChange={(v) => set({ assess_foundation: v })} testId="ro-assess-foundation"><b>Foundation Statement</b></Check>
               <Check checked={f.assess_agreement} onChange={(v) => set(v ? { assess_agreement: true, assess_foundation: true } : { assess_agreement: false })} testId="ro-assess-agreement"><b>Co-Parenting Agreement</b> <span className="text-muted-foreground">(adds Foundation Statement, per Section 5A)</span></Check>
+              <Check checked={f.assess_legal_report} onChange={(v) => set({ assess_legal_report: v })} testId="ro-assess-legal-report"><b>Professional Legal Report</b> <span className="text-muted-foreground">(Legal Lens Review — ordered under Sections 2, 7 and 10; due the Section 7 report days after the completion deadline)</span></Check>
             </fieldset>
 
             <fieldset className={section}>

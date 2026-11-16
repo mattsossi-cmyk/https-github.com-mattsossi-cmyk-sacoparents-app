@@ -102,6 +102,7 @@ def test_validation_signing_lock_hash_case_opening_filing_void_and_scope():
     assert judge.post(f"{RO}/{o['id']}/sign", json={"typed_name": "Again", "attest": True}).status_code == 409
     # the case: a court referral for this judge with the order attached, two parent invitations, professional sees it in Orders + the signed document
     ref = {x["id"]: x for x in judge.get(f"{API}/court-dashboard/referrals").json()}[s["case_id"]]
+    assert ref["legal_report_ordered"] is False and ref["legal_report_due"] is None  # blank order: the Professional Legal Report box was not checked
     assert ref["referral_order"]["order_id"] == o["id"] and ref["referral_order"]["sha256"] == s["sha256"] and ref["professional_id"] == pro_id
     assert [x["key"] for x in ref["requested_reports"]] == ["co_parenting", "foundation"] and ref["parent_a_email"].startswith("ana.") and ref["completion_deadline"]
     items = {x["id"]: x for x in pro.get(f"{API}/professional/orders").json()["items"]}
@@ -144,6 +145,7 @@ def test_order_started_from_existing_case_prefills_and_attaches():
     o = judge.post(RO, json={"case_id": ref["id"]}).json()
     f = o["fields"]
     assert o["case_id"] == ref["id"] and f["cause_number"] == ref["cause_number"] and f["professional_id"] == pro_id and f["assess_agreement"] is True and f["assess_foundation"] is True and f["parent_a_email"]
+    assert f["assess_legal_report"] is True                                          # a case that already requested a report pre-checks the Professional Legal Report
     assert judge.post(RO, json={"case_id": ref["id"]}).status_code == 409           # one order per case
     assert judge.post(RO, json={"case_id": "nope"}).status_code == 404
     f.update({"child_names": "Mia & Noah Ortiz", "minor_child_label": "children", "completion_deadline": (date.today() + timedelta(days=45)).isoformat(), "cost_option": "alternative", "petitioner_percent": "40", "respondent_percent": "60",
@@ -154,7 +156,9 @@ def test_order_started_from_existing_case_prefills_and_attaches():
     assert s["status"] == "signed" and s["case_id"] == ref["id"]
     ref2 = {x["id"]: x for x in judge.get(f"{API}/court-dashboard/referrals").json()}[ref["id"]]
     assert ref2["referral_order"]["order_id"] == o["id"] and ref2["completion_deadline"] == f["completion_deadline"] and ref2["protective_order"] is True
+    assert ref2["legal_report_ordered"] is True and ref2["legal_report_due"] == (date.today() + timedelta(days=45 + 14)).isoformat()
     doc = judge.get(f"{RO}/{o['id']}/document").text
-    assert "MINOR CHILDREN" in doc and "40" in doc and "2025-CI-PO-1" in doc and "03/01/2027" in doc and "1,500.00" in doc and "bexar-align-referral-v2" in doc
+    assert "MINOR CHILDREN" in doc and "40" in doc and "2025-CI-PO-1" in doc and "03/01/2027" in doc and "1,500.00" in doc and "bexar-align-referral-v3" in doc
+    assert "IT IS FURTHER ORDERED" in doc and "Professional Legal Report" in doc
     # exactly one referral for the judge with that cause number (no duplicate case was opened)
     assert sum(1 for x in judge.get(f"{API}/court-dashboard/referrals").json() if x["cause_number"] == ref["cause_number"]) == 1

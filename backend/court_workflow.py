@@ -537,7 +537,7 @@ def _shared(db, get_current_user, app_url, send_email, email_from_name, logger, 
         out = {k: x.get(k) for k in ("id", "judge_name", "judge_email", "court_name", "cause_number", "subject", "child_initials", "parent_a_name", "parent_a_email",
                                      "parent_b_name", "parent_b_email", "parent_a_phone", "parent_b_phone", "parent_a_text_mode", "parent_b_text_mode", "texts_sent_at",
                                      "note", "professional_id", "professional_name", "status", "decline_reason", "closing_note", "closed_at", "case_id", "created_at", "responded_at", "hearing_date", "case_code", "communication_summary", "parties_zip", "professional_zip", "professional_distance_miles", "invites_emailed", "invites_emailed_at",
-                                     "protective_order", "instructions_updated_at", "referral_order", "family_violence_alleged", "completion_deadline")}
+                                     "protective_order", "instructions_updated_at", "referral_order", "family_violence_alleged", "completion_deadline", "legal_report_ordered", "legal_report_due")}
         out["protective_order"] = bool(x.get("protective_order"))
         out["court_order_pdf"], out["filed_report"] = file_public(x.get("court_order_pdf")), file_public(x.get("filed_report"))
         out["overdue"] = hearing_overdue(x)
@@ -838,9 +838,10 @@ async def run_hearing_day_notices(db, send_email, app_url, email_from_name, logg
         cause, pro_name = escape(x.get("cause_number") or ""), escape(x.get("professional_name") or "the assigned professional")
         thread_link = f"{app_url()}/court/case/{x['id']}#thread"
         stage = "not yet accepted the order" if x.get("status") == "pending" else "not yet filed the report"
+        ordered_report = (f" The Court ordered a <strong>Professional Legal Report</strong> in the Order of Referral (due {escape(x.get('legal_report_due') or '')})." if x.get("legal_report_ordered") else "")
         html = ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
                 f"<p>Your Honor,</p><p>The hearing for <strong>Cause No. {cause}</strong> ({escape(x.get('court_name') or 'court')}) is <strong>today, {x['hearing_date']}</strong>. "
-                f"{pro_name} has {stage} in SA CoParents Align.</p>"
+                f"{pro_name} has {stage} in SA CoParents Align.{ordered_report}</p>"
                 f'<p><a href="{thread_link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">Message {pro_name}</a></p>'
                 f'<p style="font-size:13px;color:#555">The link opens the case in your Judicial Portal at the court–professional thread; messages are logged to the case record. '
                 f'<a href="{app_url()}/court-dashboard" style="color:#5B2A86">Open the portal</a> instead.</p>'
@@ -859,7 +860,8 @@ async def run_hearing_day_notices(db, send_email, app_url, email_from_name, logg
             pro_html = ('<table role="presentation" width="100%"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#1F2A44;font-size:15px;line-height:1.5">'
                         f"<p>Hi {escape(pro.get('name', ''))},</p><p>The hearing for <strong>Cause No. {cause}</strong> ({escape(x.get('court_name') or 'court')}, {escape(x.get('judge_name') or '')}) is <strong>today, {x['hearing_date']}</strong> "
                         f"and your report has not been filed with the court yet. If it is ready, {action} now — the judge was notified this morning as well.</p>"
-                        f'<p><a href="{file_link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">File with court</a></p>'
+                        + (f"<p>The Order of Referral orders a <strong>Professional Legal Report</strong> (Legal Lens Review), due {escape(x.get('legal_report_due') or '')}, with your verification under Section 6C.</p>" if x.get("legal_report_ordered") else "")
+                        + f'<p><a href="{file_link}" style="display:inline-block;background:#5B2A86;color:#ffffff;padding:12px 22px;text-decoration:none;border-radius:6px;font-weight:bold">File with court</a></p>'
                         f'<p style="font-size:13px;color:#555">The link opens this order in your Court Orders page at the filing panel: upload the final PDF and click “File with court”. The judge is notified in their portal and you receive a stamped receipt by email.</p>'
                         f'<p style="font-size:12px;color:#888">Sent by {escape(email_from_name)}.</p></td></tr></table>')
             try:

@@ -119,6 +119,11 @@ export function OrderCard({ order: o, onChange, defaultOpen = false }) {
                   <a href={`${process.env.REACT_APP_BACKEND_URL}/api/court-dashboard/referral-orders/${o.referral_order.order_id}/document`} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-brand-purple underline" data-testid={`order-referral-order-html-${o.id}`}>view online</a>
                 </span>
               )}
+              {o.legal_report_ordered && (
+                <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900" data-testid={`order-legal-report-ordered-${o.id}`}>
+                  Court ordered: Professional Legal Report (Legal Lens Review){o.legal_report_due ? ` · due ${o.legal_report_due}` : ""} — with your verification under Section 6C.
+                </p>
+              )}
               {o.court_order_pdf ? (
                 <a href={`${process.env.REACT_APP_BACKEND_URL}/api/professional/court-referrals/${o.id}/order-pdf`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-brand-purple/40 bg-white px-3 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/5" data-testid={`order-court-pdf-${o.id}`}><FileText className="h-3.5 w-3.5" /> Signed court order (PDF) · {o.court_order_pdf.filename}</a>
               ) : !o.referral_order && <p className="mt-2 text-xs text-muted-foreground" data-testid={`order-court-pdf-none-${o.id}`}>No signed court order attached by the court yet.</p>}

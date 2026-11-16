@@ -8,7 +8,7 @@ document of record. Any change to the legal text must bump TEMPLATE_VERSION.
 
 from html import escape
 
-TEMPLATE_VERSION = "bexar-align-referral-v2"
+TEMPLATE_VERSION = "bexar-align-referral-v3"
 
 
 def _v(value, width="160px", center=True):
@@ -148,6 +148,7 @@ def render_order_html(o: dict, signature: dict | None = None, document_id: str =
 <div class="opt">{_box(o.get('assess_coparenting'))}<span><b>Co-Parenting Assessment</b> — each parent identifies the child’s needs, goals, concerns, and perspectives.</span></div>
 <div class="opt">{_box(o.get('assess_foundation'))}<span><b>Foundation Statement</b> — each parent describes child-focused priorities, goals, and interests. (See Section 5.)</span></div>
 <div class="opt">{_box(o.get('assess_agreement'))}<span><b>Co-Parenting Agreement</b> — where safe and appropriate, explore practical commitments to improve co-parenting; no agreement is required. (See Section 5A.) Selecting the Co-Parenting Agreement also selects the Foundation Statement.</span></div>
+<div class="opt">{_box(o.get('assess_legal_report'))}<span><b>Professional Legal Report</b> — the appointed professional shall prepare and submit to the Court a Professional Legal Report (SA CoParents Align Legal Lens Review) identifying areas of alignment and disagreement, practical child-focused options, and resources, verified by the professional as required by Section 6C. (See Section 7.)</span></div>
 <p style="margin-top:6px">Only the items selected above are required. Sections 5 and 5A apply only to the extent the corresponding item is selected.</p>
 </div>
 
@@ -199,6 +200,7 @@ def render_order_html(o: dict, signature: dict | None = None, document_id: str =
 <div class="h">7. SA CoParents Align Report to the Court</div>
 <div class="sh">Preparation of the Report</div>
 <p>Within {_v(o.get('report_days'), '42px')} days after the Completion Deadline, the appointed professional shall prepare a report to the Court based on the available assessment information and on any Foundation Statements and Co-Parenting Agreement selected by the Court and completed.</p>
+<p>If the Court has selected the Professional Legal Report in Section 2, the report required by this Section shall be prepared in the form of the SA CoParents Align Professional Legal Report, shall include the professional’s verification under Section 6C, and shall be submitted within the time stated above. The professional shall not make legal determinations reserved for the Court.</p>
 <p>If one or both parents do not complete a selected Foundation Statement, or the parents do not reach a selected Co-Parenting Agreement, the professional shall nevertheless prepare a report, to the extent supported by available information, identifying areas of alignment, areas of disagreement, and practical child-focused options and resources.</p>
 <p>The report shall identify incomplete assessments or documents and resulting limitations. The professional shall not make legal determinations reserved for the Court.</p>
 <p>Any submission must comply with applicable confidentiality, disclosure, and evidentiary requirements and further orders of the Court.</p>
@@ -241,6 +243,7 @@ def render_order_html(o: dict, signature: dict | None = None, document_id: str =
 <div class="keep">
 <div class="h">10. Order of the Court</div>
 <p><b>IT IS ORDERED</b> that the parties comply with the selected referral requirements and deadlines above, subject to applicable law, safety safeguards, and further orders of the Court.</p>
+<p><b>IT IS FURTHER ORDERED</b> that the appointed SA CoParents Align professional prepare and submit the report(s) selected in Section 2 within the deadlines in Section 7.</p>
 <p style="margin-top:14px">SIGNED on {_v(_date(o.get('signed_date')), '240px')}.</p>
 <div class="sig"><div class="sigbox">
 {signed_line}

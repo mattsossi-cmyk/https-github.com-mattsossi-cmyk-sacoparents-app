@@ -359,7 +359,7 @@ class _Renderer:
             p.line(x + 1.6, y + 3.9, x + 3.1, y + 1.5)
         p.set_line_width(0.2)
         p.set_xy(p.l_margin + 7.5, y)
-        p.multi_cell(self.width - 7.5, LINE, text, markdown=True, align="J", new_x="LMARGIN", new_y="NEXT")
+        p.multi_cell(self.width - 7.5, LINE, text, markdown=True, align="L" if "____" in text else "J", new_x="LMARGIN", new_y="NEXT")
         p.ln(1)
 
     def value_or_rule(self, x, w, value, *, size=BODY_PT, center=True):
