@@ -120,13 +120,20 @@ def part1(doc: dict, role: str) -> dict:
     return out
 
 
+EXTRA_STOP = {"between", "around", "through", "without", "within", "because", "something", "things", "always", "sometimes", "during", "before", "after", "while", "about", "concerned", "would", "could", "should", "other", "another", "there", "where", "which", "their", "being", "doing", "having", "makes", "make", "keep", "keeps", "want", "wants", "like", "likes", "both", "each", "every"}
+
+
+def _terms(a: str, b: str) -> list[str]:
+    return [t for t in shared_terms(a, b) if t not in EXTRA_STOP]
+
+
 def _auto_row(a: str, b: str, sources: str) -> dict:
     a, b = (a or "").strip(), (b or "").strip()
     align = differ = one = ""
     if a and b:
-        common = shared_terms(a, b)
+        common = _terms(a, b)
         cat = "aligned" if len(common) >= 2 else "partly_aligned" if len(common) == 1 else "different"
-        align = f"Both parents mention {', '.join(common[:4])}." if common else ""
+        align = f"Both parents' answers use the same terms: {', '.join(chr(34) + c + chr(34) for c in common[:4])}." if common else ""
         differ = "" if cat == "aligned" else f"Parent A reports: {_short(a)}\nParent B reports: {_short(b)}"
     elif a or b:
         cat, one = "one_parent", f"Only {'Parent A' if a else 'Parent B'} answered this question."
@@ -206,6 +213,11 @@ def wording_flags(rep: dict) -> dict:
         bad = [w for w in BANNED_WORDS if re.search(rf"\b{w}\b", " ".join(str(row.get(f) or "") for f in ("align", "differ", "one_parent")), re.I)]
         if bad:
             flags[f"part2:{k}"] = bad
+    for k in PART3_KEYS:
+        text = str((rep.get("part3") or {}).get(k) or "")
+        bad = [w for w in BANNED_WORDS + ("mother", "father") if re.search(rf"\b{w}\b", text, re.I)]
+        if bad:
+            flags[f"part3:{k}"] = bad
     return flags
 
 
@@ -325,17 +337,20 @@ class LensV2Store:
         if rep.get("format") != FORMAT:
             if body.action != "new_version":
                 raise HTTPException(status_code=409, detail="This report was finalized in the earlier format and is locked. Start a new version to use the Legal Lens Report format.")
+            now = _now()
+            await self.db.professional_reports_archive.insert_one({**rep, "archived_at": now, "archive_reason": "superseded by a Legal Lens Report (Parts 1/2/3) version"})
             fresh = new_report(doc, await self._pro(doc), {"id": rep["id"], "created_at": rep.get("created_at")})
-            fresh.update({"version": 2, "versions": [{"version": 1, "finalized_at": rep.get("finalized_at"), "legacy": True}]})
+            fresh.update({"version": 2, "versions": [{"version": 1, "finalized_at": rep.get("finalized_at"), "legacy": True, "archived_at": now}]})
             await self.db.professional_reports.replace_one({"case_id": doc["id"]}, fresh)
-            await self.log_event(doc["id"], "LEGAL_LENS_NEW_VERSION (v2, new format)", user)
+            await self.log_event(doc["id"], "LEGAL_LENS_NEW_VERSION (v2, new format; v1 archived)", user)
             return fresh
         final = rep["status"] in ("final", "submitted_to_court")
         if body.action == "new_version":
             if not final:
                 raise HTTPException(status_code=400, detail="The current version is still a draft")
             return await self._save(rep, doc, user, {"status": "draft", "version": rep["version"] + 1, "finalized_at": None, "attestation": None, "snapshot": None,
-                                                       "versions": (rep.get("versions") or []) + [{"version": rep["version"], "finalized_at": rep.get("finalized_at"), "attestation": rep.get("attestation"), "snapshot": rep.get("snapshot")}]},
+                                                       "part2": {k: {**r, "draft": True} for k, r in (rep.get("part2") or {}).items()},
+                                                       "versions": (rep.get("versions") or []) + [{"version": rep["version"], "finalized_at": rep.get("finalized_at"), "attestation": rep.get("attestation"), "snapshot": rep.get("snapshot"), "part3": rep.get("part3"), "info": rep.get("info")}]},
                                     "LEGAL_LENS_NEW_VERSION", statement_status="draft")
         if final:
             raise HTTPException(status_code=409, detail=f"Version {rep['version']} is final and locked. Start a new version to make changes.")
@@ -452,10 +467,26 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         doc = await s.own_case(rid, user)
         rep = await s.get_or_create(doc, user)
         if rep.get("format") != FORMAT:
-            raise HTTPException(status_code=409, detail="This report was finalized in the earlier format — download it from the legacy report page.")
+            raise HTTPException(status_code=409, detail="This report was finalized in the earlier format. Start a new version to open the Legal Lens Report; the earlier version stays downloadable from the versions list.")
         await log_event(rid, "LEGAL_LENS_REPORT_EXPORTED", user)
         return Response(content=assert_export_clean(build_legal_report_pdf(await s.view(rep, doc)), "Legal Lens Report"), media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="legal-lens-report-{doc.get("case_code") or rid}.pdf"'})
+
+    @r.get("/cases/{rid}/legal-report/legacy.pdf")
+    async def legacy_pdf(rid: str, user=Depends(get_current_user)):
+        """Version 1 finalized in the earlier 12-section format, archived when the professional moved to the Legal Lens Report."""
+        from legal_lens import _lens_view
+        from pdf_lens import build_legal_lens_pdf
+        from safety_review import assert_export_clean
+        doc = await s.own_case(rid, user)
+        old = await db.professional_reports_archive.find_one({"case_id": rid}, {"_id": 0}, sort=[("archived_at", -1)])
+        if not old:
+            old = await db.professional_reports.find_one({"case_id": rid, "format": {"$ne": FORMAT}}, {"_id": 0})
+        if not old:
+            raise HTTPException(status_code=404, detail="No earlier-format report is archived for this case")
+        await log_event(rid, "LEGAL_LENS_LEGACY_REPORT_EXPORTED", user)
+        return Response(content=assert_export_clean(build_legal_lens_pdf(await _lens_view(db, old, doc)), "Legal Lens report"), media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="legal-lens-report-v1-{doc.get("case_code") or rid}.pdf"'})
 
     @r.get("/joint/sample-legal-report")
     async def sample_json():

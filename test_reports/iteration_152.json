@@ -1,0 +1,51 @@
+{
+  "summary": "Legal Lens Report v2 (Parts 1/2/3) tested end to end. Backend regression: 63 passed, 5 skipped. New negatives suite: 11/11 passed. UI flows (a)-(i), the judge view, legacy lock and the public sample on desktop and mobile all work. One HIGH bug: clicking 'Start a new version' on a report finalized in the old format permanently deletes that report's content. There are also minor copy, UX and layout issues.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/cases/:rid/legal-report/action {action:new_version} on a LEGACY final report (lens_v2.py LensV2Store.apply lines 328-330)", "issue": "DATA LOSS. replace_one overwrites the legacy professional_reports doc with a fresh v2 doc. versions[0] keeps only {version, finalized_at, legacy}. The old fields (signature_name, professional_summary, ratings, growth lines) are deleted permanently. Verified in Mongo for case 7c1523dd-…: 'Neutral facilitation observations.' and 'BIFF' are gone. The confirm dialog says 'The finalized report below stays locked and on record', which is false. Version 1 cannot be viewed or downloaded afterwards, and the 409 on GET /legal-report/pdf points to a 'legacy report page' that no longer exists.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "lens_v2.wording_flags / finalize_problems", "issue": "Part 3 text is not checked for 'Mother'/'Father' or the banned verbs (claims, admits, …); only Part 1 summaries and Part 2 rows are. Custody-outcome wording IS blocked."},
+      {"endpoint": "POST /api/auth/login", "issue": "Response has Access-Control-Allow-Origin: * together with Allow-Credentials: true. Probably set by the ingress and pre-existing, but the CORS origins should be explicit."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "RowCard save (ReportParts123.jsx line 56)", "issue": "Changing the category without a reason sends {action:'noop'}. The backend answers 400 and the flash shows 'Unknown action'. Nothing is saved (correct), but the message should say 'Please give a reason for changing the category.'", "selector": "[data-testid^=lr-save-row-] / lr-flash", "priority": "MEDIUM"},
+      {"component": "ReportSheet key remount (ReportSheet.jsx line 11)", "issue": "key = version-status-updated_at, so every successful save remounts the whole sheet. Open <details> editors collapse: approving 6 rows means reopening 'Review and approve the comparison' 6 times. Unsaved typing in other panels (Part 3, info, other row cards) is lost.", "selector": "[data-testid^=lr-editor-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Judge /court/case/:refId Section 4", "issue": "JudgeReportGuide ('How to read the Professional Report', '§3 §4 … §9–11 Professional Statement', AI-assisted draft) still renders under the v2 Legal Lens box. It describes the old 12-section report. It should be hidden or rewritten when statement.legal_summary.format == 'lens_v2'.", "affected_selectors": ["CourtCase.jsx line 118 JudgeReportGuide"]},
+      {"flow": "SubmitToCourtBox copy", "issue": "Old names remain: the confirm dialog says 'Submit the Professional Legal Report…', the packet note says 'carries the Professional Legal Report first', and the attest checkbox says 'this Professional Assessment Statement…'. They should say 'Legal Lens Report'.", "affected_selectors": ["submit-to-court-btn", "submit-attest-label", "packet-mode"]}
+    ],
+    "design_issues": [
+      {"screen": "Editor /cases/:rid/professional-report at 390px", "issues": ["The brand head badge-wrap ('Draft for professional review, version 2') overflows by 9px (scrollWidth 399 vs 390), so the page scrolls sideways. The sample page is fine because its text is shorter."]},
+      {"screen": "Part 2 comparison table, desktop", "issues": ["The 'Where they differ' column gets squeezed and breaks mid-word ('None reporte / d.'). Give the align and differ columns explicit widths."]},
+      {"screen": "Part 2 auto-drafted text", "issues": ["The engine's align text is a keyword list ('Both parents mention between, completion, concerned, expectations.'). It reads poorly in a court document and includes non-content words."]},
+      {"screen": "Mobile sticky toolbar (sample and editor)", "issues": ["The toolbar takes about 130-210px of an 844px screen (up to ~25%) because the status line wraps. Consider making the description non-sticky on mobile."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter152_legal_report_negatives.py", "/app/backend/tests/setup_iter152_ui.py", "/app/backend/tests/test_iter151_legal_report_v2.py", "/app/test_reports/pytest/iter152.xml"],
+  "action_items": [
+    "HIGH: legacy new_version must keep the old finalized report. Store the full legacy doc (fields, attestation, etc.) inside versions[0] or an archive collection instead of replace_one wiping it. Keep it viewable and downloadable (old PDF route) from lr-versions.",
+    "Show a real message when the category changes without a reason. Use a client-side check, or call set_category so the backend's 'Please give a reason…' detail is shown.",
+    "Keep editor panels open and unsaved edits after a save. Remove updated_at from the ReportSheet key, or control <details> open state outside the remounted tree.",
+    "Hide or rewrite JudgeReportGuide for lens_v2 submissions.",
+    "Rename the remaining 'Professional Legal Report' / 'Professional Assessment Statement' copy in SubmitToCourtBox.",
+    "Fix the 9px horizontal overflow of the badge-wrap on the mobile editor. Widen the Part 2 differ column.",
+    "Optional: extend wording checks (Mother/Father, banned verbs) to Part 3."
+  ],
+  "critical_code_review_comments": [
+    "lens_v2.py apply(): the legacy conversion uses replace_one and deletes the legacy content (see critical issue).",
+    "lens_v2.py new_version on v2 copies the approved Part 2 rows and Part 3 into the new draft. finalizeProblems is then empty and v2 can be re-signed at once. This may be intended, but the draft is not flagged as needing review.",
+    "ReportSheet key remount resets local state in every child editor (useState initialisers), which also causes the lost-edit problem.",
+    "RowCard sends a fake 'noop' action to the backend just to show an error. Validate on the client instead."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter152_legal_report_negatives.py", "/app/backend/tests/setup_iter152_ui.py"],
+  "success_rate": {"backend": "100% of the API tests (74 passed, 5 skipped); 1 HIGH data-loss bug found by code review and confirmed in Mongo", "frontend": "~90% (all flows a-i, judge view, legacy and sample pass; the issues above are UX, copy and layout)"},
+  "test_credentials": "New approved accounts, all with password testpass123; privacy_notice and professional_notice set to acknowledged in Mongo: judge i152.judge.c22449@qa-smoke-sacp.com; pro i152.pro.c22449@qa-smoke-sacp.com (court case cb5555e1-5190-4598-9fc8-14d93832bb0d, ref fe7cf628-041c-4d0c-9ab1-6183d1f0cc53, v1 submitted to court, now v2 draft); legacy pro i152.lpro.c22449@qa-smoke-sacp.com (case 7c1523dd-10ac-49f7-ad61-8648cffd6b17, converted to v2 draft version 2). The smoke139 pro login works and case 17f5b61e is a v2 draft.",
+  "seed_data_creation": "Created the 3 qa-smoke professional/judge accounts above plus parent accounts i152.{pa,pb,lpa,lpb}.c22449@qa-smoke-sacp.com, 2 cases, 1 court submission. Not deleted, so they can be reused for a retest. No existing data was modified apart from the smoke139 pro being read only.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run python tests/setup_iter152_ui.py to make a fresh court case and a legacy case (it prints /tmp/iter152.json). New professional and judge accounts land on a Privacy page until users.privacy_notice and professional_notice are set to {version:'2026-10-27.1', acknowledged:true}. Retest: the legacy new_version must keep the old content (check Mongo versions[0]); the RowCard no-reason message; editors staying open after a save; JudgeReportGuide hidden for v2; the mobile editor overflow."
+}

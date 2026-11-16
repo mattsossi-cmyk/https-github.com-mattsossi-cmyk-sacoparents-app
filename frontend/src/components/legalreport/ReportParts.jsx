@@ -23,7 +23,7 @@ export function HowToRead({ text }) {
     <section data-testid="lr-how-to-read">
       <h2>How to read this report</h2>
       <p>{text.how_to_read}</p>
-      <table className="stack"><thead><tr><th>Part</th><th>What it contains</th><th>Who writes it</th><th>Is it a finding?</th></tr></thead>
+      <table className="stack kv"><thead><tr><th>Part</th><th>What it contains</th><th>Who writes it</th><th>Is it a finding?</th></tr></thead>
         <tbody>{text.how_rows.map((r) => <tr key={r[0]}><td className="label">{r[0]}</td><td data-label="What it contains">{r[1]}</td><td data-label="Who writes it">{r[2]}</td><td data-label="Is it a finding?">{r[3]}</td></tr>)}</tbody></table>
       <p><strong>Important notice.</strong> {text.notice}</p>
     </section>
@@ -49,7 +49,7 @@ export function ReportInfo({ view, editable, send }) {
     <section data-testid="lr-report-info">
       <h2>Report information</h2>
       {editable && <p>Fill in every field before release. A report missing the appointment details or the scope cannot be finalized.</p>}
-      <table className="stack"><thead><tr><th>Field</th><th>Entry</th></tr></thead>
+      <table className="stack kv"><thead><tr><th>Field</th><th>Entry</th></tr></thead>
         <tbody>{infoRows(view).map(([k, v]) => <tr key={k}><td className="label">{k}</td><td data-label={k}>{v}</td></tr>)}</tbody></table>
       {editable && (
         <Editor id="info" title="Edit report information">
@@ -81,7 +81,7 @@ export function Sources({ view }) {
     <section data-testid="lr-sources">
       <h2>Sources and completion</h2>
       <p>{view.text.sources}</p>
-      <table className="stack"><thead><tr><th>Source</th><th>Parent A</th><th>Parent B</th><th>Notes</th></tr></thead>
+      <table className="stack kv"><thead><tr><th>Source</th><th>Parent A</th><th>Parent B</th><th>Notes</th></tr></thead>
         <tbody>
           {(r.sources || []).map((s) => <tr key={s.label}><td className="label">{s.label}</td><td data-label="Parent A">{cell(s.a)}</td><td data-label="Parent B">{cell(s.b)}</td><td data-label="Notes">{s.note}</td></tr>)}
           <tr><td className="label">Professional interviews</td><td data-label="Interviews" colSpan={2}><span className="pre"><Or v={p3.interviews} ph="See Part 3" /></span></td><td data-label="Notes">Recorded by the professional in Part 3</td></tr>
@@ -102,7 +102,7 @@ export function Closing({ view }) {
       <p><strong>Limitations.</strong> {view.text.limitations}</p>
       <p><strong>Closing statement.</strong> {view.text.closing}</p>
       <p><strong>Professional's attestation.</strong> {view.text.attestation}</p>
-      <table className="stack"><tbody>{rows.map(([k, v]) => <tr key={k}><td className="label">{k}</td><td data-label={k} style={{ height: 34 }} data-testid={`lr-att-${k.toLowerCase().split(" ")[0]}`}>{v}</td></tr>)}</tbody></table>
+      <table className="stack kv"><tbody>{rows.map(([k, v]) => <tr key={k}><td className="label">{k}</td><td data-label={k} style={{ height: 34 }} data-testid={`lr-att-${k.toLowerCase().split(" ")[0]}`}>{v}</td></tr>)}</tbody></table>
     </section>
   );
 }

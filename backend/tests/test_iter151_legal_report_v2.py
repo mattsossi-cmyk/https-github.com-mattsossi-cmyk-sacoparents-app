@@ -138,6 +138,7 @@ def test_new_version_reopens_draft(flow):
     assert v.status_code == 200, v.text
     v = v.json()
     assert v["status"] == "draft" and v["version"] == 2 and v["versions"][0]["version"] == 1
+    assert all(row["draft"] for row in v["report"]["part2"].values()), "new version must re-open every Part 2 row"
     assert pro.get(f"{API}/joint/reports/{rid}/professional-statement").json()["statement"]["status"] == "draft"
 
 

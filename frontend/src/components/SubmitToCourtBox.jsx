@@ -9,7 +9,7 @@ import { ScoreTrendChart } from "@/components/ScoreTrendChart";
 import { ReassessmentCompare } from "@/components/ReassessmentCompare";
 import { SubmissionReceipt } from "@/components/SubmissionReceipt";
 
-// Frozen, hash-sealed submission of the ONE Professional Legal Report (+ Joint / Individual reports, optional Agreement) to the referring court.
+// Frozen, hash-sealed submission of the ONE Legal Lens Report (+ Joint / Individual reports, optional Agreement) to the referring court.
 export function SubmitToCourtBox({ rid, canSubmit, lensStatus }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function SubmitToCourtBox({ rid, canSubmit, lensStatus }) {
     } catch (e) { toast.error(formatApiError(e)); } finally { setPreviewing(false); }
   };
   const submit = async () => {
-    if (!window.confirm(`Submit the Professional Legal Report and the ${packetMode === "individual" ? "Individual Perspective Reports" : "Joint Report"} to the court? The documents will be locked, timestamped and placed in the Judge Portal.`)) return;
+    if (!window.confirm(`Submit the Legal Lens Report and the ${packetMode === "individual" ? "Individual Perspective Reports" : "Joint Report"} to the court? The documents will be locked, timestamped and placed in the Judge Portal.`)) return;
     setBusy(true);
     try {
       const { data: d } = await api.post(`/joint/reports/${rid}/submit-to-court`, { attest, ...body() });
@@ -72,7 +72,7 @@ export function SubmitToCourtBox({ rid, canSubmit, lensStatus }) {
           ))}
         </div>
         {data.packet?.joint_paused && <p className="mt-2 text-xs text-muted-foreground" data-testid="packet-mode-paused-note">Joint features are paused for this case, so the Individual format is used. You can switch back after resuming.</p>}
-        <p className="mt-2 text-xs text-muted-foreground">The packet always carries the Professional Legal Report first. Changing the format between submissions is recorded in the case log.</p>
+        <p className="mt-2 text-xs text-muted-foreground">The packet always carries the Legal Lens Report first. Changing the format between submissions is recorded in the case log.</p>
       </fieldset>
       {lensFinal && data.legal_lens?.has_research_base && (
         <label className="mb-3 flex items-start gap-2 text-sm cursor-pointer rounded-md border border-teal-200 bg-white p-3" data-testid="submit-include-sources-label">

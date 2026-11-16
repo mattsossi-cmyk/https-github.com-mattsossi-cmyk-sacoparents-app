@@ -48,12 +48,12 @@ export function Part1({ view, editable, send }) {
   );
 }
 
-function RowCard({ t, row, view, send }) {
+function RowCard({ t, row, view, send, onFlash }) {
   const [v, setV] = useState({ category: row.category, reason: row.override_reason || "", align: row.align || "", differ: row.differ || "", one_parent: row.one_parent || "" });
   const f = (view.wordingFlags || {})[`part2:${t.key}`];
   const save = async () => {
     if (v.category !== row.category) {
-      if (v.category !== row.category_auto && !v.reason.trim()) return send({ action: "noop" }, "");
+      if (v.category !== row.category_auto && !v.reason.trim()) { onFlash?.("Please give a reason for changing the category."); return; }
       const ok = await send({ action: "set_category", topic: t.key, category: v.category, reason: v.reason });
       if (!ok) return;
     }
@@ -78,7 +78,7 @@ function RowCard({ t, row, view, send }) {
   );
 }
 
-export function Part2({ view, editable, send, isPro }) {
+export function Part2({ view, editable, send, isPro, onFlash }) {
   const cat = (c) => view.categoryLabels[c] || c;
   const p2 = view.report.part2 || {};
   return (
@@ -86,9 +86,9 @@ export function Part2({ view, editable, send, isPro }) {
       <h2>Part 2: Assessment Comparison — Where Parents Align and Differ</h2>
       <p>{view.text.part2_a}</p><p>{view.text.part2_b}</p>
       <h3>Categories</h3>
-      <table className="stack"><thead><tr><th style={{ width: "22%" }}>Category</th><th>Use it when</th><th>Example</th></tr></thead><tbody>{view.categoryHelp.map((c) => <tr key={c[0]}><td className="label">{cat(c[0])}</td><td data-label="Use it when">{c[1]}</td><td data-label="Example">{c[2]}</td></tr>)}</tbody></table>
+      <table className="stack kv"><thead><tr><th style={{ width: "22%" }}>Category</th><th>Use it when</th><th>Example</th></tr></thead><tbody>{view.categoryHelp.map((c) => <tr key={c[0]}><td className="label" style={{ width: "22%" }}>{cat(c[0])}</td><td data-label="Use it when">{c[1]}</td><td data-label="Example">{c[2]}</td></tr>)}</tbody></table>
       <h3>Comparison by topic</h3>
-      <table className="stack" data-testid="lr-part2-table"><thead><tr><th style={{ width: "17%" }}>Topic</th><th style={{ width: "15%" }}>Category</th><th>Where they align</th><th>Where they differ</th><th style={{ width: "16%" }}>Sources</th></tr></thead>
+      <table className="stack" data-testid="lr-part2-table"><thead><tr><th style={{ width: "17%" }}>Topic</th><th style={{ width: "15%" }}>Category</th><th style={{ width: "24%" }}>Where they align</th><th style={{ width: "28%" }}>Where they differ</th><th style={{ width: "16%" }}>Sources</th></tr></thead>
         <tbody>{view.topics.map((t) => { const row = p2[t.key]; if (!row) return null; const differ = (row.differ || "") + (row.one_parent ? `${row.differ ? "\n" : ""}Not a disagreement — ${row.one_parent}` : ""); return (
           <tr key={t.key} data-testid={`lr-part2-row-${t.key}`}><td className="label">{t.label}</td>
             <td data-label="Category"><span className="pill cat">{cat(row.category)}</span>{isPro && <><br />{row.draft ? <span className="pill draft" data-testid={`lr-draft-pill-${t.key}`}>Draft — app-generated</span> : <span className="pill approved">Approved</span>}</>}{row.override_reason && <><br /><span className="small muted">Changed from "{cat(row.category_auto)}": {row.override_reason}</span></>}</td>
@@ -96,7 +96,7 @@ export function Part2({ view, editable, send, isPro }) {
             <td data-label="Where they differ" className="pre">{differ || <span className="missing">None reported.</span>}</td>
             <td data-label="Sources">{row.sources || <span className="missing">—</span>}</td></tr>); })}</tbody></table>
       {isPro && <p className="small">{view.text.part2_draft}</p>}
-      {editable && <Editor id="part2" title="Review and approve the comparison">{view.topics.map((t) => p2[t.key] && <RowCard key={t.key} t={t} row={p2[t.key]} view={view} send={send} />)}</Editor>}
+      {editable && <Editor id="part2" title="Review and approve the comparison">{view.topics.map((t) => p2[t.key] && <RowCard key={t.key} t={t} row={p2[t.key]} view={view} send={send} onFlash={onFlash} />)}</Editor>}
     </section>
   );
 }
@@ -130,7 +130,7 @@ export function Part3({ view, editable, send }) {
           <p className="small muted no-print">Everything in Part 3, including its safety field, goes wherever the final report is released{view.report.info?.release_to_parents ? ", including to both parents." : "."} The separate safety section is never released to parents or printed.</p>
           <h3>Methods</h3>
           {view.part3Methods.map(([k, lbl]) => <label className="f" key={k}>{lbl}<textarea value={p3[k] || ""} onChange={(e) => set(k, e.target.value)} data-testid={`lr-p3-${k}`} /></label>)}
-          {view.part3Sections.map(([k, lbl]) => <div key={k}><h3>{lbl}</h3><textarea value={p3[k] || ""} onChange={(e) => set(k, e.target.value)} aria-label={lbl} data-testid={`lr-p3-${k}`} /></div>)}
+          {view.part3Sections.map(([k, lbl]) => { const f = (view.wordingFlags || {})[`part3:${k}`]; return <div key={k}><h3>{lbl}</h3><textarea value={p3[k] || ""} onChange={(e) => set(k, e.target.value)} aria-label={lbl} data-testid={`lr-p3-${k}`} />{f && <span className="flag" data-testid={`lr-p3-flag-${k}`}>Wording check: avoid "{f.join('", "')}" — use Parent A / Parent B and reporting verbs.</span>}</div>; })}
           <div className="actions no-print"><button type="button" className="btn btn-navy btn-small" onClick={() => send({ action: "set_part3", part3: p3 }, "Part 3 saved.")} data-testid="lr-save-part3">Save Part 3</button></div>
         </>
       ) : (
