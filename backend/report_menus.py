@@ -1,7 +1,8 @@
 """Admin-editable report menus: options for the Court, the Resource Directory (verification dates) and the Professional Roster (disclosures).
 Stored as one override document; every report render reads the current menus, and finalized reports freeze them in their snapshot."""
 import re
-from datetime import datetime, timezone
+import uuid
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -35,9 +36,30 @@ def defaults() -> dict:
     return {"options": [dict(o) for o in H.OPTIONS], "resources": [dict(r) for r in DEFAULT_RESOURCES], "roster": [dict(r) for r in DEFAULT_ROSTER]}
 
 
+def credential_status(r: dict, today: date | None = None) -> dict | None:
+    """Expired licences drop a roster professional out of the reports; expiring ones are flagged to admins."""
+    exp = r.get("license_expires")
+    if not exp:
+        return None
+    today = today or datetime.now(timezone.utc).date()
+    try:
+        days = (date.fromisoformat(exp) - today).days
+    except ValueError:
+        return None
+    if days < 0:
+        return {"key": r["key"], "name": r["name"], "status": "expired", "license_expires": exp, "days": days, "license_url": r.get("license_url") or ""}
+    if days <= 60:
+        return {"key": r["key"], "name": r["name"], "status": "expiring", "license_expires": exp, "days": days, "license_url": r.get("license_url") or ""}
+    return None
+
+
+def _effective_roster(roster: list) -> list:
+    return [{**r, "verified": False} if (credential_status(r) or {}).get("status") == "expired" else r for r in roster]
+
+
 def render_menus(m: dict) -> dict:
     """What the report generator and builder consume (roster folded into resources; platform never editable)."""
-    return {"options": m["options"], "resources": m["resources"] + [roster_to_resource(r) for r in m["roster"]], "platform": H.PLATFORM}
+    return {"options": m["options"], "resources": m["resources"] + [roster_to_resource(r) for r in _effective_roster(m["roster"])], "platform": H.PLATFORM}
 
 
 def _clean(body: dict) -> dict:
@@ -70,7 +92,12 @@ def _clean(body: dict) -> dict:
                 raise HTTPException(status_code=400, detail=f"{n} '{r.get('name')}' is marked verified but has no verification date.")
             e = {"key": k, "name": _s(r.get("name"), 120), "forText": _s(r.get("forText"), 160), "contact": _s(r.get("contact"), 200), "verified": ver, "verified_on": d}
             if kind == "roster":
-                e.update({"role": _s(r.get("role"), 80), "credentials": _s(r.get("credentials"), 80), "disclosure": _s(r.get("disclosure"), 240)})
+                e.update({"role": _s(r.get("role"), 80), "credentials": _s(r.get("credentials"), 80), "disclosure": _s(r.get("disclosure"), 240),
+                          "license_url": _s(r.get("license_url"), 300), "license_expires": _s(r.get("license_expires"), 10)})
+                if e["license_url"] and not re.match(r"^https?://", e["license_url"]):
+                    raise HTTPException(status_code=400, detail=f"Roster entry '{e['name']}': the licence lookup link must start with http:// or https://.")
+                if e["license_expires"] and not _DATE.match(e["license_expires"]):
+                    raise HTTPException(status_code=400, detail=f"Roster entry '{e['name']}': the licence expiry date must be YYYY-MM-DD.")
                 if ver and not (e["role"] and e["disclosure"]):
                     raise HTTPException(status_code=400, detail=f"Roster entry '{e['name']}': a verified professional needs a role and a relationship disclosure (write 'None' if there is none).")
             out[kind].append(e)
@@ -100,7 +127,14 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         doc = await db.report_menus.find_one({"_id": "current"}, {"_id": 0})
         m = {**defaults(), **{k: doc[k] for k in ("options", "resources", "roster") if doc and k in doc}}
         return {**m, "platform": H.PLATFORM, "seeded_option_keys": list(SEEDED_OPTION_KEYS), "customized": bool(doc) and not doc.get("reset"),
+                "credential_alerts": [a for a in (credential_status(r) for r in m["roster"]) if a],
                 "updated_at": (doc or {}).get("updated_at"), "updated_by": (doc or {}).get("updated_by")}
+
+    async def _record(clean: dict, user: dict, now: str, **extra) -> None:
+        await db.report_menus_history.insert_one({"id": uuid.uuid4().hex[:12], **clean, "saved_at": now, "saved_by": user.get("email", ""), **extra})
+
+    def _changed(new: dict, old: dict | None) -> list:
+        return [k for k in ("options", "resources", "roster") if old is None or new.get(k) != old.get(k)]
 
     @r.get("/admin/report-menus")
     async def get_menus(user=Depends(get_current_user)):
@@ -113,7 +147,31 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         clean = _clean(body.model_dump())
         now = datetime.now(timezone.utc).isoformat()
         await db.report_menus.replace_one({"_id": "current"}, {"_id": "current", **clean, "reset": False, "updated_at": now, "updated_by": user.get("email", "")}, upsert=True)
-        await db.report_menus_history.insert_one({**clean, "saved_at": now, "saved_by": user.get("email", "")})
+        await _record(clean, user, now, kind="save")
+        return await _current()
+
+    @r.get("/admin/report-menus/history")
+    async def history(user=Depends(get_current_user)):
+        """Who changed which menu and when (newest first), with one-click restore."""
+        admin(user)
+        rows = await db.report_menus_history.find({}, {"_id": 0}).sort("saved_at", -1).to_list(60)
+        out = []
+        for i, h in enumerate(rows):
+            prev = rows[i + 1] if i + 1 < len(rows) else None
+            out.append({"id": h.get("id"), "saved_at": h.get("saved_at"), "saved_by": h.get("saved_by"), "kind": h.get("kind", "save"), "restored_from": h.get("restored_from"),
+                        "changed": _changed(h, prev), "counts": {k: len(h.get(k) or []) for k in ("options", "resources", "roster")}})
+        return out
+
+    @r.post("/admin/report-menus/restore/{hid}")
+    async def restore(hid: str, user=Depends(get_current_user)):
+        admin(user)
+        h = await db.report_menus_history.find_one({"id": hid}, {"_id": 0})
+        if not h:
+            raise HTTPException(status_code=404, detail="That version is not in the history")
+        clean = _clean({k: h.get(k) or [] for k in ("options", "resources", "roster")})
+        now = datetime.now(timezone.utc).isoformat()
+        await db.report_menus.replace_one({"_id": "current"}, {"_id": "current", **clean, "reset": False, "updated_at": now, "updated_by": user.get("email", "")}, upsert=True)
+        await _record(clean, user, now, kind="restore", restored_from=hid)
         return await _current()
 
     @r.post("/admin/report-menus/reset")
@@ -122,6 +180,7 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
         admin(user)
         now = datetime.now(timezone.utc).isoformat()
         await db.report_menus.replace_one({"_id": "current"}, {"_id": "current", **defaults(), "reset": True, "updated_at": now, "updated_by": user.get("email", "")}, upsert=True)
+        await _record(defaults(), user, now, kind="reset")
         return await _current()
 
     return r

@@ -38,16 +38,34 @@ def _wrap(draw, text: str, font, width: int) -> list[str]:
     return lines + [cur]
 
 
+def _qr(url: str, size: int) -> Image.Image:
+    import qrcode
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=1)
+    q.add_data(url)
+    q.make(fit=True)
+    return q.make_image(fill_color="#3D1A78", back_color="white").convert("RGB").resize((size, size), Image.NEAREST)
+
+
+@lru_cache(maxsize=1)
+def qr_png() -> bytes:
+    out = io.BytesIO()
+    _qr(APP_SITE, 600).save(out, "PNG")
+    return out.getvalue()
+
+
 @lru_cache(maxsize=1)
 def card_png() -> bytes:
     W, H = 1200, 630
     im = Image.new("RGB", (W, H), "#3D1A78")
     d = ImageDraw.Draw(im)
     d.rectangle([0, H - 14, W, H], fill="#F5B52E")
-    logo = Image.open(os.path.join(_STATIC, "sacoparents-app-logo.png")).convert("RGBA").resize((300, 300))
+    logo = Image.open(os.path.join(_STATIC, "sacoparents-app-logo.png")).convert("RGBA").resize((240, 240))
     mask = Image.new("L", logo.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 300, 300], radius=56, fill=255)
-    im.paste(logo, (80, 165), Image.composite(logo, Image.new("RGBA", logo.size, (0, 0, 0, 0)), mask).split()[3])
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 240, 240], radius=48, fill=255)
+    im.paste(logo, (110, 70), Image.composite(logo, Image.new("RGBA", logo.size, (0, 0, 0, 0)), mask).split()[3])
+    d.rounded_rectangle([110, 340, 350, 580], radius=18, fill="#FFFFFF")
+    im.paste(_qr(APP_SITE, 216), (122, 352))
+    d.text((230, 586), "Scan to open the app", font=_font("Regular", 20), fill="#E9E2F5", anchor="mt")
     x = 440
     d.text((x, 130), TITLE, font=_font("Bold", 92), fill="#FFFFFF")
     y = 250
@@ -70,6 +88,31 @@ def build_router() -> APIRouter:
     @r.get("/share/sacoparents/card.png")
     async def share_card():
         return Response(content=card_png(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+    @r.get("/share/sacoparents/qr.png")
+    async def share_qr():
+        return Response(content=qr_png(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+    @r.get("/share/sacoparents/handout", response_class=HTMLResponse)
+    async def share_handout():
+        """Printable one-page handout: logo, tagline, big QR code and the address."""
+        base = app_url()
+        t, tag, blurb = escape(TITLE), escape(TAGLINE), escape(BLURB)
+        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} — handout</title>
+<style>@page{{size:letter;margin:0.6in}}body{{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1F2A44;background:#fff}}
+.sheet{{max-width:7.3in;margin:0 auto;padding:32px 24px;text-align:center}}.logo{{width:140px;height:140px;border-radius:28px}}
+h1{{font-size:40px;margin:18px 0 6px;color:#3D1A78}}.tag{{font-size:20px;font-weight:bold;color:#8a5a00;margin:0 0 14px}}p{{font-size:16px;line-height:1.5;max-width:520px;margin:0 auto 22px}}
+.qr{{width:300px;height:300px;border:10px solid #3D1A78;border-radius:18px;padding:8px}}.url{{font-size:26px;font-weight:bold;color:#3D1A78;margin-top:16px}}
+.bar{{height:10px;background:#F5B52E;margin:28px auto 0;max-width:520px;border-radius:5px}}.np{{margin:18px 0}}@media print{{.np{{display:none}}}}
+button{{font:inherit;padding:10px 18px;border-radius:999px;border:0;background:#3D1A78;color:#fff;font-weight:bold;cursor:pointer}}</style></head>
+<body><div class="sheet"><img class="logo" src="{base}/api/share/sacoparents/logo.png" alt="{t} logo"><h1>{t}</h1><div class="tag">{tag}</div><p>{blurb}</p>
+<img class="qr" src="{base}/api/share/sacoparents/qr.png" alt="QR code to {APP_SITE}" data-testid="handout-qr"><div class="url">{APP_SITE.replace("https://", "")}</div>
+<div class="bar"></div><div class="np"><button onclick="window.print()" data-testid="handout-print">Print this handout</button></div></div></body></html>"""
+
+    @r.get("/share/sacoparents/logo.png")
+    async def share_logo():
+        with open(os.path.join(_STATIC, "sacoparents-app-logo.png"), "rb") as f:
+            return Response(content=f.read(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
     @r.get("/share/sacoparents", response_class=HTMLResponse)
     async def share_page():

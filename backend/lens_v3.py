@@ -304,6 +304,20 @@ def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> 
     body = " ".join(str(f.get(k) or "") for k in ("obs", "con", "safety", "limits")) + " " + str(S.get("child") or "") + " " + " ".join(str(v or "") for v in (S.get("briefs") or {}).values())
     if BANNED_OUTCOME_RE.search(body):
         out.append("Wording: the report must not recommend custody or conservatorship outcomes. Rephrase as observations and options.")
+    open_fixes = [c for c in rep.get("corrections") or [] if c.get("status") == "open"]
+    if open_fixes:
+        out.append(f"Parent correction requests: {len(open_fixes)} open. Mark each one applied or declined (with a note) before signing.")
+    return out
+
+
+def corrections_view(rep: dict, doc: dict, role: str | None = None) -> list:
+    """Correction requests parents made about their own Part 1 statement; a parent only ever sees their own."""
+    tops = {t["key"]: t for t in topics(doc)}
+    out = []
+    for c in rep.get("corrections") or []:
+        if role and c.get("role") != role:
+            continue
+        out.append({**c, "parent": LABEL.get(c.get("role"), ""), "topic": (tops.get(c.get("key")) or {}).get("topic", c.get("key"))})
     return out
 
 
@@ -344,6 +358,9 @@ class ActionIn(BaseModel):
     lists: dict | None = None
     records: list | None = None
     not_available_extra: str | None = None
+    correction_id: str | None = None
+    resolution: str | None = None
+    note: str | None = None
     section: str | None = None
     reason: str | None = None
     confirm: bool = False
@@ -437,7 +454,7 @@ class LensV3Store:
                 "lists": rep.get("lists") or {}, "records": rep.get("records") or [], "not_available_extra": rep.get("not_available_extra") or "", "info": rep.get("info") or {},
                 "pages": a["pages"], "metas": a["metas"], "fits": a["fits"], "css": REPORT_CSS, "counts": a["counts"], "limits": LIMITS, "problems": a["problems"], "opened": rep.get("opened") or [],
                 "sections": SECTIONS, "menus": {"options": M("options"), "views": VIEWS, "resources": [r for r in M("resources") if r.get("verified")], "platform": M("platform"), "categories": CATEGORIES},
-                "screening_override": rep.get("screening_override"), "versions": [{k: v.get(k) for k in ("version", "finalized_at", "legacy", "format", "sha256")} for v in rep.get("versions") or []]}
+                "screening_override": rep.get("screening_override"), "corrections": corrections_view(rep, doc), "versions": [{k: v.get(k) for k in ("version", "finalized_at", "legacy", "format", "sha256")} for v in rep.get("versions") or []]}
 
     async def apply(self, rep: dict, doc: dict, body: ActionIn, user: dict) -> dict:
         ctx = await self.context(doc)
@@ -463,10 +480,61 @@ class LensV3Store:
         if final:
             raise HTTPException(status_code=409, detail=f"Version {rep['version']} is final and locked. Start a new version to make changes.")
         handler = {"set_selections": self._set_selections, "set_info": self._set_info, "set_row": self._set_row, "withhold": self._withhold, "set_lists": self._set_lists, "set_records": self._set_records,
-                   "open_section": self._open_section, "screening_override": self._screening_override, "finalize": self._finalize}.get(body.action)
+                   "open_section": self._open_section, "screening_override": self._screening_override, "resolve_correction": self._resolve_correction, "finalize": self._finalize}.get(body.action)
         if not handler:
             raise HTTPException(status_code=400, detail="Unknown action")
         return await handler(rep, doc, ctx, body, user)
+
+    async def _resolve_correction(self, rep, doc, ctx, body: ActionIn, user):
+        """The professional answers a parent's correction request: applied (statement/comparison updated) or declined, always with a note."""
+        if body.resolution not in ("applied", "declined"):
+            raise HTTPException(status_code=400, detail="Resolution must be 'applied' or 'declined'.")
+        note = _clip(body.note, 600)
+        if len(note.split()) < 3:
+            raise HTTPException(status_code=400, detail="Write a short note for the parent (at least three words).")
+        items = list(rep.get("corrections") or [])
+        idx = next((i for i, c in enumerate(items) if c.get("id") == body.correction_id), None)
+        if idx is None or items[idx].get("status") != "open":
+            raise HTTPException(status_code=404, detail="Open correction request not found")
+        items[idx] = {**items[idx], "status": body.resolution, "resolution_note": note, "resolved_at": _now(), "resolved_by": user.get("name", "")}
+        return await self._save(rep, doc, user, {"corrections": items}, f"LEGAL_LENS_CORRECTION_{body.resolution.upper()}")
+
+    async def request_correction(self, rid: str, user: dict, key: str, note: str) -> dict:
+        """A parent asks for a correction to their own Part 1 statement (only while the report is a draft)."""
+        from joint_helpers import get_joint_report_doc, report_role
+        doc = await get_joint_report_doc(rid, user)
+        role = report_role(doc, user["_id"])
+        if not role:
+            raise HTTPException(status_code=403, detail="Only a parent on this case can review their statement")
+        rep = await self.db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
+        if not rep or rep.get("format") != FORMAT:
+            raise HTTPException(status_code=404, detail="The professional has not started the Legal Lens Report yet")
+        if rep.get("status") != "draft":
+            raise HTTPException(status_code=409, detail="The report is already signed. Corrections now need a new version; contact the professional.")
+        if key not in part1(doc, role):
+            raise HTTPException(status_code=400, detail="That statement item is not part of your Part 1")
+        note = _clip(note, 1500)
+        if len(note.split()) < 3:
+            raise HTTPException(status_code=400, detail="Describe the correction in at least three words.")
+        items = list(rep.get("corrections") or [])
+        if any(c.get("role") == role and c.get("key") == key and c.get("status") == "open" for c in items):
+            raise HTTPException(status_code=409, detail="You already have an open request for this item")
+        items.append({"id": uuid.uuid4().hex[:12], "role": role, "key": key, "note": note, "status": "open", "created_at": _now()})
+        await self.db.professional_reports.update_one({"case_id": rid}, {"$set": {"corrections": items, "updated_at": _now()}})
+        await self.log_event(rid, "LEGAL_LENS_CORRECTION_REQUESTED", user)
+        await self._notify_pro(doc, role)
+        return corrections_view({**rep, "corrections": items}, doc, role)
+
+    async def _notify_pro(self, doc: dict, role: str) -> None:
+        try:
+            from email_utils import send_email_detailed
+            pro = await self.db.users.find_one({"_id": doc.get("professional_id") or doc.get("created_by")}, {"email": 1})
+            if pro and pro.get("email"):
+                await send_email_detailed(to=pro["email"], subject=f"Correction requested - Legal Lens Report {doc.get('case_code') or ''}".strip(),
+                                          html=f"<p>{LABEL[role]} on case {doc.get('case_code') or doc['id'][:8]} asked for a correction to their Part 1 statement. Open the Report Builder to apply or decline it before signing.</p>",
+                                          case_id=doc["id"], kind="legal_report_correction", to_role="Professional")
+        except Exception:  # never block the parent's request on email
+            pass
 
     async def _save(self, rep: dict, doc: dict, user: dict, upd: dict, event: str, statement_status: str | None = None) -> dict:
         upd["updated_at"] = _now()
@@ -724,6 +792,30 @@ def build_router(db, get_current_user, log_event) -> APIRouter:
             rep = {**rep, **last, "status": "final"} if last else rep
         released = bool(rep and rep.get("format") == FORMAT and rep.get("status") in ("final", "submitted_to_court"))
         return doc, rep, (released or is_pro)
+
+    class CorrectionIn(BaseModel):
+        key: str
+        note: str
+
+    @r.get("/joint/reports/{rid}/my-statement")
+    async def my_statement(rid: str, user=Depends(get_current_user)):
+        """A parent reads their own Part 1 statement as it will appear and sees their correction requests. Never the other parent's."""
+        from joint_helpers import get_joint_report_doc, report_role
+        doc = await get_joint_report_doc(rid, user)
+        role = report_role(doc, user["_id"])
+        if not role:
+            raise HTTPException(status_code=403, detail="Only a parent on this case can review their statement")
+        rep = await db.professional_reports.find_one({"case_id": rid}, {"_id": 0})
+        if not rep or rep.get("format") != FORMAT:
+            return {"available": False, "role": role, "label": LABEL[role]}
+        p1 = part1_withheld(doc, rep)[role]
+        items = [{"key": k, "question": v[0]["question"], "answer": v[0]["answer"], "missing": v[0]["missing"]} for k, v in p1.items()]
+        return {"available": True, "role": role, "label": LABEL[role], "status": rep.get("status"), "version": rep.get("version"), "can_request": rep.get("status") == "draft",
+                "items": items, "corrections": corrections_view(rep, doc, role)}
+
+    @r.post("/joint/reports/{rid}/my-statement/correction")
+    async def my_statement_correction(rid: str, body: CorrectionIn, user=Depends(get_current_user)):
+        return {"corrections": await s.request_correction(rid, user, body.key, body.note)}
 
     @r.get("/joint/reports/{rid}/legal-report/released")
     async def released(rid: str, user=Depends(get_current_user)):

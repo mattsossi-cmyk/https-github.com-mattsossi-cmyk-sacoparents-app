@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, Link2, Mail, MessageSquare, Share2 } from "lucide-react";
+import { Copy, Link2, Mail, MessageSquare, Printer, QrCode, Share2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // The share link is a page on our own domain that carries the Open Graph card (logo + tagline) and sends people on to the app.
@@ -57,8 +57,10 @@ export function ShareAppDialog({ open, onOpenChange }) {
           <a href={`mailto:?subject=${encodeURIComponent(SHARE_TEXT)}&body=${encodeURIComponent(PLAIN)}`} className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary" data-testid="share-email-btn"><Mail className="h-4 w-4" /> Email</a>
           <button type="button" onClick={() => copyText(SHARE_URL, "Link copied.")} className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary" data-testid="share-copy-link-btn"><Link2 className="h-4 w-4" /> Copy link</button>
           <button type="button" onClick={copyCard} className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary" data-testid="share-copy-card-btn"><Copy className="h-4 w-4" /> Copy card</button>
+          <a href={`${SHARE_URL}/handout`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary" data-testid="share-handout-btn"><Printer className="h-4 w-4" /> Print handout</a>
+          <a href={`${SHARE_URL}/qr.png`} download="sacoparents-qr.png" className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary" data-testid="share-qr-btn"><QrCode className="h-4 w-4" /> Download QR</a>
         </div>
-        <p className="text-[11px] text-muted-foreground">The link opens {APP_SITE.replace("https://", "")}. "Copy card" pastes the logo, tagline and link into email programs; texts show the card automatically.</p>
+        <p className="text-[11px] text-muted-foreground">The link opens {APP_SITE.replace("https://", "")}. "Copy card" pastes the logo, tagline and link into email programs; texts show the card automatically. The card and the printable handout carry a QR code that opens the app from paper.</p>
       </DialogContent>
     </Dialog>
   );

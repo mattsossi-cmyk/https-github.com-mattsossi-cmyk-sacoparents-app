@@ -217,3 +217,33 @@ def test_withheld_answer_hidden_in_part1_and_release_survives_new_version():
     assert pa.get(f"{API}/joint/reports/{rid}/legal-report/released.pdf").status_code == 200
     assert pa.get(f"{API}/joint/reports/{rid}/legal-record").json()["available"] is True
     assert requests.get(f"{API}/joint/sample-exhibit-a/pdf").status_code == 200
+
+
+def test_parent_statement_review_and_correction_blocks_signing():
+    pro, pa, pb, d, _ = completed_case(API)
+    rid = d["id"]
+    # the report has to exist first (professional opens the builder)
+    v = pro.get(f"{API}/cases/{rid}/legal-report").json()
+    mine = pa.get(f"{API}/joint/reports/{rid}/my-statement").json()
+    assert mine["available"] and mine["role"] == "a" and mine["can_request"] and mine["items"]
+    key = mine["items"][0]["key"]
+    other = pb.get(f"{API}/joint/reports/{rid}/my-statement").json()
+    assert other["role"] == "b" and other["items"][0]["answer"] != mine["items"][0]["answer"] or other["role"] == "b"
+    assert pro.get(f"{API}/joint/reports/{rid}/my-statement").status_code == 403
+    assert pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "typo"}).status_code == 400
+    r = pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "I said weekly check-ins, not daily ones."})
+    assert r.status_code == 200 and r.json()["corrections"][0]["status"] == "open"
+    assert pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "second one for the same item"}).status_code == 409
+    v = pro.get(f"{API}/cases/{rid}/legal-report").json()
+    assert v["corrections"][0]["parent"] == "Parent A" and any("correction requests" in p for p in v["problems"])
+    cid = v["corrections"][0]["id"]
+    # parent B never sees A's request
+    assert pb.get(f"{API}/joint/reports/{rid}/my-statement").json()["corrections"] == []
+    assert _act(pro, rid, {"action": "resolve_correction", "correction_id": cid, "resolution": "applied", "note": "ok"}).status_code == 400
+    assert _act(pro, rid, {"action": "resolve_correction", "correction_id": cid, "resolution": "applied", "note": "Comparison summary now reads weekly check-ins."}).status_code == 200
+    v = pro.get(f"{API}/cases/{rid}/legal-report").json()
+    assert v["corrections"][0]["status"] == "applied" and not any("correction requests" in p for p in v["problems"])
+    assert pa.get(f"{API}/joint/reports/{rid}/my-statement").json()["corrections"][0]["resolution_note"].startswith("Comparison summary")
+    finalize_lens(API, pro, rid, "QA Corrections Pro")
+    assert pa.post(f"{API}/joint/reports/{rid}/my-statement/correction", json={"key": key, "note": "too late now please"}).status_code == 409
+    assert pa.get(f"{API}/joint/reports/{rid}/my-statement").json()["can_request"] is False

@@ -7,6 +7,7 @@ import { Comparison, InfoSec, SafetySec, Section, Sources, SummarySec } from "@/
 import { ChildSec, FindingsSec, IssuesSec, OptionsSec, ResourcesSec } from "@/components/legalreport/BuilderB";
 import { FinalizePanel } from "@/components/legalreport/Finalize";
 import { PacketPreview } from "@/components/legalreport/PacketPreview";
+import { CorrectionsSec } from "@/components/legalreport/Corrections";
 
 const STATUS = { draft: "Draft", final: "Final", submitted_to_court: "Final · submitted to court" };
 
@@ -32,8 +33,10 @@ export default function LegalReport() {
   const final = ["final", "submitted_to_court"].includes(view.status);
   const opened = view.opened || [], S = view.selections, c = view.counts;
   const confirmed = view.rows.filter((r) => S.sources[r.src]).filter((r) => r.confirmed).length, total = view.rows.filter((r) => S.sources[r.src]).length;
+  const openFixes = (view.corrections || []).filter((c) => c.status === "open").length;
   const secs = [
     ["sources", "Sources", `${Object.values(S.sources).filter(Boolean).length} selected`, true, <Sources view={view} send={send} />],
+    ["fixes", "Parent correction requests", openFixes ? `${openFixes} open` : `${(view.corrections || []).length} answered`, openFixes === 0, <CorrectionsSec view={view} send={send} />],
     ["safety", "Safety First", S.safety.screening === "incomplete" ? "screening incomplete" : "screening complete", S.safety.screening !== "incomplete" || !!view.screening_override, <SafetySec view={view} send={send} />],
     ["info", "Case and professional", view.info?.scope ? "scope entered" : "scope missing", !!view.info?.scope, <InfoSec view={view} send={send} />],
     ["comparison", "Comparison (confirm every category)", `${confirmed} of ${total} confirmed`, total > 0 && confirmed === total, <Comparison view={view} send={send} />],
