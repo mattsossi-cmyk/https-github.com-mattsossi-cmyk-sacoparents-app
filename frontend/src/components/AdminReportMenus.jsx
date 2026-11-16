@@ -11,7 +11,9 @@ const ROS_FIELDS = [["name", "Name *"], ["role", "Role (e.g. Parenting Facilitat
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || `x${Date.now().toString(36)}`;
 
 function LicenceChip({ item, testId }) {
-  const days = Math.floor((new Date(item.license_expires) - new Date()) / 86400000);
+  const [y, m, d] = item.license_expires.split("-").map(Number);
+  const now = new Date();
+  const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000);
   const cls = days < 0 ? "bg-red-50 text-red-800 border-red-200" : days <= 60 ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-emerald-50 text-emerald-800 border-emerald-200";
   const text = days < 0 ? `Licence expired ${-days} day${-days === 1 ? "" : "s"} ago — hidden from reports until renewed` : days <= 60 ? `Licence expires in ${days} day${days === 1 ? "" : "s"}` : `Licence current until ${item.license_expires}`;
   return (
@@ -38,7 +40,7 @@ function History({ onRestored }) {
             {rows.map((h, i) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid={`rm-history-${h.id}`}>
                 <div>
-                  <span className="font-medium">{h.saved_at.slice(0, 16).replace("T", " ")}</span> · {h.saved_by || "admin"} · <span className="text-muted-foreground">{h.kind === "reset" ? "reset to seed" : h.kind === "restore" ? "restored an earlier version" : "saved"}{h.changed.length ? ` — changed: ${h.changed.join(", ")}` : ""}</span>
+                  <span className="font-medium">{h.saved_at.slice(0, 16).replace("T", " ")} UTC</span> · {h.saved_by || "admin"} · <span className="text-muted-foreground">{h.kind === "reset" ? "reset to seed" : h.kind === "restore" ? "restored an earlier version" : "saved"}{h.changed.length ? ` — changed: ${h.changed.join(", ")}` : ""}</span>
                   <span className="ml-2 text-xs text-muted-foreground">({h.counts.options} options · {h.counts.resources} resources · {h.counts.roster} roster)</span>
                 </div>
                 {i === 0 ? <span className="text-xs font-semibold text-emerald-700" data-testid="rm-history-current">Current</span> : <Button size="sm" variant="outline" onClick={() => restore(h)} data-testid={`rm-history-restore-${h.id}`}><RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore</Button>}

@@ -1,0 +1,43 @@
+{
+  "summary": "Tested the four new features (parent statement review/corrections, menu change history + restore, roster licence check, QR share code) on backend and frontend, plus a light regression. New suite test_iter157_review_history_qr_licence.py: 8/8 pass when run serially (-n 0). Regression run of iter153 + iter155 + iter156 + court_workflow + iter157 together: 44/45 pass. The 1 failure is a test-infrastructure race: the iter155/iter157 menu tests both write the single global report_menus document, and with xdist loadscope they run at the same time and reset each other's menus. It is not an app bug. QR codes in /qr.png and in the card.png panel both decode to https://sacoparentsapp.online with OpenCV (installed in /tmp/qrdec only). UI checks passed: parent A review + request (desktop and 390px mobile, no horizontal overflow); parent B isolation; professional applies a correction in the builder; parent then sees the Applied chip and the professional's note; admin enters licence url/date, chips, alerts banner, history list and restore; Share dialog handout (new tab, QR and print button present) and QR download (sacoparents-qr.png); public /samples/legal-lens-report. Found 2 real bugs (fixes section 400 when opened; correction topic shows the raw key) and 1 minor off-by-one in the licence chip.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/cases/{rid}/legal-report/action {action:'open_section', section:'fixes'}", "issue": "Returns 400 'Unknown section'. The frontend Section component sends open_section on every toggle, and 'fixes' is not in the backend sections list (sources, safety, info, comparison, summary, findings, options, resources, child, issues). Every time a professional expands 'Parent correction requests' they get a failed action call and an error flash. Fix: add 'fixes' to the backend's accepted sections without making it required for finalize, or skip open_section for 'fixes' in the frontend (BuilderA Section / LegalReport secs)."},
+      {"endpoint": "GET /api/cases/{rid}/legal-report view.corrections[].topic (and my-statement corrections)", "issue": "topic is the raw question key (e.g. 'needs_most'), not a readable label. corrections_view() looks the correction key up in topics(doc), but correction keys are Part 1 question keys, not topic keys, so it always falls back to c['key']. The builder shows 'Parent A · needs_most'. Use the Part 1 question text, e.g. part1(doc, role)[key][0]['question'], or a topic label."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminReportMenus LicenceChip", "issue": "Off-by-one compared with the backend. new Date('YYYY-MM-DD') is UTC midnight, it is compared with now() and Math.floor is applied, so the chip shows one day fewer than the backend: an expiry 5 days ago shows 'expired 6 days ago', and an expiry in 30 days shows 'expires in 29 days' while the banner says 30. On the expiry date itself the chip says 'expired … hidden from reports' while the backend still treats the person as 'expiring' and lists them. A date 61 days out shows an amber chip but gets no backend alert. Compare calendar dates (UTC date-only) the way credential_status() does.", "selector": "[data-testid='rm-ros-<key>-licence']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Professional opens the 'Parent correction requests' builder section", "issue": "open_section 'fixes' returns 400 (see backend minor). Resolving a correction still works.", "affected_selectors": ["[data-testid='lr-sec-fixes']"]}
+    ],
+    "design_issues": [
+      {"screen": "Report Builder > Parent correction requests", "issues": ["Row heading shows the raw key 'needs_most' instead of the question or topic label"]},
+      {"screen": "Admin > Report menus > Change history", "issues": ["Timestamps are UTC with no zone label", "The list fills up with rows from test accounts (t_*@example.com). The 60-row cap means real admin saves get pushed out quickly; consider pagination or filtering", "Restoring a 'reset to seed' version shows status 'Customized' even though the content equals the seed (cosmetic)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter157_review_history_qr_licence.py", "/app/backend/tests/setup_iter157_ui.py", "/app/test_reports/pytest/iter157.xml", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Stop open_section 'fixes' from returning 400: accept it in the backend sections list (not required for finalize) or don't send it from the frontend",
+    "corrections_view(): set topic to the Part 1 question text or a readable label instead of the raw key",
+    "LicenceChip: compute days from date-only values to match backend credential_status() (no off-by-one on the expiry day)",
+    "Optional: make the menu tests in iter155/iter157 safe to run side by side (e.g. use xdist_group or put them in one module) so they don't reset each other's global menus"
+  ],
+  "critical_code_review_comments": [
+    "request_correction() and _resolve_correction() both read, modify and write the whole corrections array (not atomic). A parent request saved at the same moment as a professional resolve can lose one of the updates. Use $push / positional $set with arrayFilters.",
+    "The 'fixes' section is missing from the backend sections list while the frontend sends open_section for it (400)",
+    "Download QR uses <a download> pointing at REACT_APP_BACKEND_URL. If the backend is on a different origin in production, browsers ignore 'download' and just open the PNG.",
+    "History _changed() compares each row with the next older row, which works. The 60-row cap with no pagination means older versions become impossible to restore."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter157_review_history_qr_licence.py", "/app/backend/tests/setup_iter157_ui.py"],
+  "success_rate": {"backend": "100% serial (8/8 new; 44/45 combined, the 1 failure is a parallel-run test race)", "frontend": "95% (all flows work; fixes-section 400, raw topic key and chip off-by-one)"},
+  "test_credentials": "Admin smoke139.admin@qa-smoke-sacp.com / testpass123; Pro smoke139.pro@qa-smoke-sacp.com / testpass123; Judge smoke139.judge@qa-smoke-sacp.com / testpass123. UI case: rid dd66dcd0-2be1-419b-be11-d07f5b9f9c93, pro test_i157pro_abeb48@qa-smoke-sacp.com, Parent A test_i157pa_abeb48@qa-smoke-sacp.com, Parent B test_i157pb_abeb48@qa-smoke-sacp.com (all testpass123). The case is still a draft with one applied correction.",
+  "seed_data_creation": "Created TEST case dd66dcd0-... via setup_iter157_ui.py (non-example.com accounts). Menus were in the 'reset' (package seed) state before testing and were reset again at the end (customized=false, no credential alerts). History rows from this run remain (append-only by design).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The builder's frontend route is /cases/{rid}/professional-report (/cases/{rid}/legal-report is the API path only). New professional accounts land on /privacy-notice and then /professional-notice gates (privacy-ack-checkbox/privacy-continue-btn, pro-notice-ack-checkbox/pro-notice-continue-btn). New parents get the privacy gate. Run test_iter157 with -n 0 (export REACT_APP_BACKEND_URL first). The QR decode test needs /tmp/qrdec (pip --target opencv-python-headless) or it skips. Playwright dialog handlers must be async (await d.accept()).",
+  "rca of the issue": "fixes 400: LegalReport.jsx secs includes 'fixes' and BuilderA Section.onToggle sends open_section for any id not yet in view.opened, but the lens_v3 section list (view.sections) lacks 'fixes', so _open_section raises 400 'Unknown section'. Topic key: corrections_view() maps by topics(doc) keyed by topic, but the corrections store Part 1 question keys."
+}

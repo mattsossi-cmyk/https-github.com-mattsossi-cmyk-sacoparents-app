@@ -312,12 +312,12 @@ def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> 
 
 def corrections_view(rep: dict, doc: dict, role: str | None = None) -> list:
     """Correction requests parents made about their own Part 1 statement; a parent only ever sees their own."""
-    tops = {t["key"]: t for t in topics(doc)}
+    tops = {t["key"]: (t.get("label") or t.get("topic") or t.get("question") or t["key"]) for t in topics(doc)}
     out = []
     for c in rep.get("corrections") or []:
         if role and c.get("role") != role:
             continue
-        out.append({**c, "parent": LABEL.get(c.get("role"), ""), "topic": (tops.get(c.get("key")) or {}).get("topic", c.get("key"))})
+        out.append({**c, "parent": LABEL.get(c.get("role"), ""), "topic": tops.get(c.get("key"), c.get("key"))})
     return out
 
 
@@ -641,7 +641,7 @@ class LensV3Store:
         return await self._save(rep, doc, user, upd, "LEGAL_LENS_RECORDS_SAVED")
 
     async def _open_section(self, rep, doc, ctx, body: ActionIn, user):
-        if body.section not in {k for k, _ in SECTIONS}:
+        if body.section not in {k for k, _ in SECTIONS} | {"fixes"}:
             raise HTTPException(status_code=400, detail="Unknown section")
         opened = list(dict.fromkeys((rep.get("opened") or []) + [body.section]))
         upd = {"opened": opened}
