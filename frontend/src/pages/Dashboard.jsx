@@ -8,7 +8,7 @@ import { PrimaryTiles } from "@/components/dashboard/PrimaryTiles";
 import { SecondaryTools } from "@/components/dashboard/SecondaryTools";
 import { SafetyEntryBanner } from "@/components/SafetyEntryBanner";
 import { SampleReports } from "@/components/dashboard/SampleReports";
-import { AppLink } from "@/components/dashboard/AppLink";
+import { AppBanner } from "@/components/dashboard/AppBanner";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -423,6 +423,8 @@ export default function Dashboard() {
       {user?.role === "parent" && <SafetyEntryBanner />}
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-12 overflow-x-hidden">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" data-testid="dash-top-row">
+        <div className="min-w-0 space-y-12">
         {isPro ? (
           <>
             <div className="lg:hidden"><ProTopNav cases={realCases} /></div>
@@ -439,6 +441,9 @@ export default function Dashboard() {
             <p className="text-muted-foreground mt-2" data-testid="dash-subtext">Joint reports are initiated by your professional. Use your invitation link or case code to take part.</p>
           </div>
         )}
+        </div>
+        <AppBanner />
+        </div>
 
         {isPro && user?.role === "professional" && <ProZipPrompt />}
         {isPro && <OverviewVideoCard />}
@@ -607,8 +612,6 @@ export default function Dashboard() {
             {user?.approved !== false && <SampleReports cases={joints} onLoadSample={loadSample} loading={sampleLoading} canLoad />}
           </>
         )}
-
-        <AppLink />
 
         {isPro && (
           <details className="rounded-lg border border-border bg-white" data-testid="more-tools">
