@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only test of the policy page text update (Terms v2.0, What professionals can see v2.0, Privacy Notice v17, new /legal-requests, footers, delete-account Align line, consent re-acceptance, SA CoParents Align rename). Every requested check passed on the preview URL, on desktop 1920 and mobile 390. Also ran backend tests/test_privacy_consent.py (11/11 passed), which confirms the notice text hash and version bump match.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Signed-out home '/' (SacoparentsPortal) and GlobalCopyright footer on public pages", "issues": ["Landing.jsx (the page with footer-terms-link, footer-pros-see-link and footer-legal-requests-link) is only served at /legacy. The real signed-out home '/' and the public policy pages show only 'Privacy Notice · Get help · Who can see my information', with no Terms of Service, What professionals can see or Legal requests link. If the user expects the new links on the signed-out home, add them to the SacoparentsPortal footer and GlobalCopyright."]},
+      {"screen": "Consent screen", "issues": ["Shows two 'Terms of Service' links: consent-screen-terms-link in the intro, and consent-screen-consent-terms-link inside ConsentFields. This is repeated but harmless."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Decide whether the signed-out home '/' (SacoparentsPortal footer, around line 1714) and GlobalCopyright need the Terms of Service, What professionals can see and Legal requests links. Today only /legacy (Landing.jsx) has them.",
+    "Wording conflict: lib/proVisibility.js SHARING_NOTICES['foundation-statement'].leaves says 'If you link your account to SA CoParents Align, Align can read it'. ALIGN_SECTION and the Privacy Notice say it is sent only when you tap Share with Align. Align the in-app notice with the page if it is in scope."
+  ],
+  "critical_code_review_comments": [
+    "SHARING_NOTICES foundation-statement 'leaves' text contradicts ALIGN_SECTION (Foundation Statement is sent to Align only on Share with Align).",
+    "Desktop /what-professionals-see#safety-check lands about 360px from the top only because the page cannot scroll further (the row is near the bottom). The row is visible, so this is not a bug. #child-needs and the mobile deep link land at the top.",
+    "PRIVACY_NOTICE_VERSION 2026-11-28-v17 and PRIVACY_NOTICE_TEXT_SHA256 are consistent (test_privacy_consent.py passes)."
+  ],
+  "updated_files": ["/app/test_reports/iteration_208.json"],
+  "success_rate": {"backend": "N/A (frontend only; test_privacy_consent.py 11/11)", "frontend": "100% of requested checks"},
+  "seed_data_creation": "None. parent2@test.com re-accepted the Privacy Notice through the consent screen (now consent_current=true). parent1@test.com still has consent_current=false and will see the consent screen.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified: /terms (title, version, 15 sections, 4 links navigate, no 'Share via text', 'by emailing us', 'Anthropic Claude' or 'SACOparentsAlign', AI section names OpenAI and Anthropic). /what-professionals-see (version, short-version lines, 5 method cards, Align section, court link, 6 table rows; 3-column table on desktop, stacked cards with no overflow at 390px; #safety-check and #child-needs deep links work; control link hrefs correct; #your-rights lands on section 5). /legal-requests (public, all testids, 9 sections, backup periods, contact). /privacy-notice (updated date, 'stored hashed', child info without report card/IEP, safety-review line, sections 6 and 7, link to /legal-requests). /privacy#your-rights redirects and scrolls to the heading. AppFooter (for example /special-needs-v2) has all 4 links. Landing footer at /legacy has all 4 links. /delete-account Align note is present. No 'SACOparentsAlign' on the 5 pages. Consent screen appears for an outdated user, /terms and /legal-requests stay readable without it, and Continue enables only with both boxes and then loads the app. The first-visit modal uses data-testid legal-acknowledgment-modal, legal-ack-checkbox and legal-ack-continue-button."
+}

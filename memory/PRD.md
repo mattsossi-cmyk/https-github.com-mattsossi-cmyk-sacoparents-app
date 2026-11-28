@@ -441,3 +441,23 @@ See `test_credentials.md`.
 - Live note: the owner must add themselves (and a backup) at /admin/safety-reviewers on the live site; with no named
   reviewers, new-review alerts go to nobody (escalation still falls back to the owner).
 - Tests: test_iter214_escalation_test_alert.py, test_iter215_alerts_first.py; iter202-215 -> 122 passed, 1 skipped.
+
+## Policy pages update (2026-11-28, publish queued)
+- User's file "emergent-instructions-policy-pages.md". Step 0 answers: typed text only (wording A); passwords bcrypt
+  "stored hashed"; Align can get the step-by-step statement, the Mother's/Father's card, and signed-statement proposals,
+  only on "Share with Align" (sending OFF today); AI = OpenAI + Anthropic (list in Terms §6 matches code); Mediation
+  Summary / Agreement Draft / Improvement plan still exist; backups (Emergent support): hourly+daily 7 days, weekly 4 weeks,
+  monthly/yearly up to 12 months (lib/proVisibility BACKUP_PERIODS).
+- User choices: their wording with SAFETY lines corrected (Self Journey safety answers needing review kept in SA CoParents
+  for named reviewers only; SAFETY_REVIEW_LINE), backups explained per period, everyone re-accepts (v17), publish.
+- /terms v2.0 (pages/legal/LegalLayout.jsx shared frame, POLICY_DATE), /legal-requests (pages/LegalRequests.jsx, open path
+  in ConsentGate), /what-professionals-see v2.0 (Align section, court link, ASSESSMENT_TABLE stacked on mobile; row ids kept
+  for in-app #links), Privacy Notice: date, hashed, child info A, safety-review sentence, Mother's/Father's card share
+  corrected, backup periods, new §6 legal requests, §7 contact, id="your-rights" on §5 heading.
+- Footers: AppFooter, GlobalCopyright, portal footer and /legacy Landing have Terms of Service, What professionals can see,
+  Legal requests. /delete-account Align note. "Terms of Use" labels -> "Terms of Service".
+- "SACOparentsAlign" -> "SA CoParents Align" everywhere (frontend, backend strings/PDF text, tests).
+- Left as is (user said leave the rest; flagged): Privacy §3 says Self Journey assessments work only on screen, §5 says the
+  Mom or Dad card is never saved (the card autosaves).
+- Pre-existing failing tests (stale pins): test_align_safety_step.py x2, test_align_share.py::test_privacy_notice_describes_the_sharing.
+- Report: test_reports/iteration_208.json (frontend 100%).

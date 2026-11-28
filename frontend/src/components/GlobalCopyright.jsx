@@ -24,6 +24,12 @@ export default function GlobalCopyright() {
           Privacy Notice
         </Link>
         {" "}·{" "}
+        <Link to="/terms" data-testid="global-footer-terms" className="text-[#3D1A78] font-semibold underline underline-offset-2">Terms of Service</Link>
+        {" "}·{" "}
+        <Link to="/what-professionals-see" data-testid="global-footer-pros-see" className="text-[#3D1A78] font-semibold underline underline-offset-2">What professionals can see</Link>
+        {" "}·{" "}
+        <Link to="/legal-requests" data-testid="global-footer-legal-requests" className="text-[#3D1A78] font-semibold underline underline-offset-2">Legal requests</Link>
+        {" "}·{" "}
         <Link to="/help" data-testid="global-footer-get-help" className="text-[#3D1A78] font-semibold underline underline-offset-2">
           Get help
         </Link>

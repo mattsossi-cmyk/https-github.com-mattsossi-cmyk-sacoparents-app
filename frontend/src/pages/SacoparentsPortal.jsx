@@ -1705,10 +1705,16 @@ export default function SacoparentsPortal() {
         <Disclaimer />
       </div>
       {/* The site-wide footer sits under the fixed bottom bar here, so the link is repeated above it. */}
-      <div data-testid="portal-privacy-footer" className={`no-print py-4 text-center text-[0.8125rem] ${dashboardMode ? "hidden" : ""}`}>
+      <div data-testid="portal-privacy-footer" className={`no-print py-4 px-4 text-center text-[0.8125rem] leading-loose ${dashboardMode ? "hidden" : ""}`}>
         <Link to="/privacy-notice" data-testid="portal-privacy-footer-link" className="font-semibold text-[#3D1A78] underline underline-offset-2">
           Privacy Notice
         </Link>
+        <span aria-hidden="true" className="mx-2 text-[#B9B3C9]">·</span>
+        <Link to="/terms" data-testid="portal-terms-footer-link" className="font-semibold text-[#3D1A78] underline underline-offset-2">Terms of Service</Link>
+        <span aria-hidden="true" className="mx-2 text-[#B9B3C9]">·</span>
+        <Link to="/what-professionals-see" data-testid="portal-pros-see-footer-link" className="font-semibold text-[#3D1A78] underline underline-offset-2">What professionals can see</Link>
+        <span aria-hidden="true" className="mx-2 text-[#B9B3C9]">·</span>
+        <Link to="/legal-requests" data-testid="portal-legal-requests-footer-link" className="font-semibold text-[#3D1A78] underline underline-offset-2">Legal requests</Link>
         <span aria-hidden="true" className="mx-2 text-[#B9B3C9]">·</span>
         <Link to="/who-can-see-my-information" data-testid="portal-who-can-see-footer-link" className="font-semibold text-[#3D1A78] underline underline-offset-2">
           Who can see my information

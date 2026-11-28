@@ -57,10 +57,7 @@ function ConsentScreen() {
         <h1 ref={headingRef} tabIndex={-1} className="font-sans font-extrabold text-2xl sm:text-3xl text-[#1A1330] tracking-tight mb-2 outline-none">
           Before you continue
         </h1>
-        <p data-testid="consent-screen-intro" className="text-[#4B4567] text-sm mb-5">
-          Please read the Privacy Notice and the{" "}
-          <a href="/terms" target="_blank" rel="noopener noreferrer" data-testid="consent-screen-terms-link" className="font-semibold text-[#3D1A78] underline">Terms of Service</a>, then tick both boxes to continue.
-        </p>
+        <p data-testid="consent-screen-intro" className="text-[#4B4567] text-sm mb-5">Please read the Privacy Notice and the Terms of Service, then tick both boxes to continue.</p>
         <form onSubmit={submit} className="space-y-4">
           <ConsentFields tp="consent-screen" value={value} onChange={setValue} />
           {error && <p data-testid="consent-screen-error" role="alert" className="text-sm text-[#B71F70]">{error}</p>}
