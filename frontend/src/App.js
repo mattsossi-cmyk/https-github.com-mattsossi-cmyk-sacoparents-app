@@ -48,6 +48,7 @@ import HipaaNotice from "@/pages/HipaaNotice";
 import PrivacyPractices from "@/pages/PrivacyPractices";
 import Hb300Notice from "@/pages/Hb300Notice";
 import Terms from "@/pages/Terms";
+import LegalRequests from "@/pages/LegalRequests";
 import Accessibility from "@/pages/Accessibility";
 import Methodology from "@/pages/Methodology";
 import DataRetention from "@/pages/DataRetention";
@@ -295,6 +296,7 @@ function AppRoutes() {
         <Route path="/legal/privacy-practices" element={<PrivacyPractices />} />
         <Route path="/legal/hb300" element={<Hb300Notice />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/legal-requests" element={<LegalRequests />} />
         <Route path="/accessibility" element={<Accessibility />} />
         <Route path="/methodology" element={<Methodology />} />
         <Route path="/foundation/demo" element={<FoundationStatementDemo />} />

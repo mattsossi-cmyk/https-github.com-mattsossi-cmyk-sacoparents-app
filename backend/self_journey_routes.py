@@ -1,7 +1,7 @@
 """Self Journey guide (/self-journey/:step): one private progress doc per parent.
 
 Only the parent can read it. The safety pick ("clear" / "concern") is the parent's own choice after their
-SACOparentsAlign Family check-in: it shapes which steps the guide shows and is sent to the Journey Guide AI so
+SA CoParents Align Family check-in: it shapes which steps the guide shows and is sent to the Journey Guide AI so
 it never encourages direct contact on "concern". It is never exported, shared, emailed or printed, and the
 Self Journey PDF leaves out every private note (status only).
 """

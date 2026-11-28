@@ -1,4 +1,4 @@
-"""Share a finished Foundation Statement with SACOparentsAlign: only when the parent taps "Share with Align".
+"""Share a finished Foundation Statement with SA CoParents Align: only when the parent taps "Share with Align".
 
 GET    /api/foundation-share/align         {can_share, sending_on, shared_at, has_token, who_sees}
 PUT    /api/foundation-share/align/token   save this parent's own Align invitation code (encrypted, never returned)

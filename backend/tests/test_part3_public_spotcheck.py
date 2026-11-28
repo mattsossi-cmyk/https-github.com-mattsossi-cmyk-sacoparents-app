@@ -29,7 +29,7 @@ def test_complete_report_pdf_wording(h):
     assert r.status_code == 200, r.text[:300]
     t = pdf_text(r.content)
     assert "Safety step: not started" not in t
-    assert ("Safety step: see SACOparentsAlign" in t) or ("Safety step: completed on SACOparentsAlign" in t)
+    assert ("Safety step: see SA CoParents Align" in t) or ("Safety step: completed on SA CoParents Align" in t)
 
 
 # Court checklist PDF wording

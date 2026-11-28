@@ -2,7 +2,7 @@
  * SA CoParents — Self Journey (multi-page guided experience), from the user's SelfJourney.jsx.
  *
  * App fit (SelfJourneyPage.jsx passes these in):
- *  - Safety: the Family check-in lives on SACOparentsAlign (checkinHref). The parent then picks
+ *  - Safety: the Family check-in lives on SA CoParents Align (checkinHref). The parent then picks
  *    "clear" or "concern" themselves; that pick is never printed, shared or sent to Align. The Journey Guide
  *    receives it only to keep its replies safe (no direct contact / joint sessions on "concern").
  *  - Self-Assessment, Co-Parenting Assessment and Child's Needs open the app's existing ones (panel props).
@@ -610,7 +610,7 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
         </Link>
         {checkinHref && (
           <a href={checkinHref} target="_blank" rel="noopener noreferrer" className="sj-small" style={{ display: "block", marginTop: 8 }} data-testid="sj-open-align">
-            Have a case code? Use it on SACOparentsAlign <span aria-hidden="true">↗</span>
+            Have a case code? Use it on SA CoParents Align <span aria-hidden="true">↗</span>
             <span className="sj-sr-only"> (opens in a new tab)</span>
           </a>
         )}
@@ -619,7 +619,7 @@ function SafetyPage({ status, checkinHref, setSafety, resources }) {
       <h2 className="sj-subhead">After your check-in, are there safety concerns?</h2>
       <ChoiceList label="Are there safety concerns?" options={SAFETY_PICKS} value={status} onPick={setSafety} testid="sj-safety" />
       <p className="sj-small">
-        Only you see this choice. It isn&apos;t shared, printed or sent to SACOparentsAlign. It shapes the steps that
+        Only you see this choice. It isn&apos;t shared, printed or sent to SA CoParents Align. It shapes the steps that
         follow and keeps the Journey Guide&apos;s suggestions safe for you. You can change it anytime.
       </p>
 
@@ -939,7 +939,7 @@ function AssistantSheet({ step, isSafetyStep, path, onClose, onAsk, logoSrc }) {
   if (isSafetyStep) {
     opening.push({
       role: "assistant",
-      text: "I can explain how this check works, but I can't decide whether you're safe. Your check-in on SACOparentsAlign and a trained professional can help with that.",
+      text: "I can explain how this check works, but I can't decide whether you're safe. Your check-in on SA CoParents Align and a trained professional can help with that.",
     });
   }
   const [messages, setMessages] = useState(opening);

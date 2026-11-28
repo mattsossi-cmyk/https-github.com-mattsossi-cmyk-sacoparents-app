@@ -59,7 +59,7 @@ function Arrow({ color = "#5b2db3" }) {
 }
 
 // `href` (even null while it loads) makes the card a link that opens in a new tab.
-// `done` shows a small "Done" tick (Start with Safety, once SACOparentsAlign has confirmed the check-in).
+// `done` shows a small "Done" tick (Start with Safety, once SA CoParents Align has confirmed the check-in).
 function StepCard({ id, step, title, subtitle, img, alt, onGo, href, tone = "purple", done = null }) {
   const body = (
     <>
@@ -67,7 +67,7 @@ function StepCard({ id, step, title, subtitle, img, alt, onGo, href, tone = "pur
       {done && (
         <span className="jf-done" data-testid={`journey-flow-${id}-done`}>
           <Check size={14} strokeWidth={3} aria-hidden="true" /> Done
-          <span className="sr-only">, confirmed by SACOparentsAlign{typeof done === "string" ? ` on ${done}` : ""}</span>
+          <span className="sr-only">, confirmed by SA CoParents Align{typeof done === "string" ? ` on ${done}` : ""}</span>
         </span>
       )}
       <img src={img} alt={alt} className="jf-img" loading="lazy" />
@@ -81,7 +81,7 @@ function StepCard({ id, step, title, subtitle, img, alt, onGo, href, tone = "pur
     return (
       <a href={href || undefined} aria-disabled={!href} target="_blank" rel="noopener noreferrer" className={cls} data-testid={testid}>
         {body}
-        <span className="sr-only"> (opens SACOparentsAlign in a new tab)</span>
+        <span className="sr-only"> (opens SA CoParents Align in a new tab)</span>
       </a>
     );
   }
@@ -117,7 +117,7 @@ function PathSplit({ go }) {
 export default function JourneyFlow({ actions = {}, embedded = false }) {
   const navigate = useNavigate();
   const { calm } = useCalmMode();
-  // Only a confirmation from SACOparentsAlign counts; nothing is shown otherwise.
+  // Only a confirmation from SA CoParents Align counts; nothing is shown otherwise.
   const caseSettings = useCaseSettings();
   const checkinDone = caseSettings?.setup_complete ? caseSettings.setup_completed_on || true : null;
   const { user } = useAuth();

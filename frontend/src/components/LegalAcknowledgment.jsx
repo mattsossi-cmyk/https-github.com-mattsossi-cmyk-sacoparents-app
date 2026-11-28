@@ -187,7 +187,7 @@ export default function LegalAcknowledgment() {
           </p>
           <p className="text-[0.8125rem] text-[#4B4567] leading-relaxed">
             Full details are in our{" "}
-            <Link to="/terms" className="text-[#3D1A78] underline" data-testid="legal-ack-link-terms">Terms of Use</Link>.
+            <Link to="/terms" className="text-[#3D1A78] underline" data-testid="legal-ack-link-terms">Terms of Service</Link>.
           </p>
           <div data-testid="legal-ack-privacy" className="rounded-2xl border border-[#E5E0EE] bg-[#F8F7FC] p-4 space-y-2">
             <p className="text-[0.8125rem] font-bold text-[#1A1330]">Your privacy</p>

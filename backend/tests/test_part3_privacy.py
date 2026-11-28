@@ -25,8 +25,8 @@ from case_safety_routes import handle_signed  # noqa: E402
 
 API = "http://localhost:8001/api"
 CONSENT = {"ack_privacy_notice": True, "consent_sensitive_info": True}
-NOT_AVAILABLE = "This isn't available right now. Safety First on SACOparentsAlign is the next step."
-SEE, DONE = "Safety step: see SACOparentsAlign", "Safety step: completed on SACOparentsAlign"
+NOT_AVAILABLE = "This isn't available right now. Safety First on SA CoParents Align is the next step."
+SEE, DONE = "Safety step: see SA CoParents Align", "Safety step: completed on SA CoParents Align"
 SAFE_TXT, REFL_TXT, READY_TXT = "SAFETYSECRETXYZ", "REFLECTSECRETXYZ", "Needs Support"
 db = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 _emails, _cases, _uids = [], [], []
@@ -140,7 +140,7 @@ def test_hold_neutral_then_professional_lifts_it():
     # An Align update without a named professional keeps the hold.
     case_for(a, b, set_by="default")
     assert httpx.get(f"{API}/invites/coparent/gate", headers=ha, timeout=20).json()["clear"] is False
-    # A named professional's case settings (signed, from SACOparentsAlign) lift it, and the change is logged.
+    # A named professional's case settings (signed, from SA CoParents Align) lift it, and the change is logged.
     cid = case_for(a, b, set_by="professional")
     assert httpx.get(f"{API}/invites/coparent/gate", headers=ha, timeout=20).json() == {"clear": True, "code": "ok"}
     assert httpx.post(f"{API}/snc2/compare/{share_id}/consent", headers=ha, json={"consent": True}, timeout=20).status_code == 200

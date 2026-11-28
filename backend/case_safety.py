@@ -1,4 +1,4 @@
-"""Safety Gate core: one encrypted case_safety record per joint case (sent by SACOparentsAlign).
+"""Safety Gate core: one encrypted case_safety record per joint case (sent by SA CoParents Align).
 
 Parents never read the record; they only get the resolved feature flags (identical for both parents).
 Every read and write is logged to safety_audit_log, which only platform admins can export.
@@ -272,12 +272,12 @@ async def setup_complete_for(db, user_id: str) -> bool:
     return combine([await resolved_for_case(db, c, "user", user_id) for c in ids])["setup_complete"]
 
 
-SAFETY_STEP_DONE = "Safety step: completed on SACOparentsAlign"
-SAFETY_STEP_SEE = "Safety step: see SACOparentsAlign"
+SAFETY_STEP_DONE = "Safety step: completed on SA CoParents Align"
+SAFETY_STEP_SEE = "Safety step: see SA CoParents Align"
 
 
 def safety_step_text(done: bool) -> str:
-    """Completed only when SACOparentsAlign has told this app so; otherwise this app can't know."""
+    """Completed only when SA CoParents Align has told this app so; otherwise this app can't know."""
     return SAFETY_STEP_DONE if done else SAFETY_STEP_SEE
 
 

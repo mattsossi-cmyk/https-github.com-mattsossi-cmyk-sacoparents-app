@@ -180,7 +180,7 @@ export default function CommStyle() {
                 value={sample}
                 onChange={(e) => setSample(e.target.value)}
                 className="input-soft resize-none"
-                placeholder="Private to your account unless you choose to share it with SACOparentsAlign."
+                placeholder="Private to your account unless you choose to share it with SA CoParents Align."
                 data-testid="comm-sample-textarea"
               />
             </AiGuardFrame>

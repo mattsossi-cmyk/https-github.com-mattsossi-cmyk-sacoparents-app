@@ -88,7 +88,7 @@ function SafetyStepCard() {
         {checkin && checkin !== ALIGN_SITE && (
           <a href={checkin} target="_blank" rel="noopener noreferrer" data-testid="issue-safety-align-link"
              className="inline-flex items-center rounded-full border border-[#3D1A78]/30 px-4 py-2 text-sm font-semibold text-[#3D1A78] hover:bg-white">
-            Use my case code on SACOparentsAlign<span className="sr-only"> (opens in a new tab)</span>
+            Use my case code on SA CoParents Align<span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}
         <Link to="/help" data-testid="issue-safety-help-link"

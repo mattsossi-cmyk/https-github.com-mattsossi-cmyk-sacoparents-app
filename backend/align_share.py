@@ -1,4 +1,4 @@
-"""Communication Style answers for SACOparentsAlign (seen by assigned professionals and, when needed, SA CoParents administrators), sent only after the parent says yes.
+"""Communication Style answers for SA CoParents Align (seen by assigned professionals and, when needed, SA CoParents administrators), sent only after the parent says yes.
 
 No choice yet (skipped) or "no" -> the communication_readiness field is left out of the Align export entirely.
 """
@@ -89,7 +89,7 @@ async def set_share_choice(body: ShareBody, background: BackgroundTasks,
                            current: UserPublic = Depends(get_current_user), db=Depends(get_db)):
     # Only parents linked to Align are asked (stale tabs included).
     if not await db.align_links.find_one({"user_id": current.user_id, "unlinked_at": None}, {"_id": 1}):
-        raise HTTPException(status_code=409, detail="Link your account to SACOparentsAlign first.")
+        raise HTTPException(status_code=409, detail="Link your account to SA CoParents Align first.")
     await db[_COLL].update_one(
         {"user_id": current.user_id},
         {"$set": {"communication_readiness": "yes" if body.share else "no",

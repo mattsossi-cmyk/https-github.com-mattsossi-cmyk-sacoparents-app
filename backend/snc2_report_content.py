@@ -567,7 +567,7 @@ def _s9_recommended_structure(
         "safety_notice": (
             "If you experience family violence, coercive control, intimidation, "
             "or fear in this co-parenting relationship, please open your Family "
-            "check-in on SACOparentsAlign. Do not accept a joint communication "
+            "check-in on SA CoParents Align. Do not accept a joint communication "
             "structure that puts you or your child at risk."
         ),
     }

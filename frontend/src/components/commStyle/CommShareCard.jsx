@@ -20,7 +20,7 @@ export function CommShareCard({ open, hasSample, reask = false, onDone }) {
     setBusy(true);
     try {
       await setCommShare(share);
-      toast.success(share ? "Shared with SACOparentsAlign, for your assigned professionals only." : "Kept private to your account.");
+      toast.success(share ? "Shared with SA CoParents Align, for your assigned professionals only." : "Kept private to your account.");
     } catch {
       toast.error("Couldn't save your choice. You can set it later on your Account page.");
     } finally {

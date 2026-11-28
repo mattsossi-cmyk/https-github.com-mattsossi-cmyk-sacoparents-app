@@ -31,7 +31,7 @@ export function ConsentFields({ tp, value, onChange }) {
       <p className="text-[0.75rem] text-[#4B4567] leading-relaxed">
         Full details are in our{" "}
         <Link to="/terms" target="_blank" rel="noopener noreferrer" data-testid={`${tp}-consent-terms-link`} className="text-[#3D1A78] underline">
-          Terms of Use
+          Terms of Service
         </Link>
         .
       </p>

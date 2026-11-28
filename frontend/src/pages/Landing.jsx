@@ -208,11 +208,17 @@ function MarketingFooter() {
             <Link to="/samples" className="hover:text-white" data-testid="footer-samples-link">
               Sample library
             </Link>
-            <Link to="/terms" className="hover:text-white" data-testid="footer-terms-link">
-              Terms
-            </Link>
             <Link to="/privacy-notice" className="hover:text-white" data-testid="footer-privacy-link">
               Privacy Notice
+            </Link>
+            <Link to="/terms" className="hover:text-white" data-testid="footer-terms-link">
+              Terms of Service
+            </Link>
+            <Link to="/what-professionals-see" className="hover:text-white" data-testid="footer-pros-see-link">
+              What professionals can see
+            </Link>
+            <Link to="/legal-requests" className="hover:text-white" data-testid="footer-legal-requests-link">
+              Legal requests
             </Link>
             <Link to="/data-retention" className="hover:text-white" data-testid="footer-data-retention-link">
               Data retention

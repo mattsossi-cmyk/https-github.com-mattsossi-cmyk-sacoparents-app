@@ -11,7 +11,7 @@ function AccessLogLink() {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" data-testid="who-can-see-access-log-link"
        className="mt-4 inline-block font-semibold text-[#3D1A78] underline underline-offset-2">
-      Who has looked at my information (on SACOparentsAlign)<span className="sr-only"> (opens in a new tab)</span>
+      Who has looked at my information (on SA CoParents Align)<span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }

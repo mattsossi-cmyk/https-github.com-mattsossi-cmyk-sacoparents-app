@@ -1,9 +1,9 @@
 """safety_gate.py: keeps co-parent invitations off for a parent with an older saved concerning safety result.
 
-The in-app safety screen is off (the safety step is the Family check-in on SACOparentsAlign). A parent with
+The in-app safety screen is off (the safety step is the Family check-in on SA CoParents Align). A parent with
 no saved result is never blocked. A parent whose latest saved result is level 1 or 2 still can't invite or
 nudge the co-parent; they see only the neutral NOT_AVAILABLE note, never a level or a safety reason.
-A named professional's case settings sent from SACOparentsAlign lift the hold.
+A named professional's case settings sent from SA CoParents Align lift the hold.
 Invitations to professionals are never gated here.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ BLOCKED_LEVEL_CEILING = 2
 LIFTS = "safety_flag_lifts"  # admin lifts of a parent's safety flag (reason + who + when)
 
 NOT_AVAILABLE_CODE = "not_available"
-NOT_AVAILABLE = "This isn't available right now. Safety First on SACOparentsAlign is the next step."
+NOT_AVAILABLE = "This isn't available right now. Safety First on SA CoParents Align is the next step."
 
 
 class IPVGateError(HTTPException):
@@ -41,7 +41,7 @@ async def _latest_safety_level(db: AsyncIOMotorDatabase, user_id: str) -> Option
 
 
 async def lifted_by_professional(db: AsyncIOMotorDatabase, user_id: str) -> bool:
-    """A named professional's case settings (signed, from SACOparentsAlign) replace the old-result hold."""
+    """A named professional's case settings (signed, from SA CoParents Align) replace the old-result hold."""
     import case_safety
     for case_id in await case_safety.case_ids_for(db, user_id):
         rec = await case_safety.read_record(db, case_id, "system", "old_result_hold")

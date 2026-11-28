@@ -77,9 +77,9 @@ export default function Methodology() {
           <p data-testid="methodology-safety-step">
             The Safety First check-in in this app works out a result on your own
             screen only and never saves your answers. Parents with a case code can
-            also answer on SACOparentsAlign. This app&apos;s reports
-            show only &ldquo;Safety step: completed on SACOparentsAlign&rdquo; or,
-            when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;.
+            also answer on SA CoParents Align. This app&apos;s reports
+            show only &ldquo;Safety step: completed on SA CoParents Align&rdquo; or,
+            when this app can&apos;t know, &ldquo;Safety step: see SA CoParents Align&rdquo;.
             If you are in danger, call 911
             or the National DV Hotline at 1-800-799-7233.
           </p>

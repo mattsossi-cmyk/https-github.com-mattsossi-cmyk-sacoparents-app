@@ -100,7 +100,7 @@ function SafetyBanner() {
           className="font-semibold underline"
           data-testid="coach-family-checkin-link"
         >
-          Safety First on SACOparentsAlign
+          Safety First on SA CoParents Align
         </a>
         .
       </div>

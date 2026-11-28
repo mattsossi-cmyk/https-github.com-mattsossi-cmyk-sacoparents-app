@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { useCheckinLink } from "../lib/useCheckinLink";
 
-export const NOT_AVAILABLE = "This isn't available right now. Safety First on SACOparentsAlign is the next step.";
+export const NOT_AVAILABLE = "This isn't available right now. Safety First on SA CoParents Align is the next step.";
 const ALIGN_URL = process.env.REACT_APP_ALIGN_SITE_URL;
 
 // True for the server's neutral "not available" reply (plain text or {code, message}).

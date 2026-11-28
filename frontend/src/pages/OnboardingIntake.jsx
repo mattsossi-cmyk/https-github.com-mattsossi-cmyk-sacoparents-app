@@ -209,7 +209,7 @@ export default function OnboardingIntake() {
           <br />
           By continuing you agree to our{" "}
           <a href="/terms" className="underline hover:text-[#3D1A78]">
-            Terms of Use
+            Terms of Service
           </a>{" "}
           and{" "}
           <a href="/privacy-notice" className="underline hover:text-[#3D1A78]">

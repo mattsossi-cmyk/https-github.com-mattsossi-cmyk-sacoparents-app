@@ -1,4 +1,4 @@
-"""Hourly check of the live SACOparentsAlign site + the owner-only Align test send log.
+"""Hourly check of the live SA CoParents Align site + the owner-only Align test send log.
 
 POST /api/cron/align-live-check (cron_routes) -> run_check(): one connection check with a made-up code and no family
 data. The first time the site answers (anything other than a 5xx or no answer) the owner (OPERATOR_EMAIL) gets one email.

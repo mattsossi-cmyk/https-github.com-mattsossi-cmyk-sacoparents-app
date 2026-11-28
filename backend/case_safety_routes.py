@@ -1,6 +1,6 @@
 """Safety Gate HTTP surface.
 
-POST /api/internal/safety-status     signed server-to-server update from SACOparentsAlign (not in API docs)
+POST /api/internal/safety-status     signed server-to-server update from SA CoParents Align (not in API docs)
 GET  /api/case-settings              resolved feature flags + plain-language settings (same bytes for both parents)
 GET  /api/support/case-settings/{id} support staff: current mode only
 GET  /api/admin/safety-audit-log/export  admins only; every export is logged

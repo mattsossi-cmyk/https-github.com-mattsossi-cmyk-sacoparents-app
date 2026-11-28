@@ -633,7 +633,7 @@ export default function Privacy() {
             <li><Link to="/data-retention" className="text-[#2A0F5F] underline">Data Retention Policy</Link> — canonical retention schedule.</li>
             <li><Link to="/methodology" className="text-[#2A0F5F] underline">Methodology &amp; assessment validation</Link>.</li>
             <li><Link to="/accessibility" className="text-[#2A0F5F] underline">Accessibility statement</Link>.</li>
-            <li><Link to="/terms" className="text-[#2A0F5F] underline">Terms of Use</Link>.</li>
+            <li><Link to="/terms" className="text-[#2A0F5F] underline">Terms of Service</Link>.</li>
           </ul>
           <p className="text-xs text-[#6E6787] italic mt-8">
             SA CoParents · 16607 Blanco #703, San Antonio, Texas 78232

@@ -1,4 +1,4 @@
-"""Admin link tests between this app and SACOparentsAlign. No case data is sent or changed.
+"""Admin link tests between this app and SA CoParents Align. No case data is sent or changed.
 
 POST /api/admin/safety-audit-log/self-test          signs a test message and posts it to our own public webhook
 POST /api/admin/safety-audit-log/align-ping         asks Align (ALIGN_PING_URL) to send a signed test message back

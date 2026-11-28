@@ -1,159 +1,128 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 
-const LAST_UPDATED = "February 13, 2026";
+import { CONTACT_LINE, H2, LegalPage, POLICY_DATE, PolicyLink } from "./legal/LegalLayout";
 
 export default function Terms() {
   return (
-    <div className="min-h-screen gentle-bg">
-      <div className="max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-[#2A0F5F] hover:text-[#3D1A78] mb-6"
-          data-testid="terms-back-link"
-        >
-          <ArrowLeft size={14} /> Back to SA CoParents
-        </Link>
+    <LegalPage tp="terms" eyebrow="Terms of Service" title="Terms of Service" version={`Version 2.0 · Last updated ${POLICY_DATE}`}>
+      <p>By creating an account or using SA CoParents (the &ldquo;app&rdquo;), you agree to these Terms. If you do not agree, do not use the app.</p>
 
-        <div className="eyebrow mb-3">Terms of Service</div>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#1A1330] mb-2 leading-tight">
-          Plain-English terms.
-        </h1>
-        <p className="text-sm text-[#6E6787] mb-8">Last updated: {LAST_UPDATED}</p>
+      <H2>1. What this app is, and what it isn&rsquo;t</H2>
+      <p>
+        SA CoParents is an educational tool for separated and divorced parents. It helps you reflect on your child&rsquo;s needs, prepare for
+        child-centered mediation, and communicate more calmly. It includes assessments, guided reflections, an AI Coach, a Communication Builder,
+        a Foundation Statement and progress tracking.
+      </p>
+      <p>The app is not:</p>
+      <ul>
+        <li>legal advice or a substitute for an attorney;</li>
+        <li>therapy, mental-health treatment or a clinical evaluation;</li>
+        <li>professional mediation or a custody evaluation;</li>
+        <li>
+          crisis help. If you are in immediate danger, call 911. For domestic violence, call the National Domestic Violence Hotline at
+          1-800-799-7233 or text START to 88788. For a mental-health crisis, call or text 988.
+        </li>
+      </ul>
+      <p>Any agreement draft the app produces is a starting point only. It has no legal force until it is reviewed, edited and signed with proper legal guidance.</p>
 
-        <Prose>
-          <p>
-            Welcome to <strong>SA CoParents</strong> ("we", "us"). By creating an
-            account or using the app, you agree to these Terms.
-            If you don't agree, please don't use the app.
-          </p>
+      <H2>2. Your account</H2>
+      <p>
+        You must be 18 or older to create an account. The app is for parents and is not directed at children. Keep your password secure and do
+        not share your account. You are responsible for activity under your account. If you think someone else has accessed it, email us right away.
+      </p>
 
-          <H2>1. What this app is — and isn't</H2>
-          <p>
-            SA CoParents is a <strong>preparation tool</strong> for parents heading into a co-parenting mediation session. It helps you organize your thoughts, identify priorities, and arrive at mediation calm and child-focused.
-          </p>
-          <p>
-            SA CoParents is <strong>NOT</strong>:
-          </p>
-          <ul>
-            <li>Legal advice or a substitute for an attorney</li>
-            <li>Mental-health treatment or a substitute for therapy</li>
-            <li>An official legal document — the "Co-Parenting Agreement Draft" is a starter document only and has no legal force until reviewed, edited, and signed under proper legal guidance</li>
-            <li>Crisis intervention — if you are in danger, call 911 or the National Domestic Violence Hotline (1-800-799-7233). For mental-health crisis, call 988.</li>
-          </ul>
+      <H2>3. Acceptable use</H2>
+      <p>You must not:</p>
+      <ul>
+        <li>use the app to harass, threaten or harm anyone, including your co-parent or child;</li>
+        <li>misrepresent who you are to mislead a professional, mediator or court;</li>
+        <li>reverse-engineer, scrape, overload or break into the app;</li>
+        <li>share content that is unlawful, defamatory or violates others&rsquo; rights;</li>
+        <li>use bots, automation or AI agents to use the app for you without our permission.</li>
+      </ul>
+      <p>We may suspend or close accounts that break these rules.</p>
 
-          <H2>2. Your account</H2>
-          <p>
-            You're responsible for keeping your password secure and for everything that happens under your account. You agree not to share your account with anyone else. If you suspect unauthorized access, email us immediately.
-          </p>
-          <p>
-            You must be 18 or older to create an account. The app is intended for parents and is not directed at children.
-          </p>
+      <H2>4. Your content stays yours</H2>
+      <p>
+        You own everything you enter. We claim no ownership. You give us a limited, non-exclusive license to store, process and transmit your
+        content only to run the features you use. That includes saving your work, generating AI guidance and summaries, delivering documents you
+        choose to send, and sharing with SA CoParents Align if you link accounts. We do not sell your content, use it for advertising, or let it be
+        used to train AI models.
+      </p>
 
-          <H2>3. Acceptable use</H2>
-          <p>You agree NOT to:</p>
-          <ul>
-            <li>Use the app to harass, threaten, or harm another person (including your co-parent or child)</li>
-            <li>Misrepresent your identity to mislead a mediator or court</li>
-            <li>Attempt to reverse-engineer, scrape, overload, or break into the app</li>
-            <li>Use the app to share content that is unlawful, defamatory, or violates someone else's rights</li>
-            <li>Use any automation, bots, or AI agents to interact with the app on your behalf without permission</li>
-          </ul>
-          <p>We may suspend or terminate accounts that violate these rules.</p>
+      <H2>5. Your privacy</H2>
+      <p>
+        The <PolicyLink to="/privacy-notice" testid="terms-link-privacy">Privacy Notice</PolicyLink> explains what we collect, how long we keep it,
+        who can see it and your rights. The page <PolicyLink to="/what-professionals-see" testid="terms-link-pros-see">What professionals can see</PolicyLink>{" "}
+        explains exactly what reaches a professional. The <PolicyLink to="/legal-requests" testid="terms-link-legal-requests">Legal Request and Subpoena Policy</PolicyLink>{" "}
+        explains how we respond to courts and attorneys. All three are part of these Terms.
+      </p>
 
-          <H2>4. Your content stays yours</H2>
-          <p>
-            Everything you type into the app — goals, concerns, priorities, communication notes, readiness ratings — belongs to you. We don't claim ownership.
-          </p>
-          <p>
-            You grant us a limited, non-exclusive license to host, process, transmit, and use your content <strong>solely to provide the app's features</strong>: storing your prep, generating your summaries via AI, emailing PDFs to your mediator at your request, and so on. We may not use your content for advertising, training AI models, or any other purpose.
-          </p>
+      <H2>6. AI features</H2>
+      <p data-testid="terms-ai-features">
+        These features send the text you enter to an AI provider to generate a response: the AI Coach, the Journey Guide, the BIFF Coach, suggested
+        wording in the Communication Builder, help with your Foundation Statement, tips and wording help inside the Self-Assessment, the Guide in
+        the Educational, Medical and Mental Health forms, the summary that compares both parents&rsquo; communication styles, and the Mediation
+        Summary, Co-Parenting Agreement Draft and Improvement plan. Voice typing sends your recording to be turned into text, and the read-aloud
+        voice sends the words on the screen to be read aloud; neither is saved. Our AI providers are OpenAI and Anthropic. They may not use your
+        content to train their models.
+      </p>
+      <p>
+        AI can be wrong. Its output is a starting point for reflection, not advice or a binding agreement. Read and edit it, and talk to a mediator
+        or attorney before relying on it. Remove names and sensitive details when you ask for suggested wording.
+      </p>
 
-          <H2>5. AI-generated documents</H2>
-          <p>
-            Your Mediation Summary, Co-Parenting Agreement Draft, and Things I Can Improve On plan are generated by an AI model (Anthropic Claude) using your prep data. These documents are intended as a <strong>starting point for conversation</strong>, not legally binding agreements or professional advice.
-          </p>
-          <p>
-            AI can make mistakes. Always read what's generated, edit it as needed, and consult a mediator or attorney before relying on any of it.
-          </p>
+      <H2>7. Sharing</H2>
+      <p>
+        Nothing leaves your account unless you choose the recipient and the content, or accept a professional&rsquo;s case invitation. You decide
+        who you share with. We do not vet, endorse or have a relationship with professionals or other people you choose.
+      </p>
+      <ul data-testid="terms-sharing-list">
+        <li><strong>Documents sent by email.</strong> The recipient gets a notice and a one-time code, not the document. The link lasts 7 days, and you can cancel it before it is opened.</li>
+        <li><strong>Professional invitations.</strong> You choose the professional, the reports and view-only or view-and-download access. Access lasts 7, 30, 60 or 90 days, and you can turn it off at any time.</li>
+        <li><strong>Share links you copy.</strong> Anyone holding the link, and its passphrase if you set one, can open it until it expires after 7 or 30 days. Treat it like a key.</li>
+        <li><strong>Case invitations.</strong> After you accept, the professional sees whether each requested step is not started, in progress or done, with dates, but not your answers.</li>
+        <li><strong>Joint reports.</strong> These are made only after both parents agree to compare.</li>
+        <li><strong>SA CoParents Align.</strong> Align receives only what the What professionals can see page lists, and only after you link accounts. You can unlink at any time on your Account page.</li>
+      </ul>
+      <p>Once someone downloads a copy, we cannot recall it.</p>
 
-          <H2>6. Sharing and email features</H2>
-          <p>
-            When you use the "Share via text" or "Email to mediator" features, you are responsible for whom you share with and what you share. We do not endorse, vet, or have a relationship with any mediator or other third party you choose.
-          </p>
-          <p>
-            Shared download links expire automatically after 7 days for your protection.
-          </p>
+      <H2>8. Service availability</H2>
+      <p>We work to keep the app available but cannot guarantee uninterrupted access. We may pause, update or retire features. We will try to announce significant changes in advance.</p>
 
-          <H2>7. Service availability</H2>
-          <p>
-            We work hard to keep the app available, but we don't guarantee uninterrupted access. We may pause, update, or discontinue features without prior notice — though we'll do our best to communicate significant changes in advance.
-          </p>
+      <H2>9. Disclaimer of warranties</H2>
+      <p>
+        The app is provided &ldquo;as is&rdquo; and &ldquo;as available.&rdquo; To the fullest extent the law allows, we disclaim all express,
+        implied and statutory warranties. This includes merchantability, fitness for a particular purpose, accuracy and non-infringement. We do not
+        warrant that AI output is accurate, complete, suitable for your situation or legally enforceable.
+      </p>
 
-          <H2>8. Disclaimer of warranties</H2>
-          <p>
-            The app is provided "as is" and "as available". To the maximum extent permitted by law, we disclaim all warranties — express, implied, or statutory — including warranties of merchantability, fitness for a particular purpose, accuracy, and non-infringement.
-          </p>
-          <p>
-            We make no warranty that the AI-generated documents will be accurate, complete, suitable for your situation, or legally enforceable.
-          </p>
+      <H2>10. Limitation of liability</H2>
+      <p>
+        To the fullest extent the law allows, we are not liable for indirect, incidental, special, consequential or punitive damages. This includes
+        lost profits, lost data or emotional distress, even if we were told they were possible. Our total liability for any claim is limited to the
+        greater of what you paid us in the 12 months before the claim, or $100.
+      </p>
 
-          <H2>9. Limitation of liability</H2>
-          <p>
-            To the maximum extent permitted by law, we will not be liable for indirect, incidental, special, consequential, or punitive damages (including lost profits, lost data, or emotional distress) arising from your use of the app — even if we've been advised of the possibility.
-          </p>
-          <p>
-            Our total liability for any claim related to the app will not exceed the greater of (a) the amount you've paid us in the past 12 months or (b) $100.
-          </p>
+      <H2>11. Indemnification</H2>
+      <p>You agree to defend and indemnify us against claims arising from your misuse of the app, the content you submit, or your violation of these Terms or anyone&rsquo;s rights.</p>
 
-          <H2>10. Indemnification</H2>
-          <p>
-            You agree to defend and indemnify us against claims arising from (a) your misuse of the app, (b) content you submit, or (c) your violation of these Terms or someone else's rights.
-          </p>
+      <H2>12. Ending your account</H2>
+      <p>
+        You can delete your account and everything in it at any time on the{" "}
+        <PolicyLink to="/delete-account" testid="terms-link-delete">Delete your account</PolicyLink> page. Deleting your SA CoParents account does
+        not delete a linked SA CoParents Align account; delete that on Align. We may suspend or close your account if you break these Terms or harm
+        others. Sections 9, 10 and 11 continue after your account ends.
+      </p>
 
-          <H2>11. Termination</H2>
-          <p>
-            You may delete your account at any time by emailing us. We may suspend or terminate your access if you violate these Terms or use the app in a way that harms others.
-          </p>
-          <p>
-            Sections about disclaimers, limitation of liability, and indemnification survive termination.
-          </p>
+      <H2>13. Changes to these Terms</H2>
+      <p>We may update these Terms. For a material change, such as a new restriction on use, we will email you before it takes effect. The version number and date at the top show the current version.</p>
 
-          <H2>12. Changes to these Terms</H2>
-          <p>
-            We may update these Terms occasionally. If changes are material (e.g., new restrictions on use), we'll email you before they take effect.
-          </p>
+      <H2>14. Governing law</H2>
+      <p>Texas law governs these Terms, without regard to conflict-of-laws rules. Disputes will be resolved only in the state or federal courts in Bexar County, Texas.</p>
 
-          <H2>13. Governing law</H2>
-          <p>
-            These Terms are governed by the laws of the State of Texas, without regard to conflict-of-laws principles. Any dispute will be resolved exclusively in the state or federal courts located in Bexar County, Texas.
-          </p>
-
-          <H2>14. Contact</H2>
-          <p>
-            Email <a href="mailto:mattsossi@bsossi.com" className="text-[#2A0F5F] underline">mattsossi@bsossi.com</a>
-            {" "}or call <a href="tel:2102241667" className="text-[#2A0F5F] underline">210-224-1667</a>.
-          </p>
-          <p className="text-xs text-[#6E6787] italic mt-8">
-            SA CoParents · 16607 Blanco #703, San Antonio, Texas 78232
-          </p>
-        </Prose>
-      </div>
-    </div>
-  );
-}
-
-function H2({ children }) {
-  return (
-    <h2 className="font-serif text-2xl text-[#1A1330] mt-10 mb-3">{children}</h2>
-  );
-}
-
-function Prose({ children }) {
-  return (
-    <div className="prose-soft space-y-3 text-[#1A1330] leading-relaxed [&_p]:text-[#4B4567] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_li]:text-[#4B4567] [&_strong]:text-[#1A1330] text-[15px]">
-      {children}
-    </div>
+      <H2>15. Contact</H2>
+      <p data-testid="terms-contact">{CONTACT_LINE}</p>
+    </LegalPage>
   );
 }

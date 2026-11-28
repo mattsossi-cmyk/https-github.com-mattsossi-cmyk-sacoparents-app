@@ -15,7 +15,7 @@ export const finishedOn = (d) =>
     ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
     : null;
 
-// Same words for both parents. The in-app check-in never saves answers; parents with a case code can also use SACOparentsAlign.
+// Same words for both parents. The in-app check-in never saves answers; parents with a case code can also use SA CoParents Align.
 export function FamilyCheckinCard({ alignUrl, testid = "family-checkin", stacked = false }) {
   const settings = useCaseSettings();
   const done = settings?.setup_complete === true;
@@ -70,7 +70,7 @@ export function FamilyCheckinCard({ alignUrl, testid = "family-checkin", stacked
             data-testid={`${testid}-align`}
             className="inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full border border-[#4a2574] bg-white px-5 py-2.5 text-sm font-bold text-[#4a2574] transition-colors hover:bg-[#f4effb]"
           >
-            Use my case code on SACOparentsAlign <ExternalLink size={14} aria-hidden="true" />
+            Use my case code on SA CoParents Align <ExternalLink size={14} aria-hidden="true" />
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}

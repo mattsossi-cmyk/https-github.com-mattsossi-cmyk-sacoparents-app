@@ -84,7 +84,7 @@ export function SafetyResult({ result, onStartOver }) {
           <RotateCcw size={14} aria-hidden="true" /> Clear my answers and start over
         </button>
         <Link to="/start-with-safety" className="min-h-[44px] pt-2 text-center text-xs text-[#4B4567] underline" data-testid="sfc-align-link">
-          Have a case code from a professional? You can also do the check-in on SACOparentsAlign.
+          Have a case code from a professional? You can also do the check-in on SA CoParents Align.
         </Link>
       </div>
     </div>

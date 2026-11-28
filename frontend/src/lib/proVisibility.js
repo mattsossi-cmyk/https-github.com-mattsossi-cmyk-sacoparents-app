@@ -8,14 +8,24 @@ export const ATTORNEY_REVIEW_PENDING = false;
 
 // Case invitations and court codes are the one exception to "nothing leaves until you send it". Keep it first.
 export const CASE_EXCEPTION =
-  "One exception: if you accept a professional's case invitation or enter their court code, they can see whether each step they asked for is done, in progress or not started, with the dates. Shared co-parenting results reach them only after both parents finish. Your Self-Assessment answers are never shared.";
+  "The one exception is a case invitation or court code you accept. The professional then sees whether each requested step is not started, in progress or done, with dates. They do not see your answers.";
+
+// How Self Journey safety answers are handled today (named safety reviewers only; nothing kept when no review is needed).
+export const SAFETY_REVIEW_LINE =
+  "If the safety check in your Self Journey needs a review, your answers are kept in SA CoParents and seen only by named SA CoParents safety reviewers. They are never shared with your co-parent or professionals, never emailed, and never sent to AI or to SA CoParents Align. If no review is needed, your answers are not kept.";
+
+export const BACKUP_PERIODS =
+  "hourly and daily copies after 7 days, weekly copies after 4 weeks, and monthly and yearly copies after up to 12 months";
+
+export const AI_PROVIDERS_LINE = "Our AI providers are OpenAI and Anthropic. They may not use your information to train their models.";
 
 export const SHORT_VERSION = [
-  "Apart from the exception above, nothing in your account goes to a professional until you choose who gets it, choose what to include, and tap Send or Share.",
-  "They get only the document or report you picked, never your whole account.",
-  "Your Guide (AI) chats and journal entries are never sent to a professional.",
-  "Safety questions are now answered on SACOparentsAlign, not in this app. Older safety answers saved in this app stay in your account but are never shown, shared, emailed or sent to AI.",
-  "SA CoParents doesn't keep your child's medical, educational or psychological records or documents. Only the answers you type into the assessment forms are saved.",
+  "Nothing goes to a professional until you pick who gets it, pick what they get, and send or share it.",
+  "Co-parenting results reach a professional only after both parents finish.",
+  "Self-Assessment answers, Guide chats and journal entries never go to professionals.",
+  "Safety answers you give on SA CoParents Align stay on Align. Older safety answers stay in your account, hidden, and are never shared, emailed or sent to AI.",
+  SAFETY_REVIEW_LINE,
+  "SA CoParents does not keep your child's medical, educational or psychological records or documents. It saves only the answers you type.",
 ];
 
 export const METHODS = [
@@ -25,10 +35,10 @@ export const METHODS = [
     title: "Documents you send by email",
     lead: "For example your Child Needs report, Journey certificate or Foundation Statement.",
     points: [
-      "The email never contains the document. It only says who sent it and that a document is waiting.",
-      "They open a private page and enter a one-time code we email to their address, so a forwarded email doesn't open it.",
-      "The link works for 7 days. You can cancel it any time before it's opened, from Shared with professionals.",
-      "Once they download it, SA CoParents can't take that copy back.",
+      "The email holds no document, only your name and a notice that a document is waiting.",
+      "The recipient enters a one-time code sent to their address to open a private page.",
+      "The link lasts 7 days, and you can cancel it before it is opened on the Shared with professionals page.",
+      "Once downloaded, a copy cannot be recalled.",
     ],
   },
   {
@@ -37,10 +47,10 @@ export const METHODS = [
     title: "Inviting a professional to view reports",
     lead: "From Share with a professional.",
     points: [
-      "You pick the professional and the finished reports they can see: Foundation Statement, Co-Parenting Assessment Report, Medical, Educational or Mental Health Needs Report, or Special Needs Report.",
-      "You choose view-only or view and download, and how long access lasts (7, 30, 60 or 90 days).",
-      "You can turn access off at any time, and we let you know when they first open a report.",
-      "Your raw answers, journal, Guide chats, unfinished drafts and safety answers are not included.",
+      "You choose the professional and which finished reports they can see.",
+      "Access is view-only or view-and-download. It lasts 7, 30, 60 or 90 days, and you can turn it off at any time.",
+      "You are told when they first open a report.",
+      "Raw answers, your journal, Guide chats, drafts and safety answers are never included.",
     ],
   },
   {
@@ -49,8 +59,8 @@ export const METHODS = [
     title: "Share links you copy yourself",
     lead: "Some PDFs, like your Foundation Statement or a progress report, can be shared as a link.",
     points: [
-      "Anyone who has the link (and the passphrase, if you add one) can open it until it expires after 7 or 30 days.",
-      "Treat a share link like a key and only send it to people you trust.",
+      "Anyone with the link, and its passphrase if you set one, can open it until it expires after 7 or 30 days.",
+      "Treat a link like a key.",
     ],
   },
   {
@@ -59,8 +69,8 @@ export const METHODS = [
     title: "Joint reports with your co-parent",
     lead: "Comparisons and joint reports.",
     points: [
-      "A joint report only exists after both parents agree to compare.",
-      "It never includes either parent's safety answers or results. Its only safety line is \"Safety step: completed on SACOparentsAlign\" or, when this app can't know, \"Safety step: see SACOparentsAlign\".",
+      "These exist only after both parents agree to compare.",
+      "They never include either parent's safety answers. The only safety line is \"Safety step: completed on SA CoParents Align\" or \"Safety step: see SA CoParents Align.\"",
     ],
   },
   {
@@ -69,31 +79,39 @@ export const METHODS = [
     title: "When a professional invites you to a case",
     lead: "A mediator or attorney can start a case and invite you, or give you a court code.",
     points: [
-      "Nothing from your account reaches them until you accept the invitation or enter the code.",
-      "After that, they see whether each step they asked for is done, in progress or not started, with the dates. They don't see your answers.",
-      "Shared co-parenting results reach them only after both parents finish.",
-      "Your Self-Assessment answers are never shared.",
-    ],
-  },
-  {
-    key: "align",
-    icon: "fa-arrows-left-right",
-    title: "SA CoParents Align",
-    lead: "Our companion site for professionals.",
-    review: true,
-    points: [
-      "Only after you link your account with a link code can Align read your Situation Snapshot and Special Needs summaries. Your 4 Communication Style answers are sent to Align only if you say yes. There they're seen only by your assigned professionals and, when needed, SA CoParents administrators. You can change that on your Account page.",
-      "You can unlink at any time from your Account page. After that Align can't read anything until you link again with a new code.",
-      "Align never receives your co-parent's information or any safety answers saved in this app.",
+      "Nothing transfers until you accept the invitation or enter the code.",
+      "The professional sees step status and dates, not answers.",
+      "Shared results arrive after both parents finish.",
+      "Self-Assessment answers are never shared.",
     ],
   },
 ];
 
+export const ALIGN_SECTION = {
+  lead: "Align is the companion site professionals use. It can read your information only after you link accounts with a link code. Then it receives:",
+  points: [
+    "your Situation Snapshot and Special Needs summaries;",
+    "your Foundation Statement, only when you tap Share with Align: your step-by-step Foundation Statement or your Mother's or Father's Foundation Statement card. From a signed Mother's or Father's Foundation Statement, only your proposals for both homes are sent, never the private parts;",
+    "your Communication Style answers, only with your consent. Assigned professionals can see them, and administrators can when needed. Change this consent on your Account page.",
+  ],
+  after: "Align never receives your co-parent's information or your saved safety answers. Unlinking on your Account page stops Align's access until you use a new code. Deleting your SA CoParents account does not delete your Align account; delete that on Align.",
+};
+
 export const COURT_POINTS = [
-  "SA CoParents does not file or send anything to a court. A court only sees a document if you, your attorney or someone you gave it to files it.",
-  "The Complete Coparenting Report, the court checklist and joint reports carry only one safety line: \"Safety step: completed on SACOparentsAlign\" or, when this app can't know, \"Safety step: see SACOparentsAlign\".",
-  "Parallel Parenting Court-Order Notes list the choices you made so you can compare them with your own court order. You download them yourself.",
-  "Court-facing PDFs carry a notice that they are a parent's own reflection, not an evaluation and not legal advice.",
+  "SA CoParents does not file or send anything to a court. A document becomes visible to a court only if a person files or provides it.",
+  "Court-facing documents (the Complete Coparenting Report, the court checklist and joint reports) show only the standard safety line.",
+  "Parallel Parenting Court-Order Notes list your choices for comparison with a court order; you download them yourself.",
+  "Court-facing PDFs state that they are a parent's own reflection, not an evaluation or legal advice.",
+];
+
+// "Assessment by assessment" table on the page. Ids match SHARING_NOTICES so in-app links land on the right row.
+export const ASSESSMENT_TABLE = [
+  { id: "self-assessment", name: "Self-Assessment", who: "Only you. Under a case invitation, a professional may see that a requested step is done and when.", ai: "The text needed for tips and Guide questions" },
+  { id: "communication-builder", name: "Communication Builder", who: "Only you. Nothing is sent to your co-parent; you copy and send messages yourself.", ai: "Your draft, when you tap Get suggested wording. Remove names and sensitive details first." },
+  { id: "child-needs", name: "Educational, Medical and Mental Health", who: "Only you, until you tick finished forms to send to a provider you accepted", ai: "Guide questions" },
+  { id: "parallel-parenting", name: "Parallel Parenting", who: "Only you. Only step status leaves, under a case invitation.", ai: "The question and current step, for Guide or tips" },
+  { id: "safety-check", name: "Safety step", who: "If your Self Journey safety check needs a review, only named SA CoParents safety reviewers; otherwise your answers aren't kept. Answers given on SA CoParents Align stay there. Older answers are never shown, shared or emailed.", ai: "Nothing" },
+  { id: "foundation-statement", name: "Foundation Statement", who: "Only you, until you download, email, link it, add it to a professional invitation or share it with Align. It may be part of joint results.", ai: "Your answers, when you use guided help" },
 ];
 
 // Shown inside each assessment and repeated on the page under "Assessment by assessment".
@@ -124,9 +142,9 @@ export const SHARING_NOTICES = {
   },
   "safety-check": {
     title: "Safety step",
-    stays: "Safety questions are now answered on SACOparentsAlign. Older safety answers saved in this app stay in your account and in your own data download.",
-    leaves: "Older safety answers are never shown, shared or emailed. Reports say only \"Safety step: completed on SACOparentsAlign\" or \"Safety step: see SACOparentsAlign\".",
-    ai: "Older safety answers are never sent to our AI provider.",
+    stays: SAFETY_REVIEW_LINE + " Safety answers you give on SA CoParents Align stay on Align.",
+    leaves: "Older safety answers stay in your account, hidden, and are never shown, shared or emailed. Reports say only \"Safety step: completed on SA CoParents Align\" or \"Safety step: see SA CoParents Align\".",
+    ai: "Safety answers are never sent to our AI provider.",
   },
   "foundation-statement": {
     title: "Foundation Statement",

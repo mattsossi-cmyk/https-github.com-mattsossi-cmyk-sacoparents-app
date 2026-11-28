@@ -127,7 +127,7 @@ class TestPdf:
     def test_pdf_full(self):
         # Align marked this case done earlier in the module, so the one safety line says so.
         t = pdf_text(ST["a"])
-        assert "Safety step: completed on SACOparentsAlign" in t and "Safety step: not started" not in t
+        assert "Safety step: completed on SA CoParents Align" in t and "Safety step: not started" not in t
         low = t.lower().replace("safety step", "")
         for w in ("Module A", "Module B", "Module C", "Child Needs & Priorities", "Co-Parenting Dynamics", "Conflict Readiness"):
             assert w not in t
@@ -139,7 +139,7 @@ class TestPdf:
         assert r.status_code == 200, r.text
         t = " ".join(pdf_text(ST["a"]).split())
         assert "Showing your case, your safety step and the assessments your professional asked for." in t
-        assert "Safety step: completed on SACOparentsAlign" in t
+        assert "Safety step: completed on SA CoParents Align" in t
 
 
 class TestCourtAiChat:

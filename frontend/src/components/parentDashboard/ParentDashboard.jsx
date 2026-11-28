@@ -192,7 +192,7 @@ export default function ParentDashboard({
             </div>
             {checkinDoneOn && (
               <p className="pd-checkin-done" data-testid="pd-checkin-done-on">
-                Confirmed by SACOparentsAlign on {checkinDoneOn}
+                Confirmed by SA CoParents Align on {checkinDoneOn}
               </p>
             )}
             <a className="pd-btn pd-btn-solid" {...linkProps(checkin.href, checkin.external)} data-testid="pd-checkin-button">

@@ -8,11 +8,11 @@ import { useCheckinLink } from "../../lib/useCheckinLink";
 
 const DEFAULT_TEXT = "Before you choose your journey, take Safety First, your private check-in. Your answers stay on your screen and are never saved.";
 
-// Shown until SACOparentsAlign confirms the Family check-in is done.
+// Shown until SA CoParents Align confirms the Family check-in is done.
 export function SafetyFirstBanner({ alignUrl, onQuickExit, testid = "safety-first-banner", text = DEFAULT_TEXT }) {
   const done = useCaseSettings()?.setup_complete === true;
   const href = useCheckinLink(alignUrl);
-  // Only parents with a case code get the SACOparentsAlign check-in; without one it opens a professional sign-in page.
+  // Only parents with a case code get the SA CoParents Align check-in; without one it opens a professional sign-in page.
   const alignHref = href && href !== alignUrl ? href : null;
   if (done) {
     return (
@@ -43,7 +43,7 @@ export function SafetyFirstBanner({ alignUrl, onQuickExit, testid = "safety-firs
         {alignHref && (
           <a href={alignHref} target="_blank" rel="noopener noreferrer" data-testid={`${testid}-align`}
              className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full border border-[#4a2574] bg-white px-4 py-2 text-xs font-bold text-[#4a2574] transition-colors hover:bg-[#f4effb]">
-            Use my case code on SACOparentsAlign <ExternalLink size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+            Use my case code on SA CoParents Align <ExternalLink size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}
         <button type="button" onClick={onQuickExit} data-testid={`${testid}-quick-exit`}

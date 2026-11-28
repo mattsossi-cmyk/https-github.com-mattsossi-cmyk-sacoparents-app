@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useOwnFooterLink } from "../lib/footerLink";
 import { useAccessLogLink } from "../lib/useCheckinLink";
-import { ShieldCheck, LifeBuoy, FlaskConical, Accessibility as A11yIcon, HardDrive, FileText, UserCheck, Eye } from "lucide-react";
+import { ShieldCheck, LifeBuoy, FlaskConical, Accessibility as A11yIcon, HardDrive, FileText, UserCheck, Eye, Briefcase, Scale } from "lucide-react";
 
 /**
  * AppFooter — persistent slim footer for authenticated / in-app pages.
@@ -29,7 +29,9 @@ export default function AppFooter() {
               Who has looked at my information
             </a>
           )}
-          <FooterLink to="/terms" icon={<FileText size={13} />} testId="footer-terms">Terms</FooterLink>
+          <FooterLink to="/terms" icon={<FileText size={13} />} testId="footer-terms">Terms of Service</FooterLink>
+          <FooterLink to="/what-professionals-see" icon={<Briefcase size={13} />} testId="footer-pros-see">What professionals can see</FooterLink>
+          <FooterLink to="/legal-requests" icon={<Scale size={13} />} testId="footer-legal-requests">Legal requests</FooterLink>
           <FooterLink to="/data-retention" icon={<HardDrive size={13} />} testId="footer-data-retention">Data retention</FooterLink>
           <FooterLink to="/methodology" icon={<FlaskConical size={13} />} testId="footer-methodology">Methodology</FooterLink>
           <FooterLink to="/accessibility" icon={<A11yIcon size={13} />} testId="footer-accessibility">Accessibility</FooterLink>

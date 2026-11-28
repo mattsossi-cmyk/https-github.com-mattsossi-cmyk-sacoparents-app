@@ -170,14 +170,14 @@ def test_unlinking_resets_the_choice_and_relinking_does_not_restart_sharing(clie
 def test_privacy_notice_describes_the_sharing():
     from pathlib import Path
     page = " ".join((Path(__file__).resolve().parents[2] / "frontend/src/pages/privacyNotice/PrivacyNoticeContent.jsx").read_text().split())
-    for s in ("Sharing with SACOparentsAlign.",
-              "If you link your account to SACOparentsAlign with a link code, SACOparentsAlign can read your Situation Snapshot and Special Needs summaries.",
+    for s in ("Sharing with SA CoParents Align.",
+              "If you link your account to SA CoParents Align with a link code, SA CoParents Align can read your Situation Snapshot and Special Needs summaries.",
               "Your four Communication Style answers (your three choices and the message you pasted, with the date you answered) are sent to "
-              "SACOparentsAlign only if you say yes.",
+              "SA CoParents Align only if you say yes.",
               "There they are seen only by the professionals assigned to your case and, when needed, SA CoParents administrators.",
               "They never go to your co-parent, the court, or any report.",
               "You can change your answer at any time on your Account page.",
-              "Your reflection and Foundation Statement answers are never sent to SACOparentsAlign."):
+              "Your reflection and Foundation Statement answers are never sent to SA CoParents Align."):
         assert s in page, s
 
 

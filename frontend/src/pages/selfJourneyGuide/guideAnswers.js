@@ -11,7 +11,7 @@ export const READY = [
     a:
       'Because the right path depends on safety. If there has been violence, threats, stalking or control, advice about ' +
       'working closely with the other parent may not be safe for you. Safety First is a private check-in on ' +
-      'SACOparentsAlign, and SA CoParents never sees your answers. If you are in danger, call 911, or the National DV ' +
+      'SA CoParents Align, and SA CoParents never sees your answers. If you are in danger, call 911, or the National DV ' +
       'Hotline at 1-800-799-7233 (text START to 88788).',
     link: { to: '/start-with-safety', label: 'Go to Start with Safety' },
   },

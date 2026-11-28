@@ -258,7 +258,7 @@ def build_checklist_pdf(data: Dict[str, Any]) -> bytes:
     _header(pdf, data)
     _rows(pdf, data["items"])
 
-    # This app can't know whether the safety step is left (only SACOparentsAlign can), so it isn't listed.
+    # This app can't know whether the safety step is left (only SA CoParents Align can), so it isn't listed.
     left = [i for i in data["items"] if i["status"] != "done" and i["key"] != "family_checkin"]
     _section(pdf, "What's left")
     pdf.set_font("Helvetica", "", 9)

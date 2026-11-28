@@ -4,7 +4,7 @@ Reads PREVIEW_ENDPOINT, MOTHER_TOKEN, FATHER_TOKEN and INTEGRATION_SHARED_SECRET
 hardcoded, logged or returned. Each statement goes with its own parent's token (mother -> MOTHER_TOKEN, father ->
 FATHER_TOKEN); any other parent value is rejected.
 Format: the signed bearer request first (HMAC-SHA256 of "<timestamp>.<body>"); if that is refused, one retry in
-SACOparentsAlign's confirmed case-update format (x-integration-key header, token in the body, no case or parent).
+SA CoParents Align's confirmed case-update format (x-integration-key header, token in the body, no case or parent).
 """
 from __future__ import annotations
 

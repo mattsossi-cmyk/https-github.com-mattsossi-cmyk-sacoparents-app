@@ -2,10 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Scale, ShieldCheck } from "lucide-react";
 
-import { ATTORNEY_REVIEW_PENDING, CASE_EXCEPTION, COURT_POINTS, METHODS, SHARING_NOTICES, SHORT_VERSION } from "../lib/proVisibility";
+import { AI_PROVIDERS_LINE, ALIGN_SECTION, ASSESSMENT_TABLE, ATTORNEY_REVIEW_PENDING, CASE_EXCEPTION, COURT_POINTS, METHODS, SHORT_VERSION } from "../lib/proVisibility";
+import { POLICY_DATE } from "./legal/LegalLayout";
 import { useHashScroll } from "../lib/useHashScroll";
 
-const UPDATED = "June 2026";
 
 function ReviewTag({ testid }) {
   if (!ATTORNEY_REVIEW_PENDING) return null;
@@ -54,16 +54,28 @@ function MethodCard({ m }) {
   );
 }
 
-function NoticeCard({ id, n }) {
+const cellLabel = "sm:hidden block text-[0.6875rem] font-bold uppercase tracking-wider text-[#6E6787] mb-0.5";
+
+function AssessmentTable() {
   return (
-    <div id={id} data-testid={`pros-see-assessment-${id}`} className="scroll-mt-6 rounded-2xl border border-[#E5E0EE] bg-[#FBFAFE] p-5">
-      <h3 className="font-bold text-[#1A1330] mb-2">{n.title}</h3>
-      <dl className="grid gap-2 text-[14px] text-[#4B4567] leading-relaxed">
-        <div><dt className="inline font-semibold text-[#1A1330]">Who sees it: </dt><dd className="inline">{n.stays}</dd></div>
-        <div><dt className="inline font-semibold text-[#1A1330]">What can leave: </dt><dd className="inline">{n.leaves}</dd></div>
-        <div><dt className="inline font-semibold text-[#1A1330]">AI help: </dt><dd className="inline">{n.ai}</dd></div>
-      </dl>
-    </div>
+    <table data-testid="pros-see-assessment-table" className="w-full text-[14px] text-[#4B4567] leading-relaxed border-separate border-spacing-0">
+      <thead className="hidden sm:table-header-group">
+        <tr className="text-left text-[#1A1330]">
+          {["Assessment", "Who can see your answers", "What goes to AI"].map((h) => (
+            <th key={h} className="font-semibold pb-2 pr-4 border-b border-[#E5E0EE]">{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {ASSESSMENT_TABLE.map((r) => (
+          <tr key={r.id} id={r.id} data-testid={`pros-see-assessment-${r.id}`} className="scroll-mt-6 block sm:table-row rounded-2xl border border-[#E5E0EE] bg-[#FBFAFE] p-4 mb-3 sm:mb-0 sm:p-0 sm:border-0 sm:bg-transparent">
+            <td className="block sm:table-cell font-bold text-[#1A1330] sm:py-3 sm:pr-4 sm:border-b sm:border-[#E5E0EE] align-top">{r.name}</td>
+            <td className="block sm:table-cell mt-2 sm:mt-0 sm:py-3 sm:pr-4 sm:border-b sm:border-[#E5E0EE] align-top"><span className={cellLabel}>Who can see your answers</span>{r.who}</td>
+            <td className="block sm:table-cell mt-2 sm:mt-0 sm:py-3 sm:border-b sm:border-[#E5E0EE] align-top"><span className={cellLabel}>What goes to AI</span>{r.ai}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -71,9 +83,10 @@ function Controls() {
   const cls = "text-[#2A0F5F] font-semibold underline underline-offset-2";
   return (
     <ul className="space-y-2 text-[15px] text-[#4B4567] leading-relaxed list-disc pl-5">
-      <li>See and cancel documents you've sent, and turn off professional access, on <Link to="/shared-with-professionals" data-testid="pros-see-link-shared" className={cls}>Shared with professionals</Link>.</li>
-      <li>Read the full <Link to="/privacy-notice" data-testid="pros-see-link-policy" className={cls}>Privacy Policy</Link> and <Link to="/privacy-notice" data-testid="pros-see-link-rights" className={cls}>your data rights</Link>.</li>
-      <li>Delete your account and everything in it from <Link to="/delete-account" data-testid="pros-see-link-delete" className={cls}>Delete account</Link>.</li>
+      <li><Link to="/shared-with-professionals" data-testid="pros-see-link-shared" className={cls}>Shared with professionals</Link>: see and cancel documents you sent, and turn off a professional&rsquo;s access.</li>
+      <li><Link to="/account" data-testid="pros-see-link-account" className={cls}>Account</Link>: unlink Align and change Communication Style consent.</li>
+      <li><Link to="/privacy-notice" data-testid="pros-see-link-policy" className={cls}>Privacy Notice</Link>: what we collect and <Link to="/privacy-notice#your-rights" data-testid="pros-see-link-rights" className={cls}>your data rights</Link>.</li>
+      <li><Link to="/delete-account" data-testid="pros-see-link-delete" className={cls}>Delete your account</Link>: removes your account and everything in it.</li>
     </ul>
   );
 }
@@ -88,7 +101,7 @@ export default function WhatProfessionalsSee() {
         </Link>
         <div className="eyebrow mb-3">Privacy, in plain language</div>
         <h1 data-testid="pros-see-title" className="font-serif text-4xl sm:text-5xl text-[#1A1330] mb-3 leading-tight">What professionals can see</h1>
-        <p className="text-sm text-[#6E6787] mb-6">Last updated: {UPDATED}</p>
+        <p data-testid="pros-see-version" className="text-sm text-[#6E6787] mb-6">Version 2.0 · Last updated {POLICY_DATE}</p>
         {ATTORNEY_REVIEW_PENDING && (
         <div data-testid="pros-see-draft-label" role="note" className="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 flex items-start gap-3 mb-8">
           <Scale size={18} className="text-amber-800 shrink-0 mt-0.5" />
@@ -106,10 +119,19 @@ export default function WhatProfessionalsSee() {
         <Bullets items={SHORT_VERSION} testid="pros-see-short-version" />
         <H2 id="how">How something reaches a professional</H2>
         <div className="grid gap-4">{METHODS.map((m) => <MethodCard key={m.key} m={m} />)}</div>
+        <H2 id="align">SA CoParents Align</H2>
+        <p className="text-[15px] text-[#4B4567] leading-relaxed mb-3">{ALIGN_SECTION.lead}</p>
+        <Bullets items={ALIGN_SECTION.points} testid="pros-see-align-points" />
+        <p data-testid="pros-see-align-after" className="mt-3 text-[15px] text-[#4B4567] leading-relaxed">{ALIGN_SECTION.after}</p>
         <H2 id="court" tag={<ReviewTag testid="pros-see-review-court" />}>What may appear in a court report</H2>
         <Bullets items={COURT_POINTS} testid="pros-see-court-points" />
+        <p className="mt-3 text-[15px] text-[#4B4567] leading-relaxed">
+          If a court or attorney asks us for records, we follow our{" "}
+          <Link to="/legal-requests" data-testid="pros-see-link-legal-requests" className="text-[#2A0F5F] font-semibold underline underline-offset-2">Legal Request and Subpoena Policy</Link>.
+        </p>
         <H2 id="by-assessment">Assessment by assessment</H2>
-        <div className="grid gap-3">{Object.entries(SHARING_NOTICES).map(([id, n]) => <NoticeCard key={id} id={id} n={n} />)}</div>
+        <AssessmentTable />
+        <p data-testid="pros-see-ai-providers" className="mt-4 text-[14px] text-[#4B4567] leading-relaxed">{AI_PROVIDERS_LINE}</p>
         <H2 id="controls">Your controls</H2>
         <Controls />
         <p className="mt-10 text-xs text-[#6E6787] flex items-center gap-1.5">

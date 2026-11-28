@@ -6,7 +6,7 @@
 - gate: a safety hold pauses the agreement for both parents with the same neutral message (never who or why), and an
   agreement can start (or be signed) only when both parents finished the safety check and the Self Journey.
   Hold = either parent's safety screening flagged family violence (the saved quick check or a saved safety assessment,
-  see _flagged_since), or SACOparentsAlign's case settings: the separate parallel-parenting path, or restricted.
+  see _flagged_since), or SA CoParents Align's case settings: the separate parallel-parenting path, or restricted.
 
 GET /api/coparenting-agreement/readiness
   {state: "hold"} or {state: ready|waiting|not_ready|not_set_up, safetyCheck, mySelfJourney, coParentLinked,

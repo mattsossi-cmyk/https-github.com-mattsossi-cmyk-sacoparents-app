@@ -19,14 +19,14 @@ import { ASSESSMENTS, SCALES, scoreAssessment } from '../data/assessmentData';
  *
  * PRIVACY: answers live only in this page's memory. Nothing is saved on
  * SA CoParents and nothing ever goes to the other parent. Results are shown on
- * screen; the parent may choose to send them to SACOparentsAlign.
+ * screen; the parent may choose to send them to SA CoParents Align.
  * Finishing marks the Self Journey page complete (page id only, never answers).
  */
 
-// How results reach SACOparentsAlign: straight from the browser, never through an SA CoParents server.
-// No SACOparentsAlign address exists in this app yet, so the "send" option saves a file the parent uploads on SACOparentsAlign.
+// How results reach SA CoParents Align: straight from the browser, never through an SA CoParents server.
+// No SA CoParents Align address exists in this app yet, so the "send" option saves a file the parent uploads on SA CoParents Align.
 const ALIGN = {
-  name: 'SACOparentsAlign',
+  name: 'SA CoParents Align',
   endpoint: null,
   uploadPage: null,
 };

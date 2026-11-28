@@ -101,6 +101,9 @@ export default function DeleteAccount() {
             Copies someone already downloaded, and anything SA CoParents Align already saved, can&rsquo;t be recalled
             from here. Ask Align directly to delete what it holds.
           </p>
+          <p data-testid="delete-account-align-note" className="text-[0.8125rem] text-[#4B4567] mt-3 font-semibold">
+            Deleting your SA CoParents account does not delete a linked SA CoParents Align account. Delete that on Align.
+          </p>
         </section>
 
         {loading ? (

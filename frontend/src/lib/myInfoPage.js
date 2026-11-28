@@ -9,7 +9,7 @@ const LABELS = {
   notifications: "In-app updates",
   preview_submissions: "Preview test sends (no content)",
   foundation_card_guide_chats: "Foundation Statement wording helper chats",
-  foundation_align_shares: "Foundation Statement sharing with SACOparentsAlign",
+  foundation_align_shares: "Foundation Statement sharing with SA CoParents Align",
   journal_entries: "Journal",
   child_goals: "Goals for your child",
   portal_state: "Dashboard saved work (including saved Communication Builder messages)",
@@ -18,7 +18,7 @@ const LABELS = {
   phi_access_log: "Record of who opened or exported your information",
   self_journey_guide_chats: "Journey Guide chats",
   safety_assessments: "Safety assessments",
-  align_links: "SACOparentsAlign link",
+  align_links: "SA CoParents Align link",
 };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

@@ -572,7 +572,7 @@ def _iso(value) -> Optional[str]:
 # `build_foundation_statement_pdf` directly rather than re-implementing
 # them here.
 # --------------------------------------------------------------------- #
-FOUNDATION_NOT_SHARED = "The Foundation Statement isn't shared with SACOparentsAlign."
+FOUNDATION_NOT_SHARED = "The Foundation Statement isn't shared with SA CoParents Align."
 
 
 @router.get("/integrations/foundation-statement.pdf")

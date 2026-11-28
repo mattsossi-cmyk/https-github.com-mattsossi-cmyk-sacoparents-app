@@ -75,7 +75,7 @@ def test_mine_json_returns_seven_lanes_in_canonical_order():
     lane_ids = [ln["id"] for ln in data["lanes"]]
     # Canonical order matters — the frontend + PDF renderer both
     # rely on it. Match `complete_alignment_aggregator.LANES` exactly.
-    # The old Safety Reflection lane is gone (safety questions are answered on SACOparentsAlign).
+    # The old Safety Reflection lane is gone (safety questions are answered on SA CoParents Align).
     assert lane_ids == [
         "foundation", "communication", "activities", "schedule",
         "child_needs", "coparenting",

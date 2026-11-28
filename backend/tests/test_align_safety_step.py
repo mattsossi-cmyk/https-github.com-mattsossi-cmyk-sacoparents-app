@@ -27,8 +27,8 @@ from case_safety_routes import handle_signed  # noqa: E402
 
 API = "http://localhost:8001/api"
 CONSENT = {"ack_privacy_notice": True, "consent_sensitive_info": True}
-NOT_AVAILABLE = "This isn't available right now. Safety First on SACOparentsAlign is the next step."
-DONE, TODO = "Safety step: completed on SACOparentsAlign", "Safety step: see SACOparentsAlign"
+NOT_AVAILABLE = "This isn't available right now. Safety First on SA CoParents Align is the next step."
+DONE, TODO = "Safety step: completed on SA CoParents Align", "Safety step: see SA CoParents Align"
 BANNED = ("flagged for safety", "safety screen", "safety assessment", "level 1", "finding 3", "trauma", "redacted")
 db = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 _emails, _cases, _uids = [], [], []
@@ -371,10 +371,10 @@ def test_privacy_notice_short_true_text():
     notice = (fe / "components/privacy/ProfessionalAccessNotice.jsx").read_text()
     page = " ".join((fe / "pages/privacyNotice/PrivacyNoticeContent.jsx").read_text().split())
     for s in ("The Safety First check-in in this app stays on your own screen. Your answers are never saved, shown to anyone else, or sent anywhere.",
-              "If you have a case code, you can also answer on SACOparentsAlign. There, your co-parent never sees your answers. The professionals "
+              "If you have a case code, you can also answer on SA CoParents Align. There, your co-parent never sees your answers. The professionals "
               "assigned to your case and a small number of SA CoParents administrators can, and every view is recorded.",
               "Nothing about your answers appears in this app&apos;s reports or documents. They show only &ldquo;Safety step: completed on "
-              "SACOparentsAlign&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SACOparentsAlign&rdquo;."):
+              "SA CoParents Align&rdquo; or, when this app can&apos;t know, &ldquo;Safety step: see SA CoParents Align&rdquo;."):
         assert s in " ".join(notice.split()) and s in page, s
     assert "not started" not in page and "not started" not in notice
     assert "your professional" not in page.lower() and "the professional linked" not in page.lower()
@@ -402,4 +402,4 @@ def test_public_pages_no_longer_describe_the_old_screen():
     for f in ("Methodology.jsx", "Accessibility.jsx"):
         src = (fe / f).read_text()
         assert "Safety Screen" not in src and "MasicComparison" not in src, f
-    assert "Safety step: completed on SACOparentsAlign" in (fe / "Methodology.jsx").read_text().replace("&ldquo;", "").replace("&rdquo;", "")
+    assert "Safety step: completed on SA CoParents Align" in (fe / "Methodology.jsx").read_text().replace("&ldquo;", "").replace("&rdquo;", "")

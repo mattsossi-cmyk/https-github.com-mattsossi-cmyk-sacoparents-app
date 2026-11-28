@@ -24,8 +24,8 @@ export function ProfessionalAccessCard() {
         <i className="fa-solid fa-user-shield mr-1.5" aria-hidden="true"></i>Who can see your information
       </h2>
       <p className="mt-1">
-        The Safety First check-in in this app stays on your own screen and is never saved. On SACOparentsAlign, your co-parent never sees your answers. This
-        app&apos;s reports show only &ldquo;Safety step: completed on SACOparentsAlign&rdquo; or &ldquo;Safety step: see SACOparentsAlign&rdquo;.
+        The Safety First check-in in this app stays on your own screen and is never saved. On SA CoParents Align, your co-parent never sees your answers. This
+        app&apos;s reports show only &ldquo;Safety step: completed on SA CoParents Align&rdquo; or &ldquo;Safety step: see SA CoParents Align&rdquo;.
       </p>
       <Link
         to="/who-can-see-my-information"
