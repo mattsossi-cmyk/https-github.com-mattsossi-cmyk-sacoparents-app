@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>20-Second Challenge · SA CoParents preview</title>
+<style>
+  :root {
+    --bg: #F6F3FB; --card: #FFFFFF; --ink: #1A1330; --muted: #4B4567; --soft: #6E6787;
+    --line: #E5E0EE; --brand: #3D1A78; --brand-deep: #2A0F5F; --brand-ink: #FFFFFF;
+    --wash: #F1ECFA; --track: #E7E0F3; --ring: #5B3FA0; --calm: #0F766E; --calm-wash: #E6F4F1;
+    --exit: #BE123C; --exit-hover: #9F1239; --hotline: #5C1630; --hotline-ink: #FDE7EE;
+    --focus: #F59E0B; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #110C1C; --card: #1B1430; --ink: #F3EFFB; --muted: #CFC7E2; --soft: #A79FC0;
+      --line: #342A4E; --brand: #C9B8FF; --brand-deep: #B29CFF; --brand-ink: #1A1033;
+      --wash: #241B3D; --track: #2E2449; --ring: #B29CFF; --calm: #5EEAD4; --calm-wash: #12302D;
+      --exit: #E11D48; --exit-hover: #BE123C; --hotline: #3A0F20; --hotline-ink: #FFE4EC;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5;
+    min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  :focus { outline: none; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .topbar { background: var(--brand-deep); color: #fff; position: sticky; top: 0; z-index: 5; }
+  @media (prefers-color-scheme: dark) { .topbar { background: #22183B; } }
+  .topbar-inner { max-width: 30rem; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .brand-mark { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+  .brand-text { min-width: 0; }
+  .brand-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quick-exit {
+    flex: none; min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--exit); color: #fff; font-weight: 800; font-size: 15px; display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.25); transition: background-color .15s ease, transform .15s ease;
+  }
+  .quick-exit:hover { background: var(--exit-hover); }
+  .quick-exit:active { transform: scale(.97); }
+
+  main { flex: 1; width: 100%; max-width: 30rem; margin: 0 auto; padding: 18px 16px 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px; box-shadow: 0 1px 2px rgba(26,19,48,.05); }
+
+  .path-head { text-align: center; padding-bottom: 14px; }
+  .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ring); }
+  .path-head h1 { font-size: 21px; margin: 4px 0 2px; font-weight: 800; }
+  .path-head p { margin: 0; font-size: 12px; color: var(--muted); }
+  .tiles { display: grid; gap: 12px; }
+  .tile {
+    width: 100%; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px;
+    transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .tile:hover { background: var(--wash); }
+  .tile:active { transform: scale(.99); }
+  .tile[data-tint="self"] { border-color: #A7F3D0; }
+  .tile[data-tint="court"] { border-color: #FED7AA; }
+  .tile[data-tint="comm"] { border-color: #BAE6FD; }
+  .tile[data-tint="challenge"] { border-color: #99D6CC; background: linear-gradient(180deg, var(--card), var(--calm-wash)); }
+  @media (prefers-color-scheme: dark) { .tile[data-tint] { border-color: var(--line); } .tile[data-tint="challenge"] { border-color: #1F5F58; } }
+  .tile-art { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--wash); color: var(--ring); }
+  .tile[data-tint="challenge"] .tile-art { background: var(--calm-wash); color: var(--calm); }
+  .tile-body { flex: 1; min-width: 0; display: block; }
+  .tile-title { display: block; font-weight: 800; font-size: 15px; color: var(--ink); }
+  .tile-line { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .tile-tag { display: block; margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--brand); background: var(--wash); border-radius: 999px; padding: 2px 8px; }
+  .tile[data-tint="challenge"] .pill { color: var(--calm); background: var(--card); border: 1px solid #99D6CC; }
+  @media (prefers-color-scheme: dark) { .tile[data-tint="challenge"] .pill { border-color: #1F5F58; } }
+  .chev { flex: none; color: var(--soft); }
+  .path-note { min-height: 20px; margin: 12px 2px 0; font-size: 12px; color: var(--soft); text-align: center; }
+
+  .flow-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .flow-name { font-size: 12px; font-weight: 800; color: var(--calm); display: inline-flex; align-items: center; gap: 6px; }
+  .step-label { font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 6px; margin-bottom: 18px; }
+  .dot { height: 4px; flex: 1; border-radius: 4px; background: var(--track); transition: background-color .3s ease; }
+  .dot.on { background: var(--calm); }
+  .screen { animation: rise .35s ease both; min-height: 300px; }
+  @keyframes rise { from { transform: translateY(6px); } to { transform: none; } }
+  .screen h2 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.2; margin: 4px 0 18px; letter-spacing: -.01em; }
+  .screen h2:focus-visible { outline-offset: 6px; }
+  .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .lines li { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; color: var(--muted); padding: 12px 14px; border-radius: 14px; background: var(--wash); }
+  .lines li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 9px; border-radius: 50%; background: var(--soft); }
+  .lines.change li { background: var(--calm-wash); color: var(--ink); }
+  .lines.big li { font-family: var(--serif); font-size: 21px; line-height: 1.3; padding: 16px; }
+  .lines.big li::before { margin-top: 10px; }
+  .lines.change li::before { width: 10px; height: 10px; margin-top: 8px; border-radius: 3px; background: var(--calm); transform: rotate(45deg); }
+  .screen p { margin: 0 0 10px; font-size: 17px; color: var(--muted); }
+  .screen .lead { font-family: var(--serif); font-size: 22px; color: var(--ink); }
+
+  .timer { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 18px; }
+  .ring { position: relative; width: 176px; height: 176px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--track); stroke-width: 10; }
+  #ring-bar { fill: none; stroke: var(--calm); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  #timer-num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .breath { min-height: 28px; margin: 0; font-family: var(--serif); font-size: 21px; color: var(--calm); text-align: center; }
+  .btn {
+    min-height: 48px; min-width: 44px; padding: 0 20px; border-radius: 999px; border: 2px solid transparent; cursor: pointer;
+    font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background-color .15s ease, border-color .15s ease, transform .15s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--brand); color: var(--brand-ink); }
+  .btn-primary:hover { background: var(--brand-deep); }
+  .btn-calm { background: var(--calm); color: #fff; }
+  @media (prefers-color-scheme: dark) { .btn-calm { color: #07211E; } }
+  .btn-calm[aria-disabled="true"] { cursor: not-allowed; opacity: .75; border-style: dashed; border-color: currentColor; background: transparent; color: var(--calm); }
+  .btn-calm[aria-disabled="true"]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .btn-ghost { background: transparent; color: var(--brand); border-color: var(--line); }
+  .btn-ghost:hover { background: var(--wash); }
+  .final { display: grid; gap: 10px; margin-top: 22px; }
+  .final .btn { width: 100%; }
+  .tagline { font-weight: 800; color: var(--brand) !important; font-size: 15px !important; margin-top: 16px !important; }
+
+  .flow-nav { display: flex; align-items: center; gap: 8px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .flow-nav .spacer { flex: 1; }
+  .nav-btn { min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 15px; cursor: pointer; border: 2px solid var(--line); background: transparent; color: var(--brand); transition: background-color .15s ease; }
+  .nav-btn:hover { background: var(--wash); }
+  .nav-next { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); min-width: 96px; }
+  .nav-next:hover { background: var(--brand-deep); }
+  .nav-skip { border-color: transparent; color: var(--soft); }
+
+  .comm h2 { font-family: var(--serif); font-size: 26px; margin: 0 0 8px; }
+  .comm p { color: var(--muted); margin: 0 0 18px; }
+
+  footer.hotline { background: var(--hotline); color: var(--hotline-ink); font-size: 12px; z-index: 5; }
+  .hotline-inner { max-width: 30rem; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+  .hotline strong { font-weight: 800; }
+  .hotline a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; min-height: 28px; display: inline-flex; align-items: center; }
+  .preview-badge { text-align: center; font-size: 11px; color: var(--soft); margin: 14px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    #ring-bar { transition: none; animation: none; }
+  }
+  @media (min-width: 900px) {
+    main { padding-top: 40px; }
+    .screen h2 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M9 12h6"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name" style="display:block">sacoparentsapp.online</span>
+        <span class="brand-sub" style="display:block">SA CoParents Assessment &amp; Alignment Portal</span>
+      </span>
+    </div>
+    <button type="button" id="quick-exit" class="quick-exit" data-testid="quick-exit">
+      Quick Exit
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section id="view-path" class="card" aria-labelledby="path-title" data-testid="view-path">
+    <div class="path-head">
+      <div class="eyebrow">Welcome</div>
+      <h1 id="path-title">Pick your path</h1>
+      <p>Two ways in. The Communication Builder works with either one.</p>
+    </div>
+    <div class="tiles">
+      <button type="button" class="tile" data-tint="self" id="tile-self" data-testid="tile-self">
+        <span class="tile-art" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg></span>
+        <span class="tile-body">
+          <span class="tile-title">Self Journey</span>
+          <span class="tile-line">Starting on my own.</span>
+          <span class="tile-tag"><span class="pill">Only you, unless you share or link it</span></span>
+        </span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="tile" data-tint="court" id="tile-court" data-testid="tile-court">
+        <span class="tile-art" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6zM8 21h8"/></svg></span>
+        <span class="tile-body">
+          <span class="tile-title">Court Ordered Path</span>
+          <span class="tile-line">Referred by a court, mediator, or attorney.</span>
+          <span class="tile-tag"><span class="pill">You + your professional</span></span>
+        </span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="tile" data-tint="comm" id="tile-comm" data-testid="tile-comm">
+        <span class="tile-art" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span>
+        <span class="tile-body">
+          <span class="tile-title">Communication Builder</span>
+          <span class="tile-line">A message-writing tool you can open any time, from either path.</span>
+          <span class="tile-tag"><span class="pill">Only you, unless you share it</span></span>
+        </span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button type="button" class="tile" data-tint="challenge" id="tile-challenge" data-testid="tile-challenge">
+        <span class="tile-art" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2.5h4"/></svg></span>
+        <span class="tile-body">
+          <span class="tile-title">20-Second Challenge</span>
+          <span class="tile-line">Pause before you reply.</span>
+          <span class="tile-tag"><span class="pill"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only on your screen. Nothing is saved.</span></span>
+        </span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <p class="path-note" id="path-note" aria-live="polite" data-testid="path-note"></p>
+  </section>
+
+  <section id="view-flow" class="card" hidden aria-label="20-Second Challenge" data-testid="view-flow">
+    <div class="flow-top">
+      <span class="flow-name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M10 2.5h4"/></svg>20-Second Challenge</span>
+      <span class="step-label" id="step-label" data-testid="step-label">1 of 4</span>
+    </div>
+    <div class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+    <section class="screen" data-screen="1" hidden aria-labelledby="s1-title">
+      <h2 id="s1-title" tabindex="-1">What can you do in 20 seconds?</h2>
+      <ul class="lines">
+        <li>You can start an argument.</li>
+        <li>You can send an angry text.</li>
+        <li>You can make an already difficult situation worse.</li>
+      </ul>
+    </section>
+
+    <section class="screen" data-screen="2" hidden aria-labelledby="s2-title">
+      <h2 id="s2-title" tabindex="-1">Or you can choose a different direction.</h2>
+      <p class="lead">Pause. Reflect. Think about your child.</p>
+      <div class="timer">
+        <div class="ring" role="timer" aria-label="20-second pause">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle id="ring-bar" cx="60" cy="60" r="52"/></svg>
+          <div id="timer-num" data-testid="timer-num">20</div>
+        </div>
+        <p class="breath" id="breath" data-testid="breath"></p>
+        <button type="button" class="btn btn-calm" id="timer-start" data-testid="timer-start">Start 20 seconds</button>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="3" hidden aria-label="Three ways to change direction" tabindex="-1">
+      <ul class="lines change big">
+        <li>Change an accusation into a question.</li>
+        <li>Change a complaint into a constructive suggestion.</li>
+        <li>Choose cooperation over conflict when it is safe to do so.</li>
+      </ul>
+    </section>
+
+    <section class="screen" data-screen="4" hidden aria-labelledby="s4-title">
+      <h2 id="s4-title" tabindex="-1">Twenty seconds may not change your relationship overnight, but it can change what happens next.</h2>
+      <p class="lead">Take the SA CoParents 20-Second Challenge.</p>
+      <p>Because better decisions today can create a better tomorrow for your child.</p>
+      <p class="tagline">SA CoParents — Alignment into Agreement.</p>
+      <div class="final">
+        <button type="button" class="btn btn-ghost" id="final-path" data-testid="final-path">Back to Pick your path</button>
+        <button type="button" class="btn btn-primary" id="final-comm" data-testid="final-comm">Open the Communication Builder</button>
+      </div>
+    </section>
+
+    <div id="timer-live" class="sr-only" aria-live="polite" aria-atomic="true" data-testid="timer-live"></div>
+
+    <nav class="flow-nav" aria-label="Challenge steps">
+      <button type="button" class="nav-btn" id="nav-back" data-testid="nav-back">Back</button>
+      <button type="button" class="nav-btn nav-skip" id="nav-skip" data-testid="nav-skip">Skip</button>
+      <span class="spacer"></span>
+      <button type="button" class="nav-btn nav-next" id="nav-next" data-testid="nav-next">Next</button>
+    </nav>
+  </section>
+
+  <section id="view-comm" class="card comm" hidden aria-labelledby="comm-title" data-testid="view-comm">
+    <h2 id="comm-title" tabindex="-1">Communication Builder</h2>
+    <p>This preview stops here. In the app, this opens the Communication Builder.</p>
+    <button type="button" class="btn btn-ghost" id="comm-back" data-testid="comm-back">Back to Pick your path</button>
+  </section>
+
+  <p class="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
+</main>
+
+<footer class="hotline" data-testid="hotline-footer">
+  <div class="hotline-inner">
+    <strong>In danger?</strong>
+    <a href="tel:911">Call 911</a>
+    <a href="tel:18007997233">DV 1-800-799-7233</a>
+    <a href="sms:88788?body=START">Text START to 88788</a>
+    <a href="tel:988">988 Suicide &amp; Crisis Lifeline</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var TOTAL = 20;
+  var state = { screen: 0, remaining: TOTAL, running: false };
+  window.__challengeState = state;
+
+  function $(id) { return document.getElementById(id); }
+  var views = { path: $("view-path"), flow: $("view-flow"), comm: $("view-comm") };
+  var screens = Array.prototype.slice.call(document.querySelectorAll(".screen"));
+  var dots = Array.prototype.slice.call(document.querySelectorAll(".dot"));
+  var ring = $("ring-bar"), num = $("timer-num"), live = $("timer-live"), breath = $("breath"), startBtn = $("timer-start");
+  var CIRC = 2 * Math.PI * 52;
+  var timerId = null, t0 = 0;
+  ring.style.strokeDasharray = String(CIRC);
+  ring.style.strokeDashoffset = "0";
+
+  function show(name, focusEl) {
+    Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
+    if (focusEl) focusEl.focus({ preventScroll: false });
+  }
+  function paintTimer() {
+    num.textContent = String(state.remaining);
+    ring.style.strokeDashoffset = String(CIRC * (1 - state.remaining / TOTAL));
+  }
+  function resetTimer() {
+    clearTimeout(timerId);
+    timerId = null;
+    state.running = false;
+    state.remaining = TOTAL;
+    startBtn.removeAttribute("aria-disabled");
+    breath.textContent = "";
+    live.textContent = "";
+    paintTimer();
+  }
+  // Each tick is scheduled from the start time, so the countdown never drifts or skips a number.
+  function schedule(k) {
+    timerId = setTimeout(function () { tick(k); }, Math.max(0, t0 + k * 1000 - performance.now()));
+  }
+  function tick(k) {
+    state.remaining = TOTAL - k;
+    paintTimer();
+    if (state.remaining === 10) live.textContent = "10 seconds";
+    if (state.remaining > 0) return schedule(k + 1);
+    timerId = null;
+    state.running = false;
+    startBtn.removeAttribute("aria-disabled");
+    breath.textContent = "Take a breath.";
+    live.textContent = "Take a breath.";
+  }
+  function startTimer() {
+    if (state.running) return;
+    state.running = true;
+    state.remaining = TOTAL;
+    breath.textContent = "";
+    startBtn.setAttribute("aria-disabled", "true");
+    paintTimer();
+    live.textContent = TOTAL + " seconds";
+    t0 = performance.now();
+    schedule(1);
+  }
+
+  function goTo(n) {
+    if (state.screen === 2 && n !== 2) resetTimer();
+    state.screen = n;
+    screens.forEach(function (s) { s.hidden = Number(s.getAttribute("data-screen")) !== n; });
+    dots.forEach(function (d, i) { d.classList.toggle("on", i < n); });
+    $("step-label").textContent = n + " of 4";
+    $("nav-next").hidden = n === 4;
+    (screens[n - 1].querySelector("h2") || screens[n - 1]).focus();
+  }
+  function openFlow() {
+    $("path-note").textContent = "";
+    show("flow");
+    goTo(1);
+  }
+  function closeFlow(to) {
+    resetTimer();
+    state.screen = 0;
+    screens.forEach(function (s) { s.hidden = true; });
+    if (to === "comm") show("comm", $("comm-title"));
+    else show("path", $("tile-challenge"));
+  }
+
+  $("tile-challenge").addEventListener("click", openFlow);
+  $("tile-comm").addEventListener("click", function () { show("comm", $("comm-title")); });
+  $("tile-self").addEventListener("click", function () { $("path-note").textContent = "In the app, this opens the Self Journey."; });
+  $("tile-court").addEventListener("click", function () { $("path-note").textContent = "In the app, this opens the Court Ordered Path."; });
+  $("comm-back").addEventListener("click", function () { show("path", $("tile-comm")); });
+  $("nav-next").addEventListener("click", function () { if (state.screen < 4) goTo(state.screen + 1); });
+  $("nav-back").addEventListener("click", function () { if (state.screen > 1) goTo(state.screen - 1); else closeFlow("path"); });
+  $("nav-skip").addEventListener("click", function () { closeFlow("path"); });
+  $("final-path").addEventListener("click", function () { closeFlow("path"); });
+  $("final-comm").addEventListener("click", function () { closeFlow("comm"); });
+  startBtn.addEventListener("click", startTimer);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !views.flow.hidden) closeFlow("path");
+  });
+  // Quick Exit swaps this page for a neutral one and leaves nothing to go Back to.
+  $("quick-exit").addEventListener("click", function () {
+    resetTimer();
+    window.location.replace("https://www.google.com/search?q=weather");
+  });
+})();
+</script>
+</body>
+</html>

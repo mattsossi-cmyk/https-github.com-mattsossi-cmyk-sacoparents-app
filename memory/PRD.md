@@ -461,3 +461,15 @@ See `test_credentials.md`.
   Mom or Dad card is never saved (the card autosaves).
 - Pre-existing failing tests (stale pins): test_align_safety_step.py x2, test_align_share.py::test_privacy_notice_describes_the_sharing.
 - Report: test_reports/iteration_208.json (frontend 100%).
+
+## 20-Second Challenge preview file (2026-11-28) — preview only, NOT in the app yet
+- User pasted their Playwright script (tests/test_flow.py) and chose "Just the preview file".
+- /app/previews/20-second-challenge/: 20-second-challenge-preview.html (self-contained, no external assets, no storage,
+  no network), tests/test_flow.py (user's script, unchanged), screenshots/. Result: 65/65 passed.
+- Copy for phone review: frontend/public/previews/20-second-challenge-preview.html (keep both copies in sync).
+- Pod note: script launches channel="chrome"; pod has Debian chromium, so /opt/google/chrome/chrome symlinks to
+  /usr/lib/chromium/chromium (pod-only, not part of the app).
+- User also chose: "Count how often it's used" (anonymous open count) and "Everyone, including guests" — these apply
+  when the challenge is built into the app; the preview file cannot count because the script forbids any network call.
+- Real-app placement: JourneyShell doorButtons (Self Journey, Court Ordered Path, Communication Builder) -> add tile after
+  Communication Builder; final button should open the real Communication Builder (onOpenCommBuilder).
