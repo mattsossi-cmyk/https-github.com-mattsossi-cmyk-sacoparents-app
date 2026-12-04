@@ -7,7 +7,7 @@ const SPARK_MS = 420;
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // One "Pick your path" button: glowing drawing, and a soft sparkle on tap before the path opens.
-export function PathButton({ id, title, line, tag, tint, onOpen, showTag }) {
+export function PathButton({ id, title, line, tag, tint, onOpen, showTag, icon }) {
   const [spark, setSpark] = useState(false);
   const timer = useRef(null);
   const open = () => {
@@ -29,7 +29,13 @@ export function PathButton({ id, title, line, tag, tint, onOpen, showTag }) {
     >
       <span className="path-art-wrap shrink-0">
         <span className="path-art w-[4.5rem] h-14">
-          <img src={`/images/path-art-${id}.webp`} alt="" width={72} height={54} data-testid={`door-${id}-art`} className="w-full h-full object-cover" />
+          {icon ? (
+            <span data-testid={`door-${id}-art`} className="flex h-full w-full items-center justify-center bg-purple-50 text-2xl text-purple-700">
+              <i aria-hidden="true" className={`fa-solid ${icon}`}></i>
+            </span>
+          ) : (
+            <img src={`/images/path-art-${id}.webp`} alt="" width={72} height={54} data-testid={`door-${id}-art`} className="w-full h-full object-cover" />
+          )}
         </span>
         {spark && (
           <span className="path-sparks" aria-hidden="true" data-testid={`door-${id}-sparkle`}>

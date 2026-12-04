@@ -127,6 +127,7 @@ from how_it_works_routes import ensure_indexes as ensure_how_it_works_indexes, r
 from self_journey import build_self_journey_router, ensure_self_journey_indexes  # noqa: E402
 from safety_admin_routes import router as safety_admin_router  # noqa: E402
 from safety_reviewers import router as safety_reviewers_router  # noqa: E402
+from coparenting_level_routes import router as coparenting_level_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -306,6 +307,7 @@ api_router.include_router(statement_align_router)
 api_router.include_router(align_live_check_router)
 api_router.include_router(account_export_router)
 api_router.include_router(self_journey_router)
+api_router.include_router(coparenting_level_router)
 api_router.include_router(cron_router)
 api_router.include_router(release_check_router)
 api_router.include_router(self_journey_weekly_router)

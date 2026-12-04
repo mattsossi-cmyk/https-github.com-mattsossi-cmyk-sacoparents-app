@@ -33,22 +33,51 @@ COMPARE = ["Now try it in your own words.", "YOUR REPLY", "“" + MINE + "”", 
            "A quick self-check", "Tick each one you can say yes to."] + CHECKS + [
            "For your own reflection. Nothing is scored or saved.", "Edit my reply"]
 
+FB = "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.sacoparents.com%2F"
+SHARE = ["I TOOK THE CHALLENGE", "Small Decisions.", "Big Differences.", "sacoparents.com", "Share on Facebook", "(opens in a new tab)",
+         "Shares a link to sacoparents.com only, never your replies. Others can see your post, so share only if it is safe for you."]
 NEXT_HEAD = ["You’ve taken the first step. What’s next?"]
 NEXT_INVITE = ["Want to say it in your own words?", "Write my own reply"]
 NEXT_REPLY = ["YOUR REPLY", "“" + MINE + "”", "See it beside the example"]
 NEXT_REST = ["Improve Your Communication", "Practice with the Communication Builder.", "Communication Builder", "(opens in a new tab)",
              "Understand Your Strengths", "Begin your Self Journey.", "Explore the SA CoParents App", "(opens in a new tab)",
-             "Work Toward Agreement", "Explore child-focused mediation.", "SA CoParents Mediation", "(opens in a new tab)"] + SAFETY + [
-             "Small Decisions. Big Differences."]
+             "Work Toward Agreement", "Explore child-focused mediation.", "SA CoParents Mediation", "(opens in a new tab)"] + SAFETY + SHARE
 LINKS = {"next-communication": "https://www.sacoparents.com/communication-builder", "next-strengths": "https://www.sacoparents.com/self-journey",
          "next-agreement": "https://www.sacoparents.com/mediation", "next-safety-link": "https://www.sacoparents.com/safety-first",
-         "banner-safety-link": "https://www.sacoparents.com/safety-first"}
+         "banner-safety-link": "https://www.sacoparents.com/safety-first", "share-facebook": FB}
 # (zone, line under the reply, card with the badge, meter levels)
 LEANS = [("Reactive", "This reply leans toward the reactive path.", "reactive", ["Higher", "Higher", "Lower", "Lower"]),
          ("Neutral", "This reply sits between the two paths.", None, ["Medium"] * 4),
          ("Proactive", "This reply leans toward the proactive path.", "proactive", ["Lower", "Lower", "Higher", "Higher"])]
+LEAN_LINE = {"reactive": LEANS[0][1], "neutral": LEANS[1][1], "proactive": LEANS[2][1]}
+# (topic, incoming text, [(reply, where it lands)]) in the order shown, Monday to Sunday. Scenarios 2-7 are drafts.
+SCENARIOS = [
+    ("Late pickup", INCOMING, list(zip(REPLIES, ("reactive", "neutral", "proactive")))),
+    ("Schedule change", "I need to switch weekends. Something came up, so you’ll have to deal with it.",
+     [("I can switch this weekend. Can we confirm the pickup time by Thursday?", "proactive"),
+      ("You always do this. I’m not changing my plans for you.", "reactive"), ("Fine. Do what you want.", "neutral")]),
+    ("Forgotten item", "You forgot to pack the soccer cleats again. Do you ever pay attention?",
+     [("Not my problem.", "neutral"), ("Maybe buy a second pair instead of blaming me for everything.", "reactive"),
+      ("Sorry about that. I can drop them off at practice by 5:00.", "proactive")]),
+    ("Homework", "The teacher emailed again. Homework never gets done at your house.",
+     [("Don’t blame me. You’re the one who lets them do whatever they want.", "reactive"),
+      ("I saw the email too. I’ll set a homework time on my nights. Can we use the same time at both homes?", "proactive"),
+      ("I don’t have time for this.", "neutral")]),
+    ("Sick day", "He had a fever and you sent him to school anyway. Unbelievable.",
+     [("I’m at work. I can’t talk about this now.", "neutral"),
+      ("He seemed fine this morning. I can pick him up now, and I’ll text you after we see the doctor.", "proactive"),
+      ("He was fine when he left. Stop trying to make me look like a bad parent.", "reactive")]),
+    ("Bedtime", "They said you let them stay up until midnight. No wonder they’re exhausted.",
+     [("My house, my rules. Worry about your own.", "reactive"), ("That’s not what happened.", "neutral"),
+      ("It was a late night on Saturday. Bedtime is 8:30 on school nights at my house.", "proactive")]),
+    ("Activity costs", "Soccer fees are due Friday. I’m not paying for everything again.",
+     [("I can pay half by Friday. Send me the amount and where to pay.", "proactive"), ("We’ll see.", "neutral"),
+      ("You never pay for anything. Don’t act like the victim.", "reactive")]),
+]
+MONDAY = 20003  # days since 1970: Monday 7 October 2024
+PIN = "Date.now = function () { return %d * 864e5 + 3600e3; }; Date.prototype.getTimezoneOffset = function () { return 0; };"
 
-INIT = """
+INIT = PIN % MONDAY + """
 window.__writes = [];
 ['setItem','removeItem','clear'].forEach(function (m) {
   var o = Storage.prototype[m];
@@ -104,7 +133,7 @@ def no_overflow(page):
 
 
 def small_targets(page):
-    return page.evaluate("""Array.from(document.querySelectorAll('button, a.next, a.safety-link, label.check, textarea'))
+    return page.evaluate("""Array.from(document.querySelectorAll('button, a.btn, a.next, a.safety-link, label.check, textarea'))
         .filter(b => b.offsetParent).map(b => [b.textContent.trim().slice(0, 24), b.getBoundingClientRect()])
         .filter(([t, r]) => r.height < 44 || r.width < 44).map(([t]) => t)""")
 
@@ -353,20 +382,54 @@ with sync_playwright() as p:
               return (s.transitionDuration === '0s' || s.transitionProperty === 'none') && s.animationName === 'none'; })"""))
     ctx.close()
 
-    # ---------- a different scenario each day, once there is more than one ----------
-    two = ROOT / "tests" / "_two_scenarios.html"
-    two.write_text(html.replace("var SCENARIOS = [", 'var SCENARIOS = [{ text: "SECOND", replies: [{ text: "x", lean: "proactive" }] },', 1))
+    # ---------- seven scenarios: the preview can open each one, drafts included ----------
+    ctx, page, reqs = new_page(browser, 360, 740)
+    labels = page.locator("#scenario-picker button").all_inner_texts()
+    check("preview lists the seven scenarios, the six drafts marked",
+          labels == [f"{i + 1}. {s[0]}" + (" (draft)" if i else "") for i, s in enumerate(SCENARIOS)], labels)
+    marks = [b.get_attribute("aria-pressed") for b in page.locator(".pick").all()]
+    check("preview opens on today's scenario and marks it in the list", marks == ["true"] + ["false"] * 6, marks)
+    for i, (topic, text, replies) in enumerate(SCENARIOS):
+        page.locator(f'[data-testid="pick-{i + 1}"]').click()
+        on_banner = page.locator("#view-banner").is_visible() and st(page, "screen") == 0
+        to_choices(page)
+        check(f"scenario {i + 1} ({topic}): opens from the banner, text and replies exact",
+              on_banner and lines(screen(page, 1)) == ["You just received a text from your co-parent.", text, "How would you respond?"]
+              + [r for r, _ in replies] + [OWN_CHOICE], lines(screen(page, 1)))
+        common(page, f"scenario {i + 1} choices")
+        got = []
+        for n in range(3):
+            page.locator(f'[data-testid="reply-{n + 1}"]').click()
+            line = page.locator("#lean-line").inner_text()
+            page.locator("#nav-next").click()
+            got.append((line, page.locator("#zones li.on .zone-name").inner_text().lower()))
+            page.locator("#try-another").click()
+        check(f"scenario {i + 1}: one reactive, one neutral and one proactive reply, each on its own place on the meter",
+              got == [(LEAN_LINE[lean], lean) for _, lean in replies] and sorted(z for _, z in got) == ["neutral", "proactive", "reactive"], got)
+        page.locator('[data-testid="reply-own"]').click()
+        page.locator("#own-text").fill(MINE)
+        page.locator("#own-compare").click()
+        example = next(r for r, lean in replies if lean == "proactive")
+        check(f"scenario {i + 1}: write-your-own shows this text and this scenario's proactive example",
+              page.locator("#incoming-again").text_content() == text and page.locator("#example-shown").inner_text() == "“" + example + "”",
+              page.locator("#example-shown").inner_text())
+        check(f"scenario {i + 1}: comparison fits at 360px", no_overflow(page))
+    page.locator('[data-testid="pick-1"]').click()
+    check("opening another scenario returns to the banner and wipes the typed reply",
+          page.locator("#view-banner").is_visible() and typed(page) == "" and st(page, "own") == "" and st(page, "choice") is None)
+    check("reviewing scenarios makes no network, storage or cookie calls", reqs == [] and page.evaluate("__writes") == [], (reqs, page.evaluate("__writes")))
+    ctx.close()
+
     shown = []
-    for d in (20000, 20001, 20002):
+    for d in range(8):
         ctx = browser.new_context()
-        ctx.add_init_script(f"Date.now = function () {{ return {d} * 864e5 + 3600e3; }}; Date.prototype.getTimezoneOffset = function () {{ return 0; }};")
+        ctx.add_init_script(PIN % (MONDAY + d))
         page = ctx.new_page()
-        page.goto(two.as_uri())
-        shown.append((page.locator("#incoming").inner_text(), page.locator("#example-shown").text_content()))
+        page.goto(URL)
+        shown.append(page.locator("#incoming").text_content())
         ctx.close()
-    two.unlink()
-    check("with two scenarios, the text and its proactive example change from one day to the next",
-          shown == [("SECOND", "“x”"), (INCOMING, "“" + REPLIES[2] + "”"), ("SECOND", "“x”")], shown)
+    check("preview: a different scenario each day, Monday to Sunday, then it starts again",
+          shown == [s[1] for s in SCENARIOS] + [INCOMING], shown)
 
     # ---------- screenshots ----------
     for label, w, h, scheme in (("390", 390, 844, "light"), ("desktop", 1280, 800, "light"), ("390-dark", 390, 844, "dark")):

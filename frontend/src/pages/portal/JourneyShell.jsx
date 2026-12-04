@@ -1064,6 +1064,7 @@ export function JourneyShell({
         { id: "self", title: "Self Journey", line: "Starting on my own.", tag: "share_or_link", tint: "border-emerald-200 hover:bg-emerald-50/60", onOpen: () => navigate("/self-journey") },
         { id: "court", title: "Court Ordered Path", line: "Referred by a court, mediator, or attorney.", tag: "you_pro", tint: "border-orange-200 hover:bg-orange-50/60", onOpen: () => openDoor("court") },
         { id: "comm", title: "Communication Builder", line: "A message-writing tool you can open any time, from either path.", tag: "only_you_unless", tint: "border-sky-200 hover:bg-sky-50/60", onOpen: () => onOpenCommBuilder() },
+        { id: "level", title: "My Co-Parenting Level", line: "Your current level and how it has changed.", tag: "only_you_unless", tint: "border-purple-200 hover:bg-purple-50/60", icon: "fa-chart-line", onOpen: () => navigate("/my-coparenting-level") },
       ].map((b) => <PathButton key={b.id} {...b} showTag={NEW_HOME_ON} />)}
     </div>
   );

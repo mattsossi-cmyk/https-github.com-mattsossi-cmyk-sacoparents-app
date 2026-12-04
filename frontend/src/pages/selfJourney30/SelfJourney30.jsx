@@ -18,7 +18,7 @@ import { useOwnFooterLink } from "../../lib/footerLink";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api/self-journey`;
 
 // ---------- Content (edit copy and timings here) ----------
-const STEPS = [
+export const STEPS = [
   { short: "Safety", kicker: "Start here", title: "Your Safety Comes First", min: 10, cta: "Begin My Self Journey →",
     intro: "Every family's situation is different. Before beginning your Self Journey, SA CoParents wants to help you determine whether this pathway is appropriate for your circumstances. The whole journey takes about {total} minutes, and you can save and stop anytime." },
   { short: "Situation", kicker: "Step 1 · Your situation", title: "Understanding Where You Are Today", min: 3, cta: "Continue to Self Assessment →",

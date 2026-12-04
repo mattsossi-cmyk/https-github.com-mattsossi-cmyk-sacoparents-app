@@ -193,7 +193,14 @@
   .next-title { font-size: 16px; font-weight: 800; line-height: 1.25; }
   .next-line { font-size: 14px; color: var(--muted); }
   .next-cta { margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-  .tagline { margin: 16px 0 0; font-family: var(--serif); font-size: 20px; color: var(--brand); }
+  .share { display: grid; gap: 12px; margin: 18px 0 0; }
+  .share-card { position: relative; overflow: hidden; aspect-ratio: 1200 / 630; display: flex; flex-direction: column; justify-content: space-between; padding: 6.5% 8%; border-radius: 18px; background: #2A0F5F; color: #FFFFFF; }
+  .share-card::after { content: ""; position: absolute; right: -10%; bottom: -42%; width: 44%; aspect-ratio: 1; border-radius: 50%; background: #0F766E; opacity: .6; }
+  .share-card span { position: relative; z-index: 1; display: block; }
+  .sc-top { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #99D6CC; }
+  .sc-slogan { font-family: var(--serif); font-size: clamp(23px, 7.4vw, 30px); line-height: 1.12; }
+  .sc-site { font-size: 14px; font-weight: 800; }
+  .share-body .fine { margin-top: 8px; }
 
   .flow-nav { display: flex; align-items: center; gap: 8px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
   .flow-nav .spacer { flex: 1; }
@@ -206,7 +213,13 @@
   .hotline-inner { max-width: 66rem; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
   .hotline strong { font-weight: 800; }
   .hotline a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; min-height: 28px; display: inline-flex; align-items: center; }
-  .preview-badge { text-align: center; font-size: 11px; color: var(--soft); margin: 14px 0 0; }
+  .preview-tools { margin: 14px 0 0; text-align: center; font-size: 12.5px; color: var(--soft); }
+  .preview-badge { font-size: 11px; margin: 0; }
+  .preview-head { margin: 10px 0 8px; }
+  .picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .pick { min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--brand); font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color .15s ease; }
+  .pick:hover { background: var(--wash); }
+  .pick[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
 
   @media (min-width: 560px) {
     .brand { flex-direction: row; gap: .5em; font-size: 12px; }
@@ -214,6 +227,7 @@
   }
   @media (min-width: 700px) {
     .pair { grid-template-columns: 1fr 1fr; gap: 16px; }
+    .share { grid-template-columns: minmax(0, 340px) 1fr; gap: 24px; align-items: center; }
     .check-list { grid-template-columns: 1fr 1fr; }
   }
   @media (min-width: 860px) {
@@ -439,7 +453,18 @@
         <span>Experiencing threats, coercive control or family violence? You do not need to engage with the other parent.</span>
         <a class="safety-link" href="https://www.sacoparents.com/safety-first" target="_blank" rel="noopener" data-testid="next-safety-link">Start with Safety First<span class="sr-only"> (opens in a new tab)</span></a>
       </p>
-      <p class="tagline" data-testid="tagline">Small Decisions. Big Differences.</p>
+      <div class="share" data-testid="share">
+        <div class="share-card" data-testid="share-card">
+          <span class="sc-top">I took the challenge</span>
+          <span class="sc-slogan" data-testid="tagline"><span>Small Decisions.</span> <span>Big Differences.</span></span>
+          <span class="sc-site">sacoparents.com</span>
+        </div>
+        <div class="share-body">
+          <!-- Facebook takes the picture from this page's "social share image" in Wix, so upload share-card.png there. -->
+          <a class="btn btn-primary" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.sacoparents.com%2F" target="_blank" rel="noopener" data-testid="share-facebook"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.7c0-.9.3-1.6 1.6-1.6h1.7V4.2c-.3 0-1.3-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.3v2.5H7.5V14h2.7v8z"/></svg>Share on Facebook<span class="sr-only"> (opens in a new tab)</span></a>
+          <p class="fine" data-testid="share-note">Shares a link to sacoparents.com only, never your replies. Others can see your post, so share only if it is safe for you.</p>
+        </div>
+      </div>
     </section>
 
     <div id="timer-live" class="sr-only" aria-live="polite" aria-atomic="true" data-testid="timer-live"></div>
@@ -452,7 +477,11 @@
     </nav>
   </section>
 
-  <p class="preview-badge" id="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
+  <div class="preview-tools" id="preview-tools" data-testid="preview-tools">
+    <p class="preview-badge" id="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
+    <p class="preview-head" id="picker-label">Scenarios to review, Monday to Sunday. Drafts stay off the Wix page until approved.</p>
+    <div class="picker" id="scenario-picker" role="group" aria-labelledby="picker-label" data-testid="scenario-picker"></div>
+  </div>
 </main>
 
 <footer class="hotline" data-testid="hotline-footer">
@@ -485,15 +514,71 @@
     agreement: ""
   };
 
-  // One scenario for now. Add more to this list and a different one shows each day.
+  // One scenario a day, Monday to Sunday. "draft: true" means waiting for approval:
+  // it shows in this preview only, never on the Wix page. Remove it once the wording is approved.
   // Each needs one "proactive" reply: it is the example shown on the write-your-own step.
   var SCENARIOS = [
     {
+      topic: "Late pickup",
       text: "You’re late again. You obviously don’t care about anyone’s schedule except your own.",
       replies: [
         { text: "You’re the one who is always causing problems.", lean: "reactive" },
         { text: "Whatever. I’m not dealing with you.", lean: "neutral" },
         { text: "I’m running 15 minutes late. I’ll let you know when I arrive.", lean: "proactive" }
+      ]
+    },
+    {
+      topic: "Schedule change", draft: true,
+      text: "I need to switch weekends. Something came up, so you’ll have to deal with it.",
+      replies: [
+        { text: "I can switch this weekend. Can we confirm the pickup time by Thursday?", lean: "proactive" },
+        { text: "You always do this. I’m not changing my plans for you.", lean: "reactive" },
+        { text: "Fine. Do what you want.", lean: "neutral" }
+      ]
+    },
+    {
+      topic: "Forgotten item", draft: true,
+      text: "You forgot to pack the soccer cleats again. Do you ever pay attention?",
+      replies: [
+        { text: "Not my problem.", lean: "neutral" },
+        { text: "Maybe buy a second pair instead of blaming me for everything.", lean: "reactive" },
+        { text: "Sorry about that. I can drop them off at practice by 5:00.", lean: "proactive" }
+      ]
+    },
+    {
+      topic: "Homework", draft: true,
+      text: "The teacher emailed again. Homework never gets done at your house.",
+      replies: [
+        { text: "Don’t blame me. You’re the one who lets them do whatever they want.", lean: "reactive" },
+        { text: "I saw the email too. I’ll set a homework time on my nights. Can we use the same time at both homes?", lean: "proactive" },
+        { text: "I don’t have time for this.", lean: "neutral" }
+      ]
+    },
+    {
+      topic: "Sick day", draft: true,
+      text: "He had a fever and you sent him to school anyway. Unbelievable.",
+      replies: [
+        { text: "I’m at work. I can’t talk about this now.", lean: "neutral" },
+        { text: "He seemed fine this morning. I can pick him up now, and I’ll text you after we see the doctor.", lean: "proactive" },
+        { text: "He was fine when he left. Stop trying to make me look like a bad parent.", lean: "reactive" }
+      ]
+    },
+    {
+      topic: "Bedtime", draft: true,
+      text: "They said you let them stay up until midnight. No wonder they’re exhausted.",
+      replies: [
+        { text: "My house, my rules. Worry about your own.", lean: "reactive" },
+        { text: "That’s not what happened.", lean: "neutral" },
+        { text: "It was a late night on Saturday. Bedtime is 8:30 on school nights at my house.", lean: "proactive" }
+      ]
+    },
+    {
+      topic: "Activity costs", draft: true,
+      text: "Soccer fees are due Friday. I’m not paying for everything again.",
+      replies: [
+        { text: "I can pay half by Friday. Send me the amount and where to pay.", lean: "proactive" },
+        { text: "We’ll see.", lean: "neutral" },
+        { text: "You never pay for anything. Don’t act like the victim.", lean: "reactive" }
       ]
     }
   ];
@@ -512,7 +597,9 @@
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
 
   var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-  var scenario = SCENARIOS[day % SCENARIOS.length];
+  // Drafts never reach the Wix page. Day + 3 puts the first scenario on Mondays when there are seven.
+  var pool = SCENARIOS.filter(function (s) { return !EMBEDDED || !s.draft; });
+  var scenario, replyButtons = [];
   var banner = $("view-banner"), flow = $("view-flow");
   var screens = all(".screen"), dots = all(".dot");
   var ring = $("ring-bar"), num = $("timer-num"), live = $("timer-live");
@@ -536,21 +623,41 @@
     }
   });
 
-  $("incoming").textContent = scenario.text;
-  $("incoming-again").textContent = scenario.text;
-  $("example-shown").textContent = "“" + scenario.replies.filter(function (r) { return r.lean === "proactive"; })[0].text + "”";
-  var replyButtons = scenario.replies.map(function (r, i) {
+  // Preview only: lets you read every scenario, drafts included, without waiting for its day.
+  var pickButtons = EMBEDDED ? [] : SCENARIOS.map(function (s, i) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "reply";
-    b.setAttribute("data-testid", "reply-" + (i + 1));
-    b.setAttribute("aria-pressed", "false");
-    b.style.animationDelay = i * 90 + "ms";
-    b.textContent = r.text;
-    b.addEventListener("click", function () { choose(i); });
-    $("replies").insertBefore(b, ownButton);
+    b.className = "pick";
+    b.setAttribute("data-testid", "pick-" + (i + 1));
+    b.textContent = (i + 1) + ". " + s.topic + (s.draft ? " (draft)" : "");
+    b.addEventListener("click", function () {
+      reset();
+      setScenario(s);
+    });
+    $("scenario-picker").appendChild(b);
     return b;
   });
+  function setScenario(s) {
+    scenario = s;
+    $("incoming").textContent = s.text;
+    $("incoming-again").textContent = s.text;
+    $("example-shown").textContent = "“" + s.replies.filter(function (r) { return r.lean === "proactive"; })[0].text + "”";
+    replyButtons.forEach(function (b) { b.parentNode.removeChild(b); });
+    replyButtons = s.replies.map(function (r, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "reply";
+      b.setAttribute("data-testid", "reply-" + (i + 1));
+      b.setAttribute("aria-pressed", "false");
+      b.style.animationDelay = i * 90 + "ms";
+      b.textContent = r.text;
+      b.addEventListener("click", function () { choose(i); });
+      $("replies").insertBefore(b, ownButton);
+      return b;
+    });
+    pickButtons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(SCENARIOS[i] === s)); });
+  }
+  setScenario(pool[(day + 3) % pool.length]);
 
   function paintTimer() {
     num.textContent = String(state.remaining);
@@ -750,7 +857,7 @@
   });
 
   if (EMBEDDED) {
-    $("preview-badge").hidden = true;
+    $("preview-tools").hidden = true;
     all("footer.hotline a").forEach(function (a) {
       a.target = "_blank";
       a.rel = "noopener";

@@ -1,6 +1,6 @@
 """Checks the challenge inside a Wix-style sandboxed embed, with and without photos, and measures the box height Wix needs.
 Run: python3 tests/test_wix_embed.py"""
-import os, pathlib, sys, urllib.parse
+import os, pathlib, re, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -15,6 +15,9 @@ MINE = "Running about 15 minutes behind. I will text when I am close."
 LONGEST = ("I am sorry, I am running about fifteen minutes behind because of traffic on the highway. I will text you as soon as "
            "I am ten minutes away so you both know when to expect me, and I will make sure the handover is quick and calm for her today.")
 assert len(LONGEST) == 240, len(LONGEST)
+FB = "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.sacoparents.com%2F"
+MONDAY = 20003  # days since 1970: Monday 7 October 2024
+PIN = "Date.now = function () { return %d * 864e5 + 3600e3; }; Date.prototype.getTimezoneOffset = function () { return 0; };"
 
 
 def stand_in(n):
@@ -34,6 +37,10 @@ for n, key in enumerate(KEYS, 1):
     with_photos = with_photos.replace(f'{key}: ""', f'{key}: "{stand_in(n)}"', 1)
 PHOTO_FILE = TESTS / "_with_photos.html"
 PHOTO_FILE.write_text(with_photos)
+# The file as it will be once the six draft scenarios are approved.
+TEXTS = re.findall(r'\n      text: "([^"]+)"', html)
+APPROVED_FILE = TESTS / "_approved.html"
+APPROVED_FILE.write_text(with_photos.replace(", draft: true,", ","))
 
 
 def harness(src, height):
@@ -89,6 +96,7 @@ with sync_playwright() as p:
     f = frame(page)
     reqs.clear()
     check("inside Wix: preview note hidden", not f.locator("#preview-badge").is_visible())
+    check("inside Wix: the list for reviewing draft scenarios is not there", not f.locator("#preview-tools").is_visible() and f.locator(".pick").count() == 0)
     check("inside Wix with no photo links: no empty photo spaces are shown",
           f.locator(".photo").count() == 0 and f.locator("#view-banner.no-photo").count() == 1)
     check("help-line links open a new tab", all(a.get_attribute("target") == "_blank" for a in f.locator("footer.hotline a").all()))
@@ -119,11 +127,30 @@ with sync_playwright() as p:
     sent = [u for u in reqs if "sacoparents.com" not in u]
     check("no requests made by the box itself", sent == [], sent)
     check("the typed reply is in no web address", not any("15" in u or "minutes" in u for u in reqs), reqs)
+    url = popup_url(ctx, lambda: f.locator('[data-testid="share-facebook"]').click())
+    check("'Share on Facebook' opens Facebook's share window in a new tab, carrying only the site address", url == FB, url)
+    check("sharing leaves the challenge where it was", f.locator('.screen[data-screen="5"]').is_visible())
     url = popup_url(ctx, lambda: f.locator("#quick-exit").click())
     check("Quick Exit opens a neutral site in a new tab", url.startswith("https://www.google.com/"), url)
     check("Quick Exit empties the challenge box, typed reply included",
           f.locator("body").inner_text().strip() == "" and f.locator("textarea").count() == 0)
     ctx.close()
+
+    # ---------- daily scenarios: drafts stay off Wix until approved ----------
+    def texts_by_day(src):
+        out = []
+        for d in range(7):
+            c = browser.new_context(viewport={"width": 390, "height": 900})
+            c.add_init_script(PIN % (MONDAY + d))
+            pg = c.new_page()
+            pg.goto(harness(src, 900).as_uri())
+            out.append(frame(pg).locator("#incoming").text_content())
+            c.close()
+        return out
+
+    check("the file holds seven scenarios, six still marked as drafts", len(TEXTS) == 7 and html.count("draft: true,") == 6, len(TEXTS))
+    check("on Wix today: drafts never show, every day is the approved late-pickup text", texts_by_day(FILE) == [TEXTS[0]] * 7)
+    check("once approved: Wix shows a different scenario each day, Monday to Sunday", texts_by_day(APPROVED_FILE) == TEXTS)
 
     # ---------- with photo links filled in ----------
     ctx = browser.new_context(viewport={"width": 390, "height": 1150})
@@ -161,35 +188,46 @@ with sync_playwright() as p:
             ctx.close()
 
     # ---------- height Wix needs so nothing scrolls inside the box ----------
+    def heights(src, w, day=None):
+        ctx = browser.new_context(viewport={"width": w, "height": 400})
+        if day is not None:
+            ctx.add_init_script(PIN % day)
+        page = ctx.new_page()
+        page.goto(harness(src, 300).as_uri())
+        f = frame(page)
+        tall = lambda: f.locator("html").evaluate("e => e.scrollHeight")
+        hs = {"banner": tall()}
+        f.locator("#start").click()
+        hs["pause"] = tall()
+        f.locator("#skip-pause").click()
+        hs["choices"] = tall()
+        f.locator('[data-testid="reply-1"]').click()
+        hs["futures"] = tall()
+        f.locator("#nav-next").click()
+        hs["meter"] = tall()
+        f.locator("#nav-next").click()
+        f.locator("#own-text").fill(LONGEST)
+        hs["write"] = tall()
+        f.locator("#own-compare").click()
+        hs["compare"] = tall()
+        f.locator("#nav-next").click()
+        hs["next"] = tall()
+        ctx.close()
+        return hs
+
+    today = {}
     for variant, src in (("with photos", PHOTO_FILE), ("no photos yet", FILE)):
         print(f"\nBox height needed, {variant} (px). 'compare' and 'next' use the longest reply allowed:")
         for w in (320, 360, 390, 430, 560, 768, 1024, 1280):
-            ctx = browser.new_context(viewport={"width": w, "height": 400})
-            page = ctx.new_page()
-            page.goto(harness(src, 300).as_uri())
-            f = frame(page)
-            tall = lambda: f.locator("html").evaluate("e => e.scrollHeight")
-            hs = {"banner": tall()}
-            f.locator("#start").click()
-            hs["pause"] = tall()
-            f.locator("#skip-pause").click()
-            hs["choices"] = tall()
-            f.locator('[data-testid="reply-1"]').click()
-            hs["futures"] = tall()
-            f.locator("#nav-next").click()
-            hs["meter"] = tall()
-            f.locator("#nav-next").click()
-            f.locator("#own-text").fill(LONGEST)
-            hs["write"] = tall()
-            f.locator("#own-compare").click()
-            hs["compare"] = tall()
-            f.locator("#nav-next").click()
-            hs["next"] = tall()
+            hs = heights(src, w)
+            today.setdefault(w, max(hs.values()))
             print(f"  width {w}: tallest {max(hs.values())}  {hs}")
-            ctx.close()
+    for w in (320, 1280):
+        days = [max(heights(APPROVED_FILE, w, MONDAY + d).values()) for d in range(7)]
+        check(f"once approved, no day's scenario needs a taller box than today at width {w}", max(days) <= today[w], days)
     browser.close()
 
-for tmp in ("_wix_harness.html", "_with_photos.html"):
+for tmp in ("_wix_harness.html", "_with_photos.html", "_approved.html"):
     (TESTS / tmp).unlink()
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)
