@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
-<title>20-Second Challenge · SA CoParents preview</title>
+<title>20-Second Challenge · SA CoParents</title>
 <style>
   :root {
     --bg: #F6F3FB; --card: #FFFFFF; --ink: #1A1330; --muted: #4B4567; --soft: #6E6787;
@@ -164,8 +164,8 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M9 12h6"/></svg>
       </span>
       <span class="brand-text">
-        <span class="brand-name" style="display:block">sacoparentsapp.online</span>
-        <span class="brand-sub" style="display:block">SA CoParents Assessment &amp; Alignment Portal</span>
+        <span class="brand-name" style="display:block">SA CoParents</span>
+        <span class="brand-sub" style="display:block">Alignment into Agreement</span>
       </span>
     </div>
     <button type="button" id="quick-exit" class="quick-exit" data-testid="quick-exit">
@@ -287,7 +287,7 @@
     <button type="button" class="btn btn-ghost" id="comm-back" data-testid="comm-back">Back to Pick your path</button>
   </section>
 
-  <p class="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
+  <p class="preview-badge" id="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
 </main>
 
 <footer class="hotline" data-testid="hotline-footer">
@@ -304,6 +304,11 @@
 (function () {
   "use strict";
   var TOTAL = 20;
+  // Inside the Wix "Embed code" box. Wix doesn't let embedded code change the whole page, so links open a new tab.
+  var EMBEDDED = window.parent !== window;
+  var SITE = "https://www.sacoparents.com";
+  var LINKS = { home: SITE + "/", comm: SITE + "/communication-builder", self: SITE + "/self-journey", court: SITE + "/court-ordered-path" };
+  var NEUTRAL = "https://www.google.com/search?q=weather";
   var state = { screen: 0, remaining: TOTAL, running: false };
   window.__challengeState = state;
 
@@ -384,25 +389,49 @@
     else show("path", $("tile-challenge"));
   }
 
+  function openSite(key) { window.open(LINKS[key], "_blank", "noopener"); }
+  function siteOrNote(key, name) {
+    return function () {
+      if (EMBEDDED) openSite(key);
+      else $("path-note").textContent = "On sacoparents.com, this opens the " + name + " page.";
+    };
+  }
+
   $("tile-challenge").addEventListener("click", openFlow);
-  $("tile-comm").addEventListener("click", function () { show("comm", $("comm-title")); });
-  $("tile-self").addEventListener("click", function () { $("path-note").textContent = "In the app, this opens the Self Journey."; });
-  $("tile-court").addEventListener("click", function () { $("path-note").textContent = "In the app, this opens the Court Ordered Path."; });
+  $("tile-comm").addEventListener("click", function () { if (EMBEDDED) openSite("comm"); else show("comm", $("comm-title")); });
+  $("tile-self").addEventListener("click", siteOrNote("self", "Self Journey"));
+  $("tile-court").addEventListener("click", siteOrNote("court", "Court Ordered Path"));
   $("comm-back").addEventListener("click", function () { show("path", $("tile-comm")); });
   $("nav-next").addEventListener("click", function () { if (state.screen < 4) goTo(state.screen + 1); });
   $("nav-back").addEventListener("click", function () { if (state.screen > 1) goTo(state.screen - 1); else closeFlow("path"); });
   $("nav-skip").addEventListener("click", function () { closeFlow("path"); });
-  $("final-path").addEventListener("click", function () { closeFlow("path"); });
-  $("final-comm").addEventListener("click", function () { closeFlow("comm"); });
+  $("final-path").addEventListener("click", function () { closeFlow("path"); if (EMBEDDED) openSite("home"); });
+  $("final-comm").addEventListener("click", function () {
+    if (!EMBEDDED) return closeFlow("comm");
+    closeFlow("path");
+    openSite("comm");
+  });
   startBtn.addEventListener("click", startTimer);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !views.flow.hidden) closeFlow("path");
   });
-  // Quick Exit swaps this page for a neutral one and leaves nothing to go Back to.
+  // Quick Exit: on its own page it swaps itself for a neutral one; inside Wix it opens a neutral tab and empties this box.
   $("quick-exit").addEventListener("click", function () {
     resetTimer();
-    window.location.replace("https://www.google.com/search?q=weather");
+    if (!EMBEDDED) return window.location.replace(NEUTRAL);
+    window.open(NEUTRAL, "_blank", "noopener");
+    document.title = "";
+    document.body.innerHTML = "";
+    document.body.style.background = "#FFFFFF";
   });
+
+  if (EMBEDDED) {
+    $("preview-badge").hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll("footer.hotline a"), function (a) {
+      a.target = "_blank";
+      a.rel = "noopener";
+    });
+  }
 })();
 </script>
 </body>

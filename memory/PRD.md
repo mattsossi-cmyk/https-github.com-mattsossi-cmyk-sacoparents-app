@@ -473,3 +473,10 @@ See `test_credentials.md`.
   when the challenge is built into the app; the preview file cannot count because the script forbids any network call.
 - Real-app placement: JourneyShell doorButtons (Self Journey, Court Ordered Path, Communication Builder) -> add tile after
   Communication Builder; final button should open the real Communication Builder (onOpenCommBuilder).
+- 2026-11-28 update: the challenge is for sacoparents.com (Wix Studio), NOT the app. Public app copy removed
+  (frontend/public/previews deleted) so the app is unchanged since the policy-pages publish; no republish needed.
+  The file now runs in two modes: standalone (local views, user's 65 checks pass) and inside a Wix "Embed code" box
+  (window.parent !== window): tiles/final buttons open sacoparents.com /self-journey, /court-ordered-path,
+  /communication-builder and home in a new tab; Quick Exit opens a neutral tab and empties the box; help-line links
+  target _blank. User chose embed code only, with no page code. tests/test_wix_embed.py (Wix sandbox flags) 14/14.
+  Box heights needed: about 930px at 360 wide, 871px at 390, 821px at 430, 806px at 560 or wider.
