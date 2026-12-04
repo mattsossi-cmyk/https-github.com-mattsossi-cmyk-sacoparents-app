@@ -486,3 +486,22 @@ See `test_credentials.md`.
   (Download / Copy the code / Open, all built from the .txt). It must stay .txt: the preview CDN appends a bot-check
   script to every text/html response, which would end up in the user's Wix code. Checked: download and clipboard are
   byte-identical to the tested file. REMOVE frontend/public/previews before any app publish, or once the user has the file.
+- 2026-12-04 (later): challenge REBUILT as an interactive version (same file, v1 is in git history). Still Wix-only, app untouched.
+  User choices: one box under "What brings you here today?"; the user's OWN photos (links to come); one scenario (late-pickup
+  text); pause first then choose; reply 2 = Neutral on the meter.
+  Flow: banner -> 1 text + 20s pause (auto-starts, "Skip the pause") then 3 replies -> 2 two futures -> 3 Conflict Impact Meter
+  -> 4 What's next (Communication Builder /communication-builder, Self Journey /self-journey, Mediation /mediation) + Safety
+  First (/safety-first) on banner, screen 4 and footer. All four pages confirmed to exist. Links are real <a target=_blank>.
+  Photos: PHOTOS object at the top of the script (banner, reactive, proactive, communication, strengths, agreement). Empty =
+  marked space in the standalone preview, left out entirely inside Wix. SCENARIOS array picks by local day number, so adding
+  entries starts the daily rotation. Nothing saved, no network calls (photo links, once added, load from Wix).
+  Wording I added (user to approve): "Skip the pause", "Your reply", the three lean lines, "Your reply leans here", "Possible
+  outcomes, not guaranteed results.", Lower/Medium/Higher, "Try another reply", "Try the challenge again", "Chosen", and the
+  safety note "Experiencing threats, coercive control or family violence? You do not need to engage with the other parent. /
+  Start with Safety First". Reused from v1: "Pause. Reflect. Think about your child."
+  Tests: tests/test_flow.py 101/101, tests/test_wix_embed.py 21/21 (simulated Wix sandbox, NOT live Wix).
+  Box heights with photos: phones ~1080, tablet ~950, desktop ~850. Without photos: ~990 / ~860 / ~740.
+  NOT done: other 29 scenarios, usage counting, marketing campaign items. Temp download copy (.txt) updated to this version.
+- ON HOLD: "My Co-Parenting Level" tracker (app, preview only, never deploy until the user says "deploy"). Step 1 report was
+  given; waiting for the user to say (1) which result is the level: Co-Parenting Assessment overall rating (Excellent /
+  Building / Early Progress, history in cp_report_history) vs Self-Assessment bands, and (2) which journey step list to show.

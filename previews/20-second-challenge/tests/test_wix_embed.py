@@ -1,15 +1,43 @@
-"""Checks the challenge inside a Wix-style sandboxed embed, and measures the box height Wix needs. Run: python3 tests/test_wix_embed.py"""
-import pathlib, sys
+"""Checks the challenge inside a Wix-style sandboxed embed, with and without photos, and measures the box height Wix needs.
+Run: python3 tests/test_wix_embed.py"""
+import os, pathlib, sys, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FILE = ROOT / "20-second-challenge-preview.html"
-HARNESS = ROOT / "tests" / "_wix_harness.html"
+TESTS = ROOT / "tests"
+SHOTS = ROOT / "screenshots"
+EXE = next((p for p in ("/usr/lib/chromium/chromium", "/usr/bin/chromium") if os.path.exists(p)), None)
 SANDBOX = "allow-same-origin allow-forms allow-popups allow-scripts allow-pointer-lock"  # Wix's documented flags
-HARNESS.write_text(
-    f'<!DOCTYPE html><meta charset="utf-8"><body style="margin:0">'
-    f'<iframe id="embed" sandbox="{SANDBOX}" src="{FILE.as_uri()}" style="border:0;width:100%;height:1400px"></iframe>'
-)
+KEYS = ("banner", "reactive", "proactive", "communication", "strengths", "agreement")
+
+
+def stand_in(n):
+    """A stand-in picture (not a real photo): a wide frame with a centred circle, to show how photos get cropped."""
+    hue = n * 55
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'><rect width='1600' height='1000' fill='hsl({hue} 35% 62%)'/>"
+           f"<rect x='40' y='40' width='1520' height='920' fill='none' stroke='white' stroke-width='12'/>"
+           f"<circle cx='800' cy='500' r='260' fill='hsl({hue} 40% 38%)'/>"
+           f"<text x='800' y='540' font-size='120' text-anchor='middle' fill='white' font-family='Arial'>Photo {n}</text></svg>")
+    return "data:image/svg+xml," + urllib.parse.quote(svg)
+
+
+html = FILE.read_text()
+with_photos = html
+for n, key in enumerate(KEYS, 1):
+    assert f'{key}: ""' in with_photos, key
+    with_photos = with_photos.replace(f'{key}: ""', f'{key}: "{stand_in(n)}"', 1)
+PHOTO_FILE = TESTS / "_with_photos.html"
+PHOTO_FILE.write_text(with_photos)
+
+
+def harness(src, height):
+    h = TESTS / "_wix_harness.html"
+    h.write_text(f'<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#fff">'
+                 f'<iframe id="embed" sandbox="{SANDBOX}" src="{src.as_uri()}" style="border:0;display:block;width:100%;height:{height}px"></iframe>')
+    return h
+
+
 results = []
 
 
@@ -19,13 +47,12 @@ def check(name, cond, detail=""):
 
 
 def frame(page):
-    page.wait_for_selector("#embed")
     f = page.frame_locator("#embed")
-    f.locator("#tile-challenge").wait_for()
+    f.locator("#start").wait_for()
     return f
 
 
-def popup_url(ctx, page, action):
+def popup_url(ctx, action):
     with ctx.expect_page() as info:
         action()
     pop = info.value
@@ -38,60 +65,109 @@ def popup_url(ctx, page, action):
     return url
 
 
+def to_screen(f, n, reply=1):
+    """From the banner to screen n (1 = the choices)."""
+    f.locator("#start").click()
+    f.locator("#skip-pause").click()
+    if n > 1:
+        f.locator(f'[data-testid="reply-{reply}"]').click()
+    for _ in range(n - 2):
+        f.locator("#nav-next").click()
+
+
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
-    ctx = browser.new_context(viewport={"width": 390, "height": 900})
+    browser = p.chromium.launch(executable_path=EXE) if EXE else p.chromium.launch()
+
+    # ---------- as pasted today: no photo links yet ----------
+    ctx = browser.new_context(viewport={"width": 390, "height": 1100})
     ctx.route("https://**/*", lambda r: r.fulfill(status=200, body="<p>ok</p>", content_type="text/html"))
     page = ctx.new_page()
-    page.goto(HARNESS.as_uri())
+    reqs = []
+    page.on("request", lambda r: reqs.append(r.url))
+    page.goto(harness(FILE, 1100).as_uri())
     f = frame(page)
-    check("preview note hidden inside Wix", not f.locator("#preview-badge").is_visible())
-    check("help-line links open a new tab", f.locator("footer.hotline a").first.get_attribute("target") == "_blank")
-    for tile, path in (("#tile-self", "/self-journey"), ("#tile-court", "/court-ordered-path"), ("#tile-comm", "/communication-builder")):
-        url = popup_url(ctx, page, lambda: f.locator(tile).click())
-        check(f"{tile} opens sacoparents.com{path} in a new tab", url == "https://www.sacoparents.com" + path, url)
-        check(f"{tile}: challenge stays on Pick your path", f.locator("#view-path").is_visible())
-    f.locator("#tile-challenge").click()
-    for _ in range(3):
-        f.locator("#nav-next").click()
-    url = popup_url(ctx, page, lambda: f.locator("#final-comm").click())
-    check("final Communication Builder button opens /communication-builder", url == "https://www.sacoparents.com/communication-builder", url)
-    check("...and the challenge resets to Pick your path", f.locator("#view-path").is_visible())
-    f.locator("#tile-challenge").click()
-    for _ in range(3):
-        f.locator("#nav-next").click()
-    url = popup_url(ctx, page, lambda: f.locator("#final-path").click())
-    check("Back to Pick your path opens the sacoparents.com home page", url == "https://www.sacoparents.com/", url)
-    f.locator("#tile-challenge").click()
+    reqs.clear()
+    check("inside Wix: preview note hidden", not f.locator("#preview-badge").is_visible())
+    check("inside Wix with no photo links: no empty photo spaces are shown",
+          f.locator(".photo").count() == 0 and f.locator("#view-banner.no-photo").count() == 1)
+    check("help-line links open a new tab", all(a.get_attribute("target") == "_blank" for a in f.locator("footer.hotline a").all()))
+    url = popup_url(ctx, lambda: f.locator('[data-testid="banner-safety-link"]').click())
+    check("banner 'Start with Safety First' opens /safety-first in a new tab", url == "https://www.sacoparents.com/safety-first", url)
+    url = popup_url(ctx, lambda: f.locator('[data-testid="hotline-safety-first"]').click())
+    check("footer 'Safety First' opens /safety-first in a new tab", url == "https://www.sacoparents.com/safety-first", url)
+    f.locator("#start").click()
+    page.wait_for_timeout(1300)
+    check("the pause counts down inside the Wix sandbox", f.locator("#timer-num").inner_text() in ("19", "18"), f.locator("#timer-num").inner_text())
+    f.locator("#skip-pause").click()
+    f.locator('[data-testid="reply-2"]').click()
     f.locator("#nav-next").click()
-    f.locator("#timer-start").click()
-    page.wait_for_timeout(1200)
-    check("timer runs inside the Wix sandbox", f.locator("#timer-num").inner_text() in ("19", "18"))
-    url = popup_url(ctx, page, lambda: f.locator("#quick-exit").click())
+    check("meter works inside Wix (reply 2 = Neutral)", f.locator("#zones li.on .zone-name").inner_text() == "Neutral")
+    f.locator("#nav-next").click()
+    for tid, path in (("next-communication", "/communication-builder"), ("next-strengths", "/self-journey"),
+                      ("next-agreement", "/mediation"), ("next-safety-link", "/safety-first")):
+        url = popup_url(ctx, lambda: f.locator(f'[data-testid="{tid}"]').click())
+        check(f"{tid} opens sacoparents.com{path} in a new tab", url == "https://www.sacoparents.com" + path, url)
+        check(f"{tid}: the challenge stays where it was", f.locator('.screen[data-screen="4"]').is_visible())
+    check("no requests made by the box itself", [u for u in reqs if "sacoparents.com" not in u] == [], reqs)
+    url = popup_url(ctx, lambda: f.locator("#quick-exit").click())
     check("Quick Exit opens a neutral site in a new tab", url.startswith("https://www.google.com/"), url)
     check("Quick Exit empties the challenge box", f.locator("body").inner_text().strip() == "")
     ctx.close()
 
-    # Height Wix needs so nothing scrolls inside the box, per width.
-    print("\nBox height needed (px):")
-    for w in (320, 360, 390, 430, 560, 768):
-        ctx = browser.new_context(viewport={"width": w, "height": 600})
-        page = ctx.new_page()
-        page.goto(FILE.as_uri())
-        page.evaluate("document.getElementById('preview-badge').hidden = true")
-        hs = {}
-        measure = lambda: page.evaluate("Math.ceil(document.querySelector('main').getBoundingClientRect().height + document.querySelector('.topbar').offsetHeight + document.querySelector('footer.hotline').offsetHeight)")
-        hs["path"] = measure()
-        page.locator("#tile-challenge").click()
-        for n in (1, 2, 3, 4):
-            if n == 2:
-                page.evaluate("document.getElementById('breath').textContent = 'Take a breath.'")
-            hs[n] = measure()
-            if n < 4:
-                page.locator("#nav-next").click()
-        print(f"  width {w}: tallest {max(hs.values())}  {hs}")
-        ctx.close()
+    # ---------- with photo links filled in ----------
+    ctx = browser.new_context(viewport={"width": 390, "height": 1100})
+    page = ctx.new_page()
+    page.goto(harness(PHOTO_FILE, 1100).as_uri())
+    f = frame(page)
+    check("with photo links: six photos, none left as a marked space",
+          f.locator(".photo img").count() == 6 and f.locator(".photo.is-space").count() == 0)
+    check("photos are decorative for screen readers (empty alt)", all(i.get_attribute("alt") == "" for i in f.locator(".photo img").all()))
+    check("banner photo is displayed", f.locator(".hero-photo img").evaluate("i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 100"))
+    ctx.close()
+
+    # ---------- screenshots inside the box ----------
+    for label, w, h in (("390", 390, 1040), ("desktop", 1280, 800)):
+        for variant, src in (("photos", PHOTO_FILE), ("nophotos", FILE)):
+            ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1)
+            page = ctx.new_page()
+            page.goto(harness(src, h).as_uri())
+            f = frame(page)
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(SHOTS / f"wix-{variant}-0-banner-{label}.png"))
+            to_screen(f, 2, reply=1)
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(SHOTS / f"wix-{variant}-2-futures-{label}.png"))
+            f.locator("#nav-next").click()
+            f.locator("#nav-next").click()
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(SHOTS / f"wix-{variant}-4-next-{label}.png"))
+            ctx.close()
+
+    # ---------- height Wix needs so nothing scrolls inside the box ----------
+    for variant, src in (("with photos", PHOTO_FILE), ("no photos yet", FILE)):
+        print(f"\nBox height needed, {variant} (px):")
+        for w in (320, 360, 390, 430, 560, 768, 1024, 1280):
+            ctx = browser.new_context(viewport={"width": w, "height": 400})
+            page = ctx.new_page()
+            page.goto(harness(src, 300).as_uri())
+            f = frame(page)
+            tall = lambda: f.locator("html").evaluate("e => e.scrollHeight")
+            hs = {"banner": tall()}
+            f.locator("#start").click()
+            hs["pause"] = tall()
+            f.locator("#skip-pause").click()
+            hs["choices"] = tall()
+            f.locator('[data-testid="reply-1"]').click()
+            hs["futures"] = tall()
+            f.locator("#nav-next").click()
+            hs["meter"] = tall()
+            f.locator("#nav-next").click()
+            hs["next"] = tall()
+            print(f"  width {w}: tallest {max(hs.values())}  {hs}")
+            ctx.close()
     browser.close()
-HARNESS.unlink()
+
+for tmp in ("_wix_harness.html", "_with_photos.html"):
+    (TESTS / tmp).unlink()
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

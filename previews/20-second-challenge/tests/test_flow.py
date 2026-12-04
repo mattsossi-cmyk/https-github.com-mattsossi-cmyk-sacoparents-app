@@ -1,24 +1,40 @@
-"""Tests + screenshots for the 20-Second Challenge preview. Run: python3 tests/test_flow.py"""
-import pathlib, sys, time
+"""Tests + screenshots for the 20-Second Challenge (interactive version). Run: python3 tests/test_flow.py"""
+import os, pathlib, sys, time
 from playwright.sync_api import sync_playwright
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / "20-second-challenge-preview.html").as_uri()
+FILE = ROOT / "20-second-challenge-preview.html"
+URL = FILE.as_uri()
 SHOTS = ROOT / "screenshots"
 SHOTS.mkdir(exist_ok=True)
-EXPECTED = {
-    1: ["What can you do in 20 seconds?", "You can start an argument.",
-        "You can send an angry text.", "You can make an already difficult situation worse."],
-    2: ["Or you can choose a different direction.", "Pause. Reflect. Think about your child.",
-        "20", "Start 20 seconds"],
-    3: ["Change an accusation into a question.",
-        "Change a complaint into a constructive suggestion.",
-        "Choose cooperation over conflict when it is safe to do so."],
-    4: ["Twenty seconds may not change your relationship overnight, but it can change what happens next.",
-        "Take the SA CoParents 20-Second Challenge.",
-        "Because better decisions today can create a better tomorrow for your child.",
-        "SA CoParents — Alignment into Agreement.",
-        "Back to Pick your path", "Open the Communication Builder"],
-}
+EXE = next((p for p in ("/usr/lib/chromium/chromium", "/usr/bin/chromium") if os.path.exists(p)), None)
+
+INCOMING = "You’re late again. You obviously don’t care about anyone’s schedule except your own."
+REPLIES = ["You’re the one who is always causing problems.", "Whatever. I’m not dealing with you.",
+           "I’m running 15 minutes late. I’ll let you know when I arrive."]
+SAFETY = ["Experiencing threats, coercive control or family violence? You do not need to engage with the other parent.",
+          "Start with Safety First", "(opens in a new tab)"]
+BANNER = ["Small Decisions. Big Differences.", "Can 20 Seconds Change Your Child’s Tomorrow?",
+          "One message. One decision. An opportunity to reduce conflict.", "Take the Free 20-Second Challenge",
+          "No registration required · Practice at your own pace"] + SAFETY
+PATHS = ["The reactive path", "Increased tension", "Unresolved disagreements", "Greater emotional strain",
+         "Potential for continued litigation", "The proactive path", "Clearer communication", "Better problem-solving",
+         "Greater predictability", "Opportunities for agreement"]
+ROWS = ["Potential conflict escalation", "Emotional strain", "Opportunity for problem-solving", "Child-focused communication"]
+METER_NOTE = "Illustrative learning tool only. Not a validated assessment or prediction of family outcomes."
+NEXT = ["You’ve taken the first step. What’s next?",
+        "Improve Your Communication", "Practice with the Communication Builder.", "Communication Builder", "(opens in a new tab)",
+        "Understand Your Strengths", "Begin your Self Journey.", "Explore the SA CoParents App", "(opens in a new tab)",
+        "Work Toward Agreement", "Explore child-focused mediation.", "SA CoParents Mediation", "(opens in a new tab)"] + SAFETY + [
+        "Small Decisions. Big Differences."]
+LINKS = {"next-communication": "https://www.sacoparents.com/communication-builder", "next-strengths": "https://www.sacoparents.com/self-journey",
+         "next-agreement": "https://www.sacoparents.com/mediation", "next-safety-link": "https://www.sacoparents.com/safety-first",
+         "banner-safety-link": "https://www.sacoparents.com/safety-first"}
+# (zone, line under the reply, card with the badge, meter levels)
+LEANS = [("Reactive", "This reply leans toward the reactive path.", "reactive", ["Higher", "Higher", "Lower", "Lower"]),
+         ("Neutral", "This reply sits between the two paths.", None, ["Medium"] * 4),
+         ("Proactive", "This reply leans toward the proactive path.", "proactive", ["Lower", "Lower", "Higher", "Higher"])]
+
 INIT = """
 window.__writes = [];
 ['setItem','removeItem','clear'].forEach(function (m) {
@@ -34,90 +50,74 @@ var io = indexedDB.open.bind(indexedDB);
 indexedDB.open = function () { window.__writes.push('indexedDB'); return io.apply(null, arguments); };
 ['fetch','XMLHttpRequest','WebSocket','EventSource'].forEach(function (n) {
   var O = window[n]; if (!O) return;
-  window[n] = function () { window.__writes.push('net.' + n); return Reflect.construct ? (n === 'fetch' ? O.apply(window, arguments) : Reflect.construct(O, arguments)) : O.apply(window, arguments); };
+  window[n] = function () { window.__writes.push('net.' + n); return n === 'fetch' ? O.apply(window, arguments) : Reflect.construct(O, arguments); };
 });
 var sb = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
 if (sb) navigator.sendBeacon = function () { window.__writes.push('net.beacon'); return sb.apply(null, arguments); };
 """
 results = []
+
+
 def check(name, cond, detail=""):
-    results.append((name, bool(cond), detail))
+    results.append((name, bool(cond)))
     print(("PASS  " if cond else "FAIL  ") + name + (("  -> " + str(detail)) if detail and not cond else ""))
-def lines(page):
-    txt = page.locator(".screen:not([hidden])").inner_text()
-    return [l.strip() for l in txt.splitlines() if l.strip()]
-def new_page(browser, w, h, scheme="light"):
-    ctx = browser.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, device_scale_factor=2 if w < 500 else 1)
+
+
+def lines(loc):
+    return [l.strip() for l in loc.inner_text().splitlines() if l.strip()]
+
+
+def new_page(browser, w, h, scheme="light", url=URL, **kw):
+    ctx = browser.new_context(viewport={"width": w, "height": h}, color_scheme=scheme, device_scale_factor=2 if w < 500 else 1, **kw)
     ctx.add_init_script(INIT)
     page = ctx.new_page()
     reqs = []
     page.on("request", lambda r: reqs.append(r.url))
-    page.goto(URL)
+    page.goto(url)
     reqs.clear()  # ignore the load of the file itself
     return ctx, page, reqs
+
+
+def st(page, expr):
+    return page.evaluate("__challengeState." + expr)
+
+
 def no_overflow(page):
     return page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def small_targets(page):
+    return page.evaluate("""Array.from(document.querySelectorAll('button, a.next, a.safety-link'))
+        .filter(b => b.offsetParent).map(b => [b.textContent.trim().slice(0, 24), b.getBoundingClientRect()])
+        .filter(([t, r]) => r.height < 44 || r.width < 44).map(([t]) => t)""")
+
+
+def common(page, label):
+    check(f"{label}: Quick Exit + hotline footer visible",
+          page.locator("#quick-exit").is_visible() and "In danger?" in page.locator("footer.hotline").inner_text())
+    check(f"{label}: no horizontal overflow at 360px", no_overflow(page))
+    check(f"{label}: tap targets >= 44px", small_targets(page) == [], small_targets(page))
+
+
+def to_choices(page):
+    page.locator("#start").click()
+    page.locator("#skip-pause").click()
+
+
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(executable_path=EXE) if EXE else p.chromium.launch()
+
     # ---------- functional run at 360px ----------
     ctx, page, reqs = new_page(browser, 360, 740)
-    tiles = page.locator(".tile .tile-title").all_inner_texts()
-    check("new tile sits directly below Communication Builder",
-          tiles.index("20-Second Challenge") == tiles.index("Communication Builder") + 1, tiles)
-    t = page.locator("#tile-challenge")
-    check("tile text exact",
-          [s.strip() for s in t.inner_text().splitlines() if s.strip()] ==
-          ["20-Second Challenge", "Pause before you reply.", "Only on your screen. Nothing is saved."],
-          t.inner_text())
-    check("path page: no horizontal overflow at 360px", no_overflow(page))
-    t.click()
-    check("tile opens the flow on screen 1",
-          page.locator("#view-flow").is_visible() and page.evaluate("__challengeState.screen") == 1)
-    for n in (1, 2, 3, 4):
-        check(f"screen {n} exact text", lines(page) == EXPECTED[n], lines(page))
-        check(f"screen {n}: Quick Exit + hotline footer visible",
-              page.locator("#quick-exit").is_visible() and page.locator("footer.hotline").is_visible()
-              and "In danger?" in page.locator("footer.hotline").inner_text())
-        check(f"screen {n}: Back and Skip present",
-              page.locator("#nav-back").is_visible() and page.locator("#nav-skip").is_visible())
-        check(f"screen {n}: no horizontal overflow at 360px", no_overflow(page))
-        small = page.evaluate("""Array.from(document.querySelectorAll('#view-flow button, .quick-exit'))
-            .filter(b => b.offsetParent).map(b => b.getBoundingClientRect())
-            .filter(r => r.height < 44 || r.width < 44).length""")
-        check(f"screen {n}: tap targets >= 44px", small == 0, small)
-        if n < 4:
-            page.locator("#nav-next").click()
-    check("Next is not shown on the last screen", not page.locator("#nav-next").is_visible())
-    # Back walks 4 -> 1, then leaves the flow
-    for n in (3, 2, 1):
-        page.locator("#nav-back").click()
-        check(f"Back goes to screen {n}", page.evaluate("__challengeState.screen") == n)
-    page.locator("#nav-back").click()
-    check("Back on screen 1 returns to Pick your path", page.locator("#view-path").is_visible())
-    # Skip from each of screens 1-4 closes and resets
-    for n in (1, 2, 3, 4):
-        page.locator("#tile-challenge").click()
-        for _ in range(n - 1):
-            page.locator("#nav-next").click()
-        page.locator("#nav-skip").click()
-        check(f"Skip on screen {n} closes the flow and resets",
-              page.locator("#view-path").is_visible()
-              and page.evaluate("__challengeState.screen === 0 && __challengeState.remaining === 20 && !__challengeState.running"))
-    # Next works before the timer ends; no auto-advance; reopening resets
-    page.locator("#tile-challenge").click(); page.locator("#nav-next").click()
-    page.locator("#timer-start").click()
-    page.wait_for_timeout(2300)
-    mid = page.evaluate("__challengeState.remaining")
-    check("timer is counting down after start", 16 <= mid <= 18, mid)
-    page.locator("#nav-next").click()
-    check("Next works before the timer ends", page.evaluate("__challengeState.screen") == 3)
-    page.keyboard.press("Escape")
-    page.locator("#tile-challenge").click()
-    check("closing resets: reopens on screen 1", page.evaluate("__challengeState.screen") == 1)
-    page.locator("#nav-next").click()
-    check("closing resets: timer back to 20, not running",
-          page.locator("#timer-num").inner_text() == "20" and not page.evaluate("__challengeState.running"))
-    # Full countdown 20 -> 0, with announcements only at 20, 10, 0
+    check("opens on the banner", page.locator("#view-banner").is_visible() and not page.locator("#view-flow").is_visible())
+    check("banner text exact", lines(page.locator("#view-banner")) == BANNER, lines(page.locator("#view-banner")))
+    check("top line reads SA COPARENTS / THE 20-SECOND CHALLENGE",
+          [l.upper() for l in lines(page.locator(".brand"))] == ["SA COPARENTS", "THE 20-SECOND CHALLENGE"], lines(page.locator(".brand")))
+    check("preview: six marked photo spaces, no images loaded",
+          page.locator(".photo.is-space").count() == 6 and page.locator("img").count() == 0)
+    common(page, "banner")
+
+    # The pause: full countdown 20 -> 0, then the replies appear.
     page.evaluate("""() => {
       window.__seen = []; window.__said = [];
       new MutationObserver(() => __seen.push(Number(document.getElementById('timer-num').textContent)))
@@ -126,73 +126,160 @@ with sync_playwright() as p:
         .observe(document.getElementById('timer-live'), {childList: true, characterData: true, subtree: true});
     }""")
     t0 = time.time()
-    page.locator("#timer-start").click()
-    check("Start button shows a non-colour 'busy' state (aria-disabled)",
-          page.locator("#timer-start").get_attribute("aria-disabled") == "true")
-    page.wait_for_function("__challengeState.remaining === 0", timeout=30000)
+    page.locator("#start").click()
+    check("button opens screen 1 with the pause running",
+          page.locator("#view-flow").is_visible() and st(page, "screen") == 1 and st(page, "phase") == "pause" and st(page, "running"))
+    check("screen 1 text exact (pause)",
+          lines(page.locator('.screen[data-screen="1"]')) == ["You just received a text from your co-parent.", INCOMING,
+                                                              "Pause. Reflect. Think about your child.", "20", "Skip the pause"],
+          lines(page.locator('.screen[data-screen="1"]')))
+    check("replies are hidden during the pause", not page.locator("#choose").is_visible() and not page.locator("#nav-next").is_visible())
+    check("step label 1 of 4", page.locator("#step-label").inner_text() == "1 of 4")
+    common(page, "screen 1 (pause)")
+    page.wait_for_function("__challengeState.phase === 'choose'", timeout=30000)
     elapsed = time.time() - t0
     seen = [20] + page.evaluate("__seen")
     dedup = [v for i, v in enumerate(seen) if i == 0 or v != seen[i - 1]]
     check("timer counts 20 to 0, every second", dedup == list(range(20, -1, -1)), dedup)
     check("countdown takes ~20 seconds", 19.5 <= elapsed <= 21.5, round(elapsed, 2))
-    check('"Take a breath." shown at 0', page.locator("#breath").inner_text() == "Take a breath.")
-    said = page.evaluate("__said")
-    check("screen reader announcements only at 20, 10 and 0",
-          said == ["20 seconds", "10 seconds", "Take a breath."], said)
-    page.wait_for_timeout(2500)
-    check("does not auto-advance at 0", page.evaluate("__challengeState.screen") == 2)
-    page.screenshot(path=str(SHOTS / "screen-2-timer-done-390.png")) if False else None
-    # Final buttons
-    page.locator("#nav-next").click(); page.locator("#nav-next").click()
-    page.locator("#final-comm").click()
-    check('"Open the Communication Builder" opens it and resets the flow',
-          page.locator("#view-comm").is_visible() and page.evaluate("__challengeState.screen") == 0)
-    page.locator("#comm-back").click()
-    page.locator("#tile-challenge").click()
-    for _ in range(3): page.locator("#nav-next").click()
-    page.locator("#final-path").click()
-    check('"Back to Pick your path" returns and resets',
-          page.locator("#view-path").is_visible() and page.evaluate("__challengeState.screen") == 0)
+    check("screen reader hears only '20 seconds' and '10 seconds'", page.evaluate("__said") == ["20 seconds", "10 seconds"], page.evaluate("__said"))
+    check("replies appear when the pause ends, timer stopped",
+          page.locator("#choose").is_visible() and not page.locator("#pause").is_visible() and not st(page, "running"))
+    check("focus moves to 'How would you respond?'", page.evaluate("document.activeElement.id") == "choose-title")
+    check("screen 1 text exact (choices)",
+          lines(page.locator('.screen[data-screen="1"]')) == ["You just received a text from your co-parent.", INCOMING,
+                                                              "How would you respond?"] + REPLIES,
+          lines(page.locator('.screen[data-screen="1"]')))
+    check("Next stays hidden until a reply is chosen", not page.locator("#nav-next").is_visible())
+    common(page, "screen 1 (choices)")
+
+    # Each reply -> its path, its place on the meter.
+    for i, (zone, line, card, levels) in enumerate(LEANS):
+        page.locator(f'[data-testid="reply-{i + 1}"]').click()
+        check(f"reply {i + 1}: goes to screen 2", st(page, "screen") == 2 and st(page, "choice") == i)
+        check(f"reply {i + 1}: screen 2 shows the reply and '{line}'",
+              lines(page.locator(".your-reply")) == ["YOUR REPLY", "“" + REPLIES[i] + "”", line], lines(page.locator(".your-reply")))
+        badges = {k: page.locator(f'.path[data-path="{k}"] .badge').is_visible() for k in ("reactive", "proactive")}
+        check(f"reply {i + 1}: 'Your reply leans here' on {card or 'neither path'}", badges == {"reactive": card == "reactive", "proactive": card == "proactive"}, badges)
+        if i == 0:
+            check("screen 2 text exact",
+                  lines(page.locator('.screen[data-screen="2"]')) == ["20 Seconds. Two Choices. Two Different Outcomes.", "YOUR REPLY",
+                      "“" + REPLIES[0] + "”", line, PATHS[0], "Your reply leans here"] + PATHS[1:] + ["Possible outcomes, not guaranteed results."],
+                  lines(page.locator('.screen[data-screen="2"]')))
+            common(page, "screen 2")
+        page.locator("#nav-next").click()
+        check(f"reply {i + 1}: meter marks {zone} in words, not only colour",
+              lines(page.locator("#zones li.on")) == ["Your reply", zone] and page.locator("#zones .pin:visible").count() == 1
+              and page.locator("#zones li[aria-current]").count() == 1, lines(page.locator("#zones")))
+        check(f"reply {i + 1}: meter levels {levels}", page.locator(".impact-level").all_inner_texts() == levels,
+              page.locator(".impact-level").all_inner_texts())
+        pips = page.evaluate("Array.from(document.querySelectorAll('#impact li')).map(r => r.querySelectorAll('.pips i.on').length)")
+        check(f"reply {i + 1}: meter bars match the words", pips == [{"Lower": 1, "Medium": 2, "Higher": 3}[x] for x in levels], pips)
+        if i == 0:
+            check("screen 3 text exact",
+                  lines(page.locator('.screen[data-screen="3"]')) == ["Conflict Impact Meter", "Your reply", "Reactive", "Neutral", "Proactive",
+                      ROWS[0], "Higher", ROWS[1], "Higher", ROWS[2], "Lower", ROWS[3], "Lower", METER_NOTE, "Try another reply"],
+                  lines(page.locator('.screen[data-screen="3"]')))
+            common(page, "screen 3")
+        page.locator("#try-another").click()
+        check(f"reply {i + 1}: 'Try another reply' returns to the choices with no new countdown",
+              st(page, "screen") == 1 and st(page, "phase") == "choose" and not st(page, "running") and page.locator("#choose").is_visible())
+        check(f"reply {i + 1}: the chosen reply is marked",
+              [b.get_attribute("aria-pressed") for b in page.locator(".reply").all()] == ["true" if n == i else "false" for n in range(3)])
+
+    # Screen 4 + navigation
+    check("Next shows on screen 1 once a reply is chosen", page.locator("#nav-next").is_visible())
+    for _ in range(3):
+        page.locator("#nav-next").click()
+    check("screen 4 text exact", lines(page.locator('.screen[data-screen="4"]')) == NEXT, lines(page.locator('.screen[data-screen="4"]')))
+    check("step label 4 of 4, Next hidden, 'Try the challenge again' shown",
+          page.locator("#step-label").inner_text() == "4 of 4" and not page.locator("#nav-next").is_visible() and page.locator("#nav-again").is_visible())
+    for tid, href in LINKS.items():
+        a = page.locator(f'[data-testid="{tid}"]')
+        check(f"{tid} -> {href} in a new tab", a.get_attribute("href") == href and a.get_attribute("target") == "_blank" and a.get_attribute("rel") == "noopener")
+    common(page, "screen 4")
+    for n in (3, 2, 1):
+        page.locator("#nav-back").click()
+        check(f"Back goes to screen {n}", st(page, "screen") == n)
+    check("Back to screen 1 shows the choices, not a new countdown", st(page, "phase") == "choose" and not st(page, "running"))
+    page.locator("#nav-back").click()
+    check("Back on screen 1 returns to the banner and resets",
+          page.locator("#view-banner").is_visible() and st(page, "screen") == 0 and st(page, "choice") is None)
+    to_choices(page)
+    check("Skip the pause shows the replies at once", st(page, "phase") == "choose" and not st(page, "running") and page.locator("#choose").is_visible())
+    check("a new run starts with no reply marked", page.locator('.reply[aria-pressed="true"]').count() == 0)
+    page.locator('[data-testid="reply-3"]').click()
+    for _ in range(2):
+        page.locator("#nav-next").click()
+    page.locator("#nav-again").click()
+    check("'Try the challenge again' restarts at the pause with no reply chosen",
+          st(page, "screen") == 1 and st(page, "phase") == "pause" and st(page, "running") and st(page, "choice") is None
+          and page.locator("#timer-num").inner_text() == "20")
+    page.wait_for_timeout(2300)
+    check("countdown is running after a restart", 16 <= st(page, "remaining") <= 18, st(page, "remaining"))
+    page.keyboard.press("Escape")
+    check("Escape closes to the banner and stops the timer",
+          page.locator("#view-banner").is_visible() and not st(page, "running") and st(page, "remaining") == 20)
+
     # Privacy
-    check("no network requests during the flow", reqs == [], reqs)
+    check("no network requests during the whole run", reqs == [], reqs)
     check("no storage / cookie / network API calls", page.evaluate("__writes") == [], page.evaluate("__writes"))
     check("localStorage, sessionStorage and cookies are empty",
           page.evaluate("localStorage.length === 0 && sessionStorage.length === 0 && document.cookie === ''"))
-    html = (ROOT / "20-second-challenge-preview.html").read_text()
+    html = FILE.read_text()
     check("no external scripts, styles, fonts or images in the file",
           all(s not in html for s in ("<script src", "<link", "@import", "url(", "<img", "@font-face")))
     ctx.close()
+
     # ---------- reduced motion ----------
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
-    page = ctx.new_page(); page.goto(URL)
-    page.locator("#tile-challenge").click(); page.locator("#nav-next").click()
-    check("reduced motion: ring has no transition or animation",
-          page.evaluate("""(() => { var s = getComputedStyle(document.getElementById('ring-bar'));
-              return (s.transitionDuration === '0s' || s.transitionProperty === 'none') && s.animationName === 'none'; })()"""))
+    page = ctx.new_page()
+    page.goto(URL)
+    page.locator("#start").click()
+    check("reduced motion: no transitions or animations",
+          page.evaluate("""['#ring-bar', '.screen:not([hidden])', '#view-flow'].every(function (sel) {
+              var s = getComputedStyle(document.querySelector(sel));
+              return (s.transitionDuration === '0s' || s.transitionProperty === 'none') && s.animationName === 'none'; })"""))
     ctx.close()
+
+    # ---------- a different scenario each day, once there is more than one ----------
+    two = ROOT / "tests" / "_two_scenarios.html"
+    two.write_text(html.replace("var SCENARIOS = [", 'var SCENARIOS = [{ text: "SECOND", replies: [{ text: "x", lean: "neutral" }] },', 1))
+    shown = []
+    for d in (20000, 20001, 20002):
+        ctx = browser.new_context()
+        ctx.add_init_script(f"Date.now = function () {{ return {d} * 864e5 + 3600e3; }}; Date.prototype.getTimezoneOffset = function () {{ return 0; }};")
+        page = ctx.new_page()
+        page.goto(two.as_uri())
+        shown.append(page.locator("#incoming").inner_text())
+        ctx.close()
+    two.unlink()
+    check("with two scenarios, the text changes from one day to the next", shown == ["SECOND", INCOMING, "SECOND"], shown)
+
     # ---------- screenshots ----------
     for label, w, h, scheme in (("390", 390, 844, "light"), ("desktop", 1280, 800, "light"), ("390-dark", 390, 844, "dark")):
         ctx, page, reqs = new_page(browser, w, h, scheme)
-        check(f"renders at {label}: path page, no overflow", no_overflow(page))
-        page.screenshot(path=str(SHOTS / f"path-{label}.png"), full_page=True)
-        page.locator("#tile-challenge").click()
-        for n in (1, 2, 3, 4):
-            check(f"renders at {label}: screen {n} visible, no overflow",
-                  page.locator(f'.screen[data-screen="{n}"]').is_visible() and no_overflow(page))
-            page.screenshot(path=str(SHOTS / f"screen-{n}-{label}.png"), full_page=True)
-            if n < 4: page.locator("#nav-next").click()
+
+        def shot(name, ok):
+            page.wait_for_timeout(700)
+            check(f"renders at {label}: {name}, no overflow", ok and no_overflow(page))
+            page.screenshot(path=str(SHOTS / f"{name}-{label}.png"), full_page=True)
+
+        shot("0-banner", page.locator("#view-banner").is_visible())
+        page.locator("#start").click()
+        page.wait_for_timeout(6000)
+        shot("1-pause", page.locator("#pause").is_visible())
+        page.locator("#skip-pause").click()
+        shot("1-choices", page.locator("#choose").is_visible())
+        page.locator('[data-testid="reply-3"]').click()
+        shot("2-futures", page.locator('.screen[data-screen="2"]').is_visible())
+        page.locator("#nav-next").click()
+        shot("3-meter", page.locator('.screen[data-screen="3"]').is_visible())
+        page.locator("#nav-next").click()
+        shot("4-next", page.locator('.screen[data-screen="4"]').is_visible())
         ctx.close()
-    # timer finished state, 390
-    ctx, page, reqs = new_page(browser, 390, 844)
-    page.locator("#tile-challenge").click(); page.locator("#nav-next").click()
-    page.locator("#timer-start").click()
-    page.wait_for_timeout(8300)
-    page.screenshot(path=str(SHOTS / "screen-2-running-390.png"), full_page=True)
-    page.wait_for_function("__challengeState.remaining === 0", timeout=30000)
-    page.wait_for_timeout(1200)
-    page.screenshot(path=str(SHOTS / "screen-2-done-390.png"), full_page=True)
-    ctx.close()
     browser.close()
+
 failed = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed")
 sys.exit(1 if failed else 0)
