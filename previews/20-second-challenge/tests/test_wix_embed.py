@@ -10,6 +10,11 @@ SHOTS = ROOT / "screenshots"
 EXE = next((p for p in ("/usr/lib/chromium/chromium", "/usr/bin/chromium") if os.path.exists(p)), None)
 SANDBOX = "allow-same-origin allow-forms allow-popups allow-scripts allow-pointer-lock"  # Wix's documented flags
 KEYS = ("banner", "reactive", "proactive", "communication", "strengths", "agreement")
+MINE = "Running about 15 minutes behind. I will text when I am close."
+# The longest reply the box allows (240 characters), to size the Wix box for the worst case.
+LONGEST = ("I am sorry, I am running about fifteen minutes behind because of traffic on the highway. I will text you as soon as "
+           "I am ten minutes away so you both know when to expect me, and I will make sure the handover is quick and calm for her today.")
+assert len(LONGEST) == 240, len(LONGEST)
 
 
 def stand_in(n):
@@ -65,26 +70,22 @@ def popup_url(ctx, action):
     return url
 
 
-def to_screen(f, n, reply=1):
-    """From the banner to screen n (1 = the choices)."""
+def to_futures(f, reply=1):
     f.locator("#start").click()
     f.locator("#skip-pause").click()
-    if n > 1:
-        f.locator(f'[data-testid="reply-{reply}"]').click()
-    for _ in range(n - 2):
-        f.locator("#nav-next").click()
+    f.locator(f'[data-testid="reply-{reply}"]').click()
 
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=EXE) if EXE else p.chromium.launch()
 
     # ---------- as pasted today: no photo links yet ----------
-    ctx = browser.new_context(viewport={"width": 390, "height": 1100})
+    ctx = browser.new_context(viewport={"width": 390, "height": 1150})
     ctx.route("https://**/*", lambda r: r.fulfill(status=200, body="<p>ok</p>", content_type="text/html"))
     page = ctx.new_page()
     reqs = []
     page.on("request", lambda r: reqs.append(r.url))
-    page.goto(harness(FILE, 1100).as_uri())
+    page.goto(harness(FILE, 1150).as_uri())
     f = frame(page)
     reqs.clear()
     check("inside Wix: preview note hidden", not f.locator("#preview-badge").is_visible())
@@ -103,21 +104,31 @@ with sync_playwright() as p:
     f.locator("#nav-next").click()
     check("meter works inside Wix (reply 2 = Neutral)", f.locator("#zones li.on .zone-name").inner_text() == "Neutral")
     f.locator("#nav-next").click()
+    f.locator("#own-text").press_sequentially(MINE)
+    f.locator("#own-compare").click()
+    check("typing a reply works inside Wix and shows beside the example",
+          f.locator("#own-shown").inner_text() == "“" + MINE + "”" and f.locator("#example-shown").is_visible())
+    f.locator('[data-testid="check-2"]').check()
+    check("self-check boxes tick inside Wix", f.locator('[data-testid="check-2"]').is_checked())
+    f.locator("#nav-next").click()
     for tid, path in (("next-communication", "/communication-builder"), ("next-strengths", "/self-journey"),
                       ("next-agreement", "/mediation"), ("next-safety-link", "/safety-first")):
         url = popup_url(ctx, lambda: f.locator(f'[data-testid="{tid}"]').click())
         check(f"{tid} opens sacoparents.com{path} in a new tab", url == "https://www.sacoparents.com" + path, url)
-        check(f"{tid}: the challenge stays where it was", f.locator('.screen[data-screen="4"]').is_visible())
-    check("no requests made by the box itself", [u for u in reqs if "sacoparents.com" not in u] == [], reqs)
+        check(f"{tid}: the challenge stays where it was", f.locator('.screen[data-screen="5"]').is_visible())
+    sent = [u for u in reqs if "sacoparents.com" not in u]
+    check("no requests made by the box itself", sent == [], sent)
+    check("the typed reply is in no web address", not any("15" in u or "minutes" in u for u in reqs), reqs)
     url = popup_url(ctx, lambda: f.locator("#quick-exit").click())
     check("Quick Exit opens a neutral site in a new tab", url.startswith("https://www.google.com/"), url)
-    check("Quick Exit empties the challenge box", f.locator("body").inner_text().strip() == "")
+    check("Quick Exit empties the challenge box, typed reply included",
+          f.locator("body").inner_text().strip() == "" and f.locator("textarea").count() == 0)
     ctx.close()
 
     # ---------- with photo links filled in ----------
-    ctx = browser.new_context(viewport={"width": 390, "height": 1100})
+    ctx = browser.new_context(viewport={"width": 390, "height": 1150})
     page = ctx.new_page()
-    page.goto(harness(PHOTO_FILE, 1100).as_uri())
+    page.goto(harness(PHOTO_FILE, 1150).as_uri())
     f = frame(page)
     check("with photo links: six photos, none left as a marked space",
           f.locator(".photo img").count() == 6 and f.locator(".photo.is-space").count() == 0)
@@ -126,26 +137,32 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- screenshots inside the box ----------
-    for label, w, h in (("390", 390, 1040), ("desktop", 1280, 800)):
+    for label, w, h in (("390", 390, 1150), ("desktop", 1280, 860)):
         for variant, src in (("photos", PHOTO_FILE), ("nophotos", FILE)):
             ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1)
             page = ctx.new_page()
             page.goto(harness(src, h).as_uri())
             f = frame(page)
-            page.wait_for_timeout(600)
-            page.screenshot(path=str(SHOTS / f"wix-{variant}-0-banner-{label}.png"))
-            to_screen(f, 2, reply=1)
-            page.wait_for_timeout(600)
-            page.screenshot(path=str(SHOTS / f"wix-{variant}-2-futures-{label}.png"))
+
+            def shot(name):
+                page.wait_for_timeout(600)
+                page.screenshot(path=str(SHOTS / f"wix-{variant}-{name}-{label}.png"))
+
+            shot("0-banner")
+            to_futures(f)
+            shot("2-futures")
             f.locator("#nav-next").click()
             f.locator("#nav-next").click()
-            page.wait_for_timeout(600)
-            page.screenshot(path=str(SHOTS / f"wix-{variant}-4-next-{label}.png"))
+            f.locator("#own-text").fill(MINE)
+            f.locator("#own-compare").click()
+            shot("4-compare")
+            f.locator("#nav-next").click()
+            shot("5-next")
             ctx.close()
 
     # ---------- height Wix needs so nothing scrolls inside the box ----------
     for variant, src in (("with photos", PHOTO_FILE), ("no photos yet", FILE)):
-        print(f"\nBox height needed, {variant} (px):")
+        print(f"\nBox height needed, {variant} (px). 'compare' and 'next' use the longest reply allowed:")
         for w in (320, 360, 390, 430, 560, 768, 1024, 1280):
             ctx = browser.new_context(viewport={"width": w, "height": 400})
             page = ctx.new_page()
@@ -161,6 +178,11 @@ with sync_playwright() as p:
             hs["futures"] = tall()
             f.locator("#nav-next").click()
             hs["meter"] = tall()
+            f.locator("#nav-next").click()
+            f.locator("#own-text").fill(LONGEST)
+            hs["write"] = tall()
+            f.locator("#own-compare").click()
+            hs["compare"] = tall()
             f.locator("#nav-next").click()
             hs["next"] = tall()
             print(f"  width {w}: tallest {max(hs.values())}  {hs}")

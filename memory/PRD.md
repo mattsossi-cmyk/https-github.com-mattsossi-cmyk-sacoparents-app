@@ -502,6 +502,25 @@ See `test_credentials.md`.
   Tests: tests/test_flow.py 101/101, tests/test_wix_embed.py 21/21 (simulated Wix sandbox, NOT live Wix).
   Box heights with photos: phones ~1080, tablet ~950, desktop ~850. Without photos: ~990 / ~860 / ~740.
   NOT done: other 29 scenarios, usage counting, marketing campaign items. Temp download copy (.txt) updated to this version.
+- 2026-12-04 (later still): "Write Your Own" added to the Wix challenge (user confirmed after I checked, because they had
+  said not to act on suggestion chips). User ticked ALL placements and BOTH result options, so I combined them:
+  challenge is now 5 steps (1 text+pause+choices, 2 futures, 3 meter, 4 write your own, 5 what's next).
+  Step 4: text box (240 chars, autocomplete off, spellcheck off) -> "See it beside the example" shows the reply beside the
+  scenario's proactive reply + a 4-question self-check (tick boxes, no score) + "Edit my reply". Step can be skipped.
+  Step 1 has a fourth choice "Write my own reply" that jumps to step 4 (typed replies are never put on the paths/meter;
+  Back from 4 returns to 1 on that route). Step 5 has a row above the cards: invitation + "Write my own reply", or the
+  parent's reply + "See it beside the example". Typed text lives in memory only; wiped on Back-to-banner, Escape, "Try the
+  challenge again" and Quick Exit. Escape is ignored while the cursor is in the text box. Each scenario now NEEDS one
+  "proactive" reply (it is the example).
+  Wording I added (user to approve): "Write my own reply", "Now try it in your own words.", "Your reply", "Practice only.
+  Nothing you type is saved or sent to anyone.", "N characters left", "See it beside the example", "Type your reply first.",
+  "The proactive example", "A quick self-check", "Tick each one you can say yes to.", the four questions (information the
+  other parent needs / leaves out blame and name-calling / keeps the focus on your child / short enough to read in a few
+  seconds), "For your own reflection. Nothing is scored or saved.", "Edit my reply", "Want to say it in your own words?".
+  Tests: test_flow.py 149/149, test_wix_embed.py 24/24 (simulated Wix sandbox, NOT live Wix). Download copy (.txt) updated.
+  Box heights now (longest reply): phones ~1210, tablet ~950, desktop ~950 with photos; ~1210 / ~900 / ~850 without.
+- 2026-12-04: user asked "what are the pop ups we created for sadivorcenow.com". Searched files, memory, git history and the
+  102 uploads: NOTHING for sadivorcenow.com exists in this project (only the user's own campaign note mentions the site).
 - ON HOLD: "My Co-Parenting Level" tracker (app, preview only, never deploy until the user says "deploy"). Step 1 report was
   given; waiting for the user to say (1) which result is the level: Co-Parenting Assessment overall rating (Excellent /
   Building / Early Progress, history in cp_report_history) vs Self-Assessment bands, and (2) which journey step list to show.

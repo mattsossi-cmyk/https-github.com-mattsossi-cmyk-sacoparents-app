@@ -119,6 +119,9 @@
   .reply:active { transform: scale(.99); }
   .reply[aria-pressed="true"] { border-color: var(--brand); background: var(--wash); }
   .reply[aria-pressed="true"]::after { content: "Chosen"; flex: none; padding: 2px 8px; border-radius: 999px; background: var(--brand); color: var(--brand-ink); font-size: 11px; font-weight: 800; }
+  .reply-own { justify-content: flex-start; border-style: dashed; border-color: var(--ring); color: var(--brand); font-weight: 800; animation-delay: 270ms; }
+  .reply-own svg { flex: none; }
+  .reply-own::after { margin-left: auto; }
 
   .your-reply { margin: 0 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--wash); font-size: 15px; color: var(--muted); }
   .your-reply span { display: block; }
@@ -156,6 +159,30 @@
   .impact-level { font-size: 13px; text-align: right; }
   .meter-actions { margin-top: 16px; }
 
+  .own-write { display: grid; gap: 16px; }
+  .field-label { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 800; }
+  .own-text { display: block; width: 100%; min-height: 124px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; font-size: 17px; line-height: 1.4; resize: vertical; transition: border-color .15s ease; }
+  .own-text:focus { border-color: var(--ring); }
+  .field-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 6px 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
+  .field-meta span:last-child { font-variant-numeric: tabular-nums; }
+  .hint { min-height: 21px; margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--warm); }
+  .pair { display: grid; gap: 12px; }
+  .pair .yr-label { display: block; margin: 0 0 4px; }
+  .pair .bubble { max-width: none; border-width: 2px; border-radius: 20px 20px 6px 20px; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.mine { background: var(--card); border-color: var(--brand); }
+  .bubble.example { background: var(--calm-wash); border-color: var(--calm-line); }
+  .checks { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+  .checks legend { padding: 0; font-size: 16px; font-weight: 800; }
+  .checks-help { margin: 2px 0 10px; font-size: 14px; color: var(--muted); }
+  .check-list { display: grid; gap: 8px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: 12px; background: var(--wash); font-size: 15.5px; line-height: 1.3; cursor: pointer; }
+  .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+  .own-actions { margin-top: 14px; }
+  .own-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 12px; border: 2px dashed var(--line); border-radius: 18px; }
+  .own-row p { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: 15px; }
+  .own-row span { display: block; }
+  .own-row .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-family: var(--serif); font-size: 17px; line-height: 1.35; }
+
   .nexts { display: grid; gap: 10px; }
   .next { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--line); border-radius: 18px; background: var(--card); text-decoration: none; transition: background-color .15s ease, border-color .15s ease, transform .15s ease; }
   .next:hover { background: var(--wash); border-color: var(--ring); }
@@ -185,6 +212,10 @@
     .brand { flex-direction: row; gap: .5em; font-size: 12px; }
     .brand-sep { display: inline; }
   }
+  @media (min-width: 700px) {
+    .pair { grid-template-columns: 1fr 1fr; gap: 16px; }
+    .check-list { grid-template-columns: 1fr 1fr; }
+  }
   @media (min-width: 860px) {
     main { padding: 28px 24px; }
     .hero { flex: none; margin-block: auto; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
@@ -200,6 +231,7 @@
     .flow { padding: 28px 32px; }
     .screen[data-screen="1"] { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
     .meter-grid { grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+    .own-write { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
     .nexts { grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .next { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
     .next .photo { width: 100%; height: 130px; border-radius: 0; }
@@ -244,8 +276,8 @@
 
   <section id="view-flow" class="flow" hidden aria-label="The 20-Second Challenge" data-testid="view-flow">
     <div class="flow-top">
-      <div class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-      <span class="step-label" id="step-label" data-testid="step-label">1 of 4</span>
+      <div class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <span class="step-label" id="step-label" data-testid="step-label">1 of 5</span>
     </div>
 
     <section class="screen" data-screen="1" hidden aria-labelledby="s1-title">
@@ -264,7 +296,9 @@
         </div>
         <div class="choose" id="choose" hidden data-testid="choose">
           <h3 id="choose-title" tabindex="-1">How would you respond?</h3>
-          <div class="replies" id="replies" role="group" aria-labelledby="choose-title"></div>
+          <div class="replies" id="replies" role="group" aria-labelledby="choose-title">
+            <button type="button" class="reply reply-own" id="write-own" aria-pressed="false" data-testid="reply-own"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Write my own reply</button>
+          </div>
         </div>
       </div>
     </section>
@@ -333,7 +367,45 @@
     </section>
 
     <section class="screen" data-screen="4" hidden aria-labelledby="s4-title">
-      <h2 id="s4-title" tabindex="-1">You’ve taken the first step. What’s next?</h2>
+      <h2 id="s4-title" tabindex="-1">Now try it in your own words.</h2>
+      <div class="own-write" id="own-write" data-testid="own-write">
+        <p class="bubble" id="incoming-again" data-testid="incoming-again"></p>
+        <div>
+          <label class="field-label" for="own-text">Your reply</label>
+          <textarea class="own-text" id="own-text" rows="4" maxlength="240" autocomplete="off" spellcheck="false" aria-describedby="own-note" data-testid="own-text"></textarea>
+          <p class="field-meta"><span id="own-note">Practice only. Nothing you type is saved or sent to anyone.</span><span id="own-count" data-testid="own-count"></span></p>
+          <button type="button" class="btn btn-primary" id="own-compare" data-testid="own-compare">See it beside the example</button>
+          <p class="hint" id="own-hint" aria-live="polite" data-testid="own-hint"></p>
+        </div>
+      </div>
+      <div id="own-result" hidden data-testid="own-result">
+        <div class="pair">
+          <div><span class="yr-label">Your reply</span><p class="bubble mine" id="own-shown" data-testid="own-shown"></p></div>
+          <div><span class="yr-label">The proactive example</span><p class="bubble example" id="example-shown" data-testid="example-shown"></p></div>
+        </div>
+        <fieldset class="checks" data-testid="self-check">
+          <legend>A quick self-check</legend>
+          <p class="checks-help">Tick each one you can say yes to.</p>
+          <div class="check-list">
+            <label class="check"><input type="checkbox" data-testid="check-1"><span>Does it give the information the other parent needs?</span></label>
+            <label class="check"><input type="checkbox" data-testid="check-2"><span>Does it leave out blame and name-calling?</span></label>
+            <label class="check"><input type="checkbox" data-testid="check-3"><span>Does it keep the focus on your child?</span></label>
+            <label class="check"><input type="checkbox" data-testid="check-4"><span>Is it short enough to read in a few seconds?</span></label>
+          </div>
+        </fieldset>
+        <p class="fine" data-testid="check-note">For your own reflection. Nothing is scored or saved.</p>
+        <div class="own-actions">
+          <button type="button" class="btn btn-ghost" id="own-edit" data-testid="own-edit">Edit my reply</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="5" hidden aria-labelledby="s5-title">
+      <h2 id="s5-title" tabindex="-1">You’ve taken the first step. What’s next?</h2>
+      <div class="own-row" data-testid="own-row">
+        <p><span class="yr-label" id="own-row-label" hidden>Your reply</span><span id="own-row-quote" data-testid="own-row-quote"></span></p>
+        <button type="button" class="btn btn-ghost" id="own-row-btn" data-testid="own-row-btn"></button>
+      </div>
       <div class="nexts">
         <a class="next" href="https://www.sacoparents.com/communication-builder" target="_blank" rel="noopener" data-testid="next-communication">
           <span class="photo" data-photo="communication" data-label="Photo 4"></span>
@@ -414,6 +486,7 @@
   };
 
   // One scenario for now. Add more to this list and a different one shows each day.
+  // Each needs one "proactive" reply: it is the example shown on the write-your-own step.
   var SCENARIOS = [
     {
       text: "You’re late again. You obviously don’t care about anyone’s schedule except your own.",
@@ -432,7 +505,7 @@
   };
   var LEVEL_WORDS = ["", "Lower", "Medium", "Higher"];
 
-  var state = { view: "banner", screen: 0, phase: "pause", remaining: TOTAL, running: false, choice: null };
+  var state = { view: "banner", screen: 0, phase: "pause", remaining: TOTAL, running: false, choice: null, own: "", compared: false };
   window.__challengeState = state;
 
   function $(id) { return document.getElementById(id); }
@@ -443,6 +516,7 @@
   var banner = $("view-banner"), flow = $("view-flow");
   var screens = all(".screen"), dots = all(".dot");
   var ring = $("ring-bar"), num = $("timer-num"), live = $("timer-live");
+  var ownText = $("own-text"), ownButton = $("write-own");
   var CIRC = 2 * Math.PI * 52;
   var timerId = null, t0 = 0;
   ring.style.strokeDasharray = String(CIRC);
@@ -463,6 +537,8 @@
   });
 
   $("incoming").textContent = scenario.text;
+  $("incoming-again").textContent = scenario.text;
+  $("example-shown").textContent = "“" + scenario.replies.filter(function (r) { return r.lean === "proactive"; })[0].text + "”";
   var replyButtons = scenario.replies.map(function (r, i) {
     var b = document.createElement("button");
     b.type = "button";
@@ -472,7 +548,7 @@
     b.style.animationDelay = i * 90 + "ms";
     b.textContent = r.text;
     b.addEventListener("click", function () { choose(i); });
-    $("replies").appendChild(b);
+    $("replies").insertBefore(b, ownButton);
     return b;
   });
 
@@ -508,8 +584,8 @@
   }
 
   function paintNav() {
-    $("nav-next").hidden = state.screen === 4 || (state.screen === 1 && (state.phase === "pause" || state.choice === null));
-    $("nav-again").hidden = state.screen !== 4;
+    $("nav-next").hidden = state.screen === 5 || (state.screen === 1 && (state.phase === "pause" || state.choice === null));
+    $("nav-again").hidden = state.screen !== 5;
   }
   function setPhase(phase) {
     state.phase = phase;
@@ -526,8 +602,9 @@
   }
 
   function paintChoice() {
-    var reply = state.choice === null ? null : scenario.replies[state.choice];
+    var reply = typeof state.choice === "number" ? scenario.replies[state.choice] : null;
     replyButtons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === state.choice)); });
+    ownButton.setAttribute("aria-pressed", String(state.choice === "own"));
     if (!reply) return;
     var lean = LEANS[reply.lean];
     $("chosen-text").textContent = "“" + reply.text + "”";
@@ -550,6 +627,31 @@
     });
   }
 
+  // The typed reply lives only in this page's memory: never stored, never sent, wiped on every restart and on Quick Exit.
+  function paintOwn() {
+    var has = state.own !== "";
+    var quoted = "“" + state.own + "”";
+    $("own-write").hidden = has && state.compared;
+    $("own-result").hidden = !(has && state.compared);
+    $("own-count").textContent = ownText.maxLength - ownText.value.length + " characters left";
+    $("own-shown").textContent = has ? quoted : "";
+    $("own-row-label").hidden = !has;
+    $("own-row-quote").textContent = has ? quoted : "Want to say it in your own words?";
+    $("own-row-quote").classList.toggle("clamp", has);
+    $("own-row-btn").textContent = has ? "See it beside the example" : "Write my own reply";
+  }
+  function clearChecks() {
+    all(".check input").forEach(function (c) { c.checked = false; });
+  }
+  function clearOwn() {
+    ownText.value = "";
+    state.own = "";
+    state.compared = false;
+    $("own-hint").textContent = "";
+    clearChecks();
+    paintOwn();
+  }
+
   function show(view) {
     state.view = view;
     banner.hidden = view !== "banner";
@@ -560,12 +662,13 @@
     state.screen = n;
     screens.forEach(function (s) { s.hidden = Number(s.getAttribute("data-screen")) !== n; });
     dots.forEach(function (d, i) { d.classList.toggle("on", i < n); });
-    $("step-label").textContent = n + " of 4";
+    $("step-label").textContent = n + " of 5";
     paintNav();
     screens[n - 1].querySelector("h2").focus();
   }
   function start() {
     state.choice = null;
+    clearOwn();
     paintChoice();
     show("flow");
     setPhase("pause");
@@ -575,7 +678,7 @@
   function choose(i) {
     state.choice = i;
     paintChoice();
-    goTo(2);
+    goTo(i === "own" ? 4 : 2);
   }
   function reset() {
     stopTimer();
@@ -584,26 +687,61 @@
     state.remaining = TOTAL;
     paintTimer();
     paintChoice();
+    clearOwn();
     show("banner");
     $("start").focus();
   }
 
+  paintOwn();
   $("start").addEventListener("click", start);
   $("skip-pause").addEventListener("click", endPause);
-  $("nav-next").addEventListener("click", function () { if (state.screen < 4) goTo(state.screen + 1); });
-  $("nav-back").addEventListener("click", function () { if (state.screen > 1) goTo(state.screen - 1); else reset(); });
+  // "Write my own reply" on step 1 goes straight to step 4: a typed reply is never placed on the paths or the meter.
+  $("nav-next").addEventListener("click", function () {
+    if (state.screen < 5) goTo(state.screen === 1 && state.choice === "own" ? 4 : state.screen + 1);
+  });
+  $("nav-back").addEventListener("click", function () {
+    if (state.screen > 1) goTo(state.screen === 4 && state.choice === "own" ? 1 : state.screen - 1);
+    else reset();
+  });
   $("nav-again").addEventListener("click", start);
+  ownButton.addEventListener("click", function () { choose("own"); });
+  ownText.addEventListener("input", function () {
+    state.own = ownText.value.trim();
+    $("own-hint").textContent = "";
+    paintOwn();
+  });
+  $("own-compare").addEventListener("click", function () {
+    if (!state.own) {
+      $("own-hint").textContent = "Type your reply first.";
+      return ownText.focus();
+    }
+    state.compared = true;
+    paintOwn();
+    $("s4-title").focus();
+  });
+  $("own-edit").addEventListener("click", function () {
+    state.compared = false;
+    clearChecks();
+    paintOwn();
+    ownText.focus();
+  });
+  $("own-row-btn").addEventListener("click", function () {
+    state.compared = state.own !== "";
+    paintOwn();
+    goTo(4);
+  });
   $("try-another").addEventListener("click", function () {
     setPhase("choose");
     goTo(1);
     $("choose-title").focus();
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && state.view === "flow") reset();
+    if (e.key === "Escape" && state.view === "flow" && e.target !== ownText) reset();
   });
   // Quick Exit: on its own page it swaps itself for a neutral one; inside Wix it opens a neutral tab and empties this box.
   $("quick-exit").addEventListener("click", function () {
     stopTimer();
+    clearOwn();
     if (!EMBEDDED) return window.location.replace(NEUTRAL);
     window.open(NEUTRAL, "_blank", "noopener");
     document.title = "";
