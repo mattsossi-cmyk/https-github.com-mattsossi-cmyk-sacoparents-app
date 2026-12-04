@@ -521,6 +521,39 @@ See `test_credentials.md`.
   Box heights now (longest reply): phones ~1210, tablet ~950, desktop ~950 with photos; ~1210 / ~900 / ~850 without.
 - 2026-12-04: user asked "what are the pop ups we created for sadivorcenow.com". Searched files, memory, git history and the
   102 uploads: NOTHING for sadivorcenow.com exists in this project (only the user's own campaign note mentions the site).
-- ON HOLD: "My Co-Parenting Level" tracker (app, preview only, never deploy until the user says "deploy"). Step 1 report was
-  given; waiting for the user to say (1) which result is the level: Co-Parenting Assessment overall rating (Excellent /
-  Building / Early Progress, history in cp_report_history) vs Self-Assessment bands, and (2) which journey step list to show.
+- 2026-12-04 (four-feature batch, PREVIEW ONLY, nothing deployed). User choices: level = Co-Parenting Assessment rating;
+  journey steps = seven Self Journey steps + the parent's own path + five-tool list (all three ticked, so all three shown);
+  share = Facebook button only, card picture only, text = slogan + site name + "I took the challenge"; scenarios = six
+  everyday topics.
+  1. APP "My Co-Parenting Level" DONE + TESTED (iteration_209: backend 7/7, frontend 100%).
+     - GET /api/coparenting-level/me (backend/coparenting_level_routes.py): owner-only, no user id in the address; 401 signed
+       out, 403 guest. Returns levels (Early / Building / Excellent Progress), history [{date, level}] newest first,
+       self_journey_reached, court (only for a court-path parent, safety step left out), tools (5).
+     - History = cp_report_history snapshots whose overall_rating is one of the three levels. The 40-question "Preview
+       Profile" also writes into that collection on another scale (Excellent/Good/Fair/Needs Improvement): LEFT OUT.
+     - Page /my-coparenting-level (frontend/src/pages/coparentingLevel/: index.jsx, LevelCard.jsx, StepList.jsx), inside
+       ProtectedRoute requireRealUser. Fourth tile door-level on "Pick your path" (JourneyShell.jsx; PathButton got an
+       `icon` option). SelfJourney30 STEPS is now a named export. Quick Exit + hotline strip + Escape reuse existing parts.
+     - No visibility change: nothing new for professionals / co-parents / admins; "Who can see my information" untouched.
+     - The app has NO dark mode (tailwind darkMode class is never switched on), so none was added.
+     - Tests: backend/tests/test_coparenting_level.py.
+  2. WIX challenge: DAILY SCENARIOS drafted, WAITING FOR APPROVAL. SCENARIOS now has 7 (Mon-Sun): 1 Late pickup (approved),
+     2 Schedule change, 3 Forgotten item, 4 Homework, 5 Sick day, 6 Bedtime, 7 Activity costs (2-7 carry `draft: true`).
+     Drafts show ONLY in the standalone preview (list of seven buttons under the challenge); inside Wix they are filtered
+     out, so Wix still shows the late-pickup text every day. To switch on: delete `, draft: true` from the approved ones.
+     Rotation: pool[(localDay + 3) % pool.length] (first scenario on Mondays when there are seven). Reply order varies per
+     scenario so the proactive reply is not always last.
+  3. WIX challenge: SHARE CARD added to step 5 in place of the tagline line: card ("I took the challenge" / "Small
+     Decisions. Big Differences." / "sacoparents.com") + "Share on Facebook" (plain link to facebook.com/sharer for
+     https://www.sacoparents.com/, new tab, no Facebook script) + note "Shares a link to sacoparents.com only, never your
+     replies. Others can see your post, so share only if it is safe for you." (my wording, user to approve).
+     LIMIT: Facebook takes the picture from the shared Wix page's "social share image", not from the embed. The user must
+     upload previews/20-second-challenge/share-card.png (1200x630, also at /previews/share-card.png + a button on the temp
+     get-challenge.html page) in Wix for that page. Sharing the homepage means every homepage share shows this card; a
+     dedicated challenge page would avoid that (then change the link in the file).
+  4. WIX challenge: MY PHOTOS still WAITING for the six links (PHOTOS map: banner, reactive, proactive, communication,
+     strengths, agreement).
+  Tests: test_flow.py 203/203, test_wix_embed.py 32/32 (simulated Wix sandbox, NOT live Wix, NOT real Facebook).
+  Download copy (.txt) updated. Box heights now: with photos 320px 1523, 360 1427, 390 1380, 430 1312, 560 1276, 768 1043,
+  1024 1097, 1280 1054; without photos 1378 / 1324 / 1339 / 1312 / 1276 / 1043 / 967 / 924 (step 5 is the tallest).
+  Still open: user never confirmed the temp page frontend/public/previews/get-challenge.html can be removed.

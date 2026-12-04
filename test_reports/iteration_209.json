@@ -1,0 +1,21 @@
+{
+  "summary": "Tested the new 'My Co-Parenting Level' feature end-to-end. Backend: 7/7 pytest cases pass against /api/coparenting-level/me (401 unauth, 403 guest/demo, 200 for parent1 with 8 history rows newest-first and only the 3 valid levels, parent2 isolation with 1 'Building Progress' row, user_id query param ignored, new user empty history, self-journey regression). Frontend: tile data-testid='door-level' present on home ('Pick your path') with correct label + privacy tag and opens /my-coparenting-level. Page shows cpl-page, cpl-title, cpl-current-level='Early Progress', cpl-current-date 'Oct 21, 2026', cpl-scale-marker 'Your level', 8 cpl-history-row-* (newest marked 'Most recent'), cpl-journey (7 rows, '2 of 7 done'), cpl-tools (5 rows), cpl-court shown for parent1 without family_checkin, cpl-disclaimer exact text, cpl-who-can-see -> /who-can-see-my-information, cpl-quick-exit (44px). Protected route redirects signed-out users to /login?redirect=%2Fmy-coparenting-level. Empty state cpl-empty renders for a brand-new registered account, cpl-history absent, cpl-empty-open -> /self-journey, journey+tools still render. 360px viewport: no horizontal overflow (scrollWidth 360=innerWidth 360); 1280px also 1280=1280. Hotline strip + Quick Exit visible. No leakage of answers/section_scores/C6/family_checkin in response body.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_coparenting_level.py", "/app/test_reports/pytest/cpl_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "coparenting_level_routes.py is tight and read-only; no user id in path/query so swap attacks cannot change identity. Good.",
+    "Scale marker uses both colour AND the word 'Your level' + aria-current='true' — passes a11y colour-independence requirement.",
+    "StepList LOOK map includes icons + text for every status (no colour-only state) — good.",
+    "The frontend relies on STEPS from SelfJourney30 as a named export — confirmed working (self-journey page still loads)."
+  ],
+  "updated_files": ["/app/backend/tests/test_coparenting_level.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "parent1@test.com / TestPass123! (8 rows, court path); parent2@test.com / TestPass123! (1 row Building Progress)",
+  "seed_data_creation": "None. Created one throwaway TEST_cpl_fe_* user during frontend empty-state check and deleted it via /api/auth/delete-account. Backend pytest also creates and deletes its own throwaway TEST_cpl_* user.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests live at /app/backend/tests/test_coparenting_level.py; run with `export REACT_APP_BACKEND_URL=$(grep REACT_APP_BACKEND_URL /app/frontend/.env|cut -d= -f2) && pytest tests/test_coparenting_level.py -v`. Guest-mode 403 relies on /api/auth/demo-login returning an access_token. If the demo endpoint changes, the guest check will skip rather than falsely pass.",
+  "rca of the issue": "N/A - feature works as specified."
+}
