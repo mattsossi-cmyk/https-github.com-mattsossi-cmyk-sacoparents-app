@@ -480,3 +480,9 @@ See `test_credentials.md`.
   /communication-builder and home in a new tab; Quick Exit opens a neutral tab and empties the box; help-line links
   target _blank. User chose embed code only, with no page code. tests/test_wix_embed.py (Wix sandbox flags) 14/14.
   Box heights needed: about 930px at 360 wide, 871px at 390, 821px at 430, 806px at 560 or wider.
+- 2026-12-04: full Wix code block given to the user in chat; both test sets re-run (65/65, 14/14); the three
+  sacoparents.com link pages confirmed to exist. User then asked for a download link, so TEMPORARY files were added to the
+  app's preview only: frontend/public/previews/20-second-challenge.txt (byte-identical copy) and get-challenge.html
+  (Download / Copy the code / Open, all built from the .txt). It must stay .txt: the preview CDN appends a bot-check
+  script to every text/html response, which would end up in the user's Wix code. Checked: download and clipboard are
+  byte-identical to the tested file. REMOVE frontend/public/previews before any app publish, or once the user has the file.

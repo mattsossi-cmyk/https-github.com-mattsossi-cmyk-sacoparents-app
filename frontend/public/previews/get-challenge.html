@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>20-Second Challenge file · SA CoParents</title>
+<style>
+  body { margin: 0; background: #F6F3FB; color: #1A1330; font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  main { max-width: 28rem; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: #4B4567; }
+  .btn { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 52px; margin: 12px 0; padding: 0 20px; border-radius: 999px; border: 2px solid #3D1A78; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+  .btn:active { transform: scale(.98); }
+  .btn-main { background: #3D1A78; color: #fff; }
+  .btn-main:hover { background: #2A0F5F; }
+  .btn-alt { background: #fff; color: #3D1A78; }
+  .btn-alt:hover { background: #F1ECFA; }
+  .btn:focus-visible { outline: 3px solid #F59E0B; outline-offset: 3px; }
+  #msg { min-height: 24px; font-weight: 700; color: #0F766E; }
+</style>
+</head>
+<body>
+<main>
+  <h1>20-Second Challenge for Wix</h1>
+  <p>Temporary page for getting the Wix code. It is not part of the SA CoParents app.</p>
+  <a class="btn btn-main" id="download" download="20-second-challenge.html" data-testid="download-file">Download the file</a>
+  <button type="button" class="btn btn-alt" id="copy" data-testid="copy-code">Copy the code</button>
+  <a class="btn btn-alt" id="open" target="_blank" rel="noopener" data-testid="open-challenge">Open the challenge</a>
+  <p id="msg" aria-live="polite" data-testid="copy-message">Loading the file…</p>
+</main>
+<script>
+(function () {
+  var code = "", msg = document.getElementById("msg");
+  // Kept as plain text so the preview server passes the code through unchanged.
+  fetch("20-second-challenge.txt").then(function (r) { return r.text(); }).then(function (t) {
+    code = t;
+    var url = URL.createObjectURL(new Blob([t], { type: "text/html" }));
+    document.getElementById("download").href = url;
+    document.getElementById("open").href = url;
+    msg.textContent = "";
+  });
+  document.getElementById("copy").addEventListener("click", function () {
+    if (!code) { msg.textContent = "Still loading. Try again in a moment."; return; }
+    navigator.clipboard.writeText(code).then(
+      function () { msg.textContent = "Copied. Paste it into the Wix Embed HTML box."; },
+      function () { msg.textContent = "Copy was blocked. Use Download the file instead."; }
+    );
+  });
+})();
+</script>
+</body>
+</html>
