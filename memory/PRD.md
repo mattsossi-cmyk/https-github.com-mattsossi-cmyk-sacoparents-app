@@ -537,6 +537,13 @@ See `test_credentials.md`.
      - No visibility change: nothing new for professionals / co-parents / admins; "Who can see my information" untouched.
      - The app has NO dark mode (tailwind darkMode class is never switched on), so none was added.
      - Tests: backend/tests/test_coparenting_level.py.
+     - 2026-12-13 LEVEL CHANGE NOTE (frontend only, LevelCard.jsx, data-testid cpl-level-up): shown in the current-level
+       card only when the newest assessment is a higher level than the one right before it. Wording (mine, user to OK):
+       "You moved up from {old} to {new} since your assessment on {date}. Small steps add up." Nothing is shown when the
+       level is the same, lower, or there is only one assessment. Self-tested in the browser with stand-in results (7
+       cases, 360/390/desktop); parent1's real data (Early -> Early) correctly shows no note. NOT run through the testing
+       agent. Browser-test tip: the app registers a service worker, so page.route mocks are skipped unless the test first
+       unregisters it and adds init script `delete Navigator.prototype.serviceWorker`.
   2. WIX challenge: DAILY SCENARIOS APPROVED by the user 2026-12-04 and switched on in the file (the `draft` marker and
      filter are gone). SCENARIOS has 7, Mon-Sun: 1 Late pickup, 2 Schedule change, 3 Forgotten item, 4 Homework, 5 Sick
      day, 6 Bedtime, 7 Activity costs. Rotation: SCENARIOS[(localDay + 3) % 7], changes at the visitor's local midnight.

@@ -20,7 +20,7 @@ function Loaded({ data }) {
   return (
     <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
       <div className="space-y-5">
-        <LevelCard levels={data.levels} latest={data.history[0]} />
+        <LevelCard levels={data.levels} latest={data.history[0]} previous={data.history[1]} />
         <HistoryCard history={data.history} />
       </div>
       <div className="space-y-5" data-testid="cpl-steps">

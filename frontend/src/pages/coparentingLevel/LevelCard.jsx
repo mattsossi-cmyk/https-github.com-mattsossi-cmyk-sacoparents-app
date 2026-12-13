@@ -40,7 +40,7 @@ function Scale({ levels, current }) {
   );
 }
 
-export function LevelCard({ levels, latest }) {
+export function LevelCard({ levels, latest, previous }) {
   if (!latest) {
     return (
       <section data-testid="cpl-empty" className={CARD}>
@@ -59,6 +59,12 @@ export function LevelCard({ levels, latest }) {
       <p className="mt-1 text-sm text-slate-600">
         From your most recent Co-Parenting Assessment, completed <span data-testid="cpl-current-date">{day(latest.date)}</span>.
       </p>
+      {previous && levels.indexOf(latest.level) > levels.indexOf(previous.level) && (
+        <p data-testid="cpl-level-up" className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold leading-relaxed text-emerald-900">
+          <i className="fa-solid fa-arrow-trend-up mt-1 shrink-0" aria-hidden="true"></i>
+          <span>You moved up from {previous.level} to {latest.level} since your assessment on {day(previous.date)}. Small steps add up.</span>
+        </p>
+      )}
       <Scale levels={levels} current={latest.level} />
     </section>
   );
