@@ -176,17 +176,16 @@ def safety_effective(doc: dict, ctx: dict, stored: dict) -> tuple[dict, dict]:
     f, ref = ctx.get("order") or {}, ctx.get("ref") or {}
     has_order = bool(f or ref)
     po_order = bool(f.get("protective_order") or ref.get("protective_order") or doc.get("protective_order"))
-    scr, flags = doc.get("safety_screenings") or {}, doc.get("safety_flags") or {}
-    done = [r for r in ("a", "b") if (scr.get(r) or {}).get("completed_at")]
+    # Safety screening content is never read into the report (fixed sentence only); completion is tracked separately for the finalize gate.
     s = {"alleged": bool(f.get("fv_alleged") or ref.get("family_violence_alleged") or doc.get("family_violence_alleged")) if has_order else bool(stored.get("alleged")),
          "noEvidence": bool(f.get("fv_no_evidence")) if has_order else bool(stored.get("noEvidence")),
          "notDetermined": bool(f.get("fv_not_determined")) if has_order else bool(stored.get("notDetermined")),
          "po": "in_effect" if po_order else (stored.get("po") if stored.get("po") in ("none", "pending", "expired", "in_effect") else "none"),
          "poCause": f.get("po_cause_number") or stored.get("poCause") or "", "poCourt": stored.get("poCourt") or "", "poExpires": _long(f.get("po_expires")) or stored.get("poExpires") or "",
          "stip": bool(stored.get("stip")), "stipSource": stored.get("stipSource") or "",
-         "screening": "incomplete" if len(done) < 2 else ("factors" if any(flags.get(r) for r in ("a", "b")) else "no_factors"),
-         "screenDates": " and ".join(_long(scr[r]["completed_at"]) for r in done) or "not completed"}
-    return s, {"order": has_order, "po": po_order, "screening": True}
+         "screening": "separate",  # identical for every case; never varies with any parent's disclosure or completion
+         "screenDates": ""}
+    return s, {"order": has_order, "po": po_order, "screening_done": all(((doc.get("safety_screenings") or {}).get(r) or {}).get("completed_at") for r in ("a", "b"))}
 
 
 def default_selections(sources: list) -> dict:
@@ -266,7 +265,7 @@ def counts(S: dict, C: dict) -> dict:
             "notes": {o["key"]: words((S["options"].get(o["key"]) or {}).get("note")) for o in M("options")}, "box": box, "agree": len(on_agree), "conflicts": len(on_conf), "issues": sum(1 for x in S["issues"] if x)}
 
 
-def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> list:
+def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict, locks: dict | None = None) -> list:
     out = [f"{PAGE_NAMES[i]} is over the page limit ({f}%). Shorten the text; type is never reduced below 8.5 pt." for i, f in enumerate(fits) if f > 100]
     if cnt["findings"] > LIMITS["findings"]:
         out.append(f"Professional findings: {cnt['findings']} words (maximum {LIMITS['findings']}).")
@@ -299,7 +298,7 @@ def problems(rep: dict, C: dict, S: dict, fits: list, rows: list, cnt: dict) -> 
     pending = sum(1 for r in rows if S["sources"].get(r["src"]) and not r["confirmed"])
     if pending:
         out.append(f"Comparison: confirm every category ({pending} remaining).")
-    if S["safety"]["screening"] == "incomplete" and not (rep.get("screening_override") or {}).get("reason"):
+    if not (locks or {}).get("screening_done", True) and not (rep.get("screening_override") or {}).get("reason"):
         out.append("Safety screening is not completed for both parents. Finalize is blocked unless you record an override reason.")
     body = " ".join(str(f.get(k) or "") for k in ("obs", "con", "safety", "limits")) + " " + str(S.get("child") or "") + " " + " ".join(str(v or "") for v in (S.get("briefs") or {}).values())
     if BANNED_OUTCOME_RE.search(body):
@@ -434,7 +433,7 @@ class LensV3Store:
         metas = page_metas(C)
         pdf, fits = render_pdf(pages["report"] + pages["exhibit"], metas)
         cnt = counts(S, C)
-        return {"sources": sources, "rows": rows, "S": S, "locks": locks, "C": C, "pages": pages, "metas": metas, "pdf": pdf, "fits": fits, "counts": cnt, "problems": problems(rep, C, S, fits, rows, cnt)}
+        return {"sources": sources, "rows": rows, "S": S, "locks": locks, "C": C, "pages": pages, "metas": metas, "pdf": pdf, "fits": fits, "counts": cnt, "problems": problems(rep, C, S, fits, rows, cnt, locks)}
 
     async def view(self, rep: dict, doc: dict, ctx: dict | None = None) -> dict:
         from legal_lens import readiness

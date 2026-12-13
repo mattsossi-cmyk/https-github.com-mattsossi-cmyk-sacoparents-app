@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from coparenting_tiers import joint_findings
 from joint_data import SAFETY_SUBJECT_KEYS, SUBJECTS
 from joint_engine import generate_joint_report
-from legal_ai import AI_LABEL, draft_lens
+from legal_ai import AI_LABEL, rule_based_lens
 
 STATUSES = ("not_started", "draft", "professional_review", "finalized")
 from legal_common import PURPOSE, SAFETY_NOTICE, CERTIFICATION, OPTIONS_LIBRARY, PATHS, PARENT_HEADINGS, CHILD_TOPICS, EDITABLE, LENS_MAP, BANNED_LABELS  # noqa: F401
@@ -278,7 +278,7 @@ def _edit_routes(s: LegalStore, get_current_user) -> APIRouter:
         if st.get("legal_status") == "finalized" and not body.regenerate:
             raise HTTPException(status_code=409, detail="Report is finalized. Use Regenerate to start a new version.")
         draft = build_draft(doc)
-        lens, source = await draft_lens(draft, rid)
+        lens, source = rule_based_lens(draft), "rule_based"  # AI drafting retired (sent safety_notice to a provider)
         created = not st.get("legal_draft")
         doc["professional_statement"] = _generated_statement(st, draft, lens, source, body.regenerate)
         await s.save(rid, doc["professional_statement"])

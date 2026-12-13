@@ -112,7 +112,7 @@ async def draft_lens(draft: dict, session_id: str) -> tuple[dict, str]:
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         chat = LlmChat(api_key=key, session_id=f"legal-lens-{session_id}", system_message=SYSTEM).with_model("openai", "gpt-5.4-mini")
-        payload = {k: draft[k] for k in ("parent_a_summary", "parent_b_summary", "joint", "child_focused_summary", "communication_summary", "safety_notice")}
+        payload = {k: draft[k] for k in ("parent_a_summary", "parent_b_summary", "joint", "child_focused_summary", "communication_summary")}  # retired path; safety_notice never sent
         text = await chat.send_message(UserMessage(text=json.dumps(payload, ensure_ascii=False)))
         text = text.strip()
         if text.startswith("```"):

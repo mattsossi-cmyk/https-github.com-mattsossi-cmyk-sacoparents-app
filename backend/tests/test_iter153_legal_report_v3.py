@@ -64,8 +64,10 @@ def test_problems_block_finalize(flow):
 def test_safety_first_from_screening_and_po(flow):
     pro, rid = flow["pro"], flow["rid"]
     v = flow["view"]
-    assert v["selections"]["safety"]["screening"] == "incomplete" and v["locks"]["screening"] is True
-    assert "Safety screening was not completed" in v["pages"]["report"][0] and "treated as a safety case" in v["pages"]["report"][0]
+    # Audit fix 1: the screening field is a constant; it can never vary with a parent's disclosure or completion.
+    assert v["selections"]["safety"]["screening"] == "separate" and v["selections"]["safety"]["screenDates"] == "" and v["locks"]["screening_done"] is False
+    assert "Safety review is conducted separately by the professional and is not summarized in this report." in v["pages"]["report"][0]
+    assert "was not completed" not in v["pages"]["report"][0] and "treated as a safety case" not in v["pages"]["report"][0]
     # no Order on file: the professional may set the §3 selections and a protective order
     r = _act(pro, rid, {"action": "set_selections", "selections": {"safety": {"po": "in_effect", "poCause": "2026-PO-1", "stip": True, "stipSource": "Agreed stipulation"}}})
     assert r.status_code == 200, r.text
@@ -281,3 +283,41 @@ def test_correction_digest_runs_daily_via_follow_up_cron():
     requests.post(f"{API}/cron/follow-up-reminder", json={"run_id": f"cd-{uuid.uuid4().hex}"}, headers=CRON)
     time.sleep(3)
     assert db.cron_runs.count_documents({"job": "correction-digest-sent", "pro_id": pro_id}) == 0
+
+
+def test_audit_fix1_safety_sentence_identical_regardless_of_disclosure():
+    """Two synthetic cases: one with a safety flag + completed screening on Parent A, one with nothing. The Safety First paragraph must be byte-identical."""
+    import os, re, pymongo, pymupdf
+    db = pymongo.MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+    FIXED = "Safety review is conducted separately by the professional and is not summarized in this report."
+    paras = []
+    for flagged in (True, False):
+        pro, pa, _pb, d, _ = completed_case(API)
+        rid = d["id"]
+        if flagged:
+            db.joint_reports.update_one({"id": rid}, {"$set": {"safety_flags": {"a": {"any": True}}, "safety_screenings": {"a": {"completed_at": "2026-06-01T10:00:00+00:00", "tier": 3, "responses": {"q1": "SYNTHETIC-SECRET"}}}}})
+        pro.get(f"{API}/cases/{rid}/legal-report")
+        finalize_lens(API, pro, rid, "Audit Pro")
+        r = pa.get(f"{API}/joint/reports/{rid}/legal-report/released.pdf")
+        assert r.status_code == 200
+        txt = re.sub(r"\s+", " ", " ".join(p.get_text() for p in pymupdf.open(stream=r.content, filetype="pdf")))
+        para = re.search(r"Safety First(.*?)This paragraph is not a", txt).group(1)
+        paras.append(para)
+        assert FIXED in txt and "SYNTHETIC-SECRET" not in txt
+        for bad in ("identified safety factors", "no family violence or IPV factors", "was not completed", "screened each parent", "June 1, 2026", "Raised by", "Received", "Moderate"):
+            assert bad not in txt, bad
+    assert paras[0] == paras[1], "safety paragraph must not vary with disclosure/completion"
+
+
+
+def test_audit_fix4_safety_subject_never_reaches_ai():
+    """draft_joint_fields refuses any safety-related subject before building a payload or contacting a provider."""
+    import asyncio
+    from fastapi import HTTPException
+    from joint_ai import draft_joint_fields
+    for doc in ({"id": "x", "is_safety": True, "subject": "multi", "subject_keys": ["safety", "risk"]}, {"id": "y", "subject": "safety_communication"}, {"id": "z", "subject_keys": ["safeguards"]}):
+        try:
+            asyncio.run(draft_joint_fields(doc))
+            raise AssertionError("should have refused")
+        except HTTPException as e:
+            assert e.status_code == 400 and "not available for safety-related subjects" in e.detail

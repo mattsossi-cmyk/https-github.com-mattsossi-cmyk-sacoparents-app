@@ -77,9 +77,12 @@ def opts_by_view(S: dict, view: str) -> list:
     return [o for o in M("options") if _opt(S, o["key"]).get("view") == view]
 
 
+SAFETY_FIXED_SENTENCE = "Safety review is conducted separately by the professional and is not summarized in this report."
+
+
 def flagged(S: dict) -> bool:
     f = S.get("safety") or {}
-    return bool(f.get("alleged") or f.get("po") in ("in_effect", "pending") or f.get("screening") == "factors")
+    return bool(f.get("alleged") or f.get("po") in ("in_effect", "pending"))
 
 
 def safety_conflicts(S: dict) -> list:
@@ -88,10 +91,6 @@ def safety_conflicts(S: dict) -> list:
         out.append("A stipulation of no family violence factors was recorded, but the Order of Referral notes an allegation.")
     if f.get("stip") and f.get("po") in ("in_effect", "pending"):
         out.append("A stipulation of no family violence factors was recorded, but a protective order is in effect or pending.")
-    if f.get("stip") and f.get("screening") == "factors":
-        out.append("A stipulation of no family violence factors was recorded, but the professional's screening identified safety factors.")
-    if f.get("noEvidence") and not f.get("alleged") and not f.get("notDetermined") and f.get("screening") == "factors":
-        out.append("The professional's screening identified safety factors not reflected in the Order of Referral.")
     return out
 
 
@@ -115,10 +114,7 @@ def safety_first(S: dict) -> str:
         order_sent = "The Order of Referral records no selection regarding family violence or IPV."
     stip_sent = (f"The parties have stipulated that there are no family violence or IPV factors in this case ({esc(f.get('stipSource'))}); a stipulation does not replace the professional's separate safety screening."
                  if f.get("stip") else "The parties have not entered a stipulation regarding family violence or IPV factors.")
-    dates = esc(f.get("screenDates") or "dates not recorded")
-    scr_sent = {"no_factors": f"The appointed professional screened each parent separately ({dates}) and identified no family violence or IPV factors.",
-                "factors": f"The appointed professional screened each parent separately ({dates}) and identified safety factors. Safeguards apply throughout: separate sessions only, no joint activities, and no exchange of contact details or schedules beyond what current orders allow.",
-                "incomplete": f"Safety screening was not completed ({dates}); until it is, this case is treated as a safety case and sessions are held separately."}.get(f.get("screening") or "incomplete")
+    scr_sent = SAFETY_FIXED_SENTENCE
     warn = f'<div class="warn" style="margin:4px 0 0"><b>For the Court\'s attention:</b> {" ".join(esc(c) for c in conflicts)}</div>' if conflicts else ""
     return (f'<div class="safetybox"><h2 style="margin:0 0 3px;border:0;padding:0">Safety First</h2><p style="margin:0">{esc(order_sent)} {po} {stip_sent} {scr_sent}</p>{warn}'
             '<p class="small" style="margin:3px 0 0">This paragraph is not a finding that family violence has or has not occurred. Screening answers are never included, and the report never identifies which party made an allegation.</p></div>')

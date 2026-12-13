@@ -158,9 +158,6 @@ def sources_table(doc: dict) -> list[dict]:
     fnd = {r: (_resp(doc, r).get("foundation") or []) for r in ("a", "b")}
     if fnd["a"] or fnd["b"]:
         rows.append({"label": "Foundation Statement", **{r: {"status": "Shared by the parent" if fnd[r] else "Not shared", "date": _date((fnd[r][0] if fnd[r] else {}).get("shared_at"))} for r in ("a", "b")}, "note": "Included only where the parent shared it into this case."})
-    scr = doc.get("safety_screenings") or {}
-    if scr.get("a") or scr.get("b"):
-        rows.append({"label": "Safety First screening", **{r: {"status": "Received" if scr.get(r) else "Not received", "date": _date((scr.get(r) or {}).get("completed_at") or (scr.get(r) or {}).get("submitted_at"))} for r in ("a", "b")}, "note": "Receipt only. Answers never appear in any report."})
     return rows
 
 

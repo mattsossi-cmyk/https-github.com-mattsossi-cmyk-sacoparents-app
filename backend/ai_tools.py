@@ -78,7 +78,8 @@ def _jev_routes(r: APIRouter, db, get_current_user, own_case) -> None:
         safety = await safety_status(db, _emails(doc), doc.get("created_by"))
         card = apply_parallel(court_agreement_card(doc, safety), safety) if doc.get("kind") == "agreement" else {}
         structure = {k: card.get(k) or PARALLEL.get(k) for k in ("communication", "transitions", "conflict_steps", "options", "needs_aligned", "needs_open")}
-        payload = {"case_code": doc.get("case_code"), "child_initial": (doc.get("child_name") or "")[:1], "safety_flagged": safety.get("flagged"), "reasons": safety.get("reasons"), "structure": structure}
+        # No safety indicator of any kind is sent to the provider: only the case code, child initial and the parallel structure.
+        payload = {"case_code": doc.get("case_code"), "child_initial": (doc.get("child_name") or "")[:1], "structure": structure}
         try:
             text = await _claude(PARALLEL_SYSTEM, payload, f"parallel-summary-{rid}")
             text = text if text.lower().startswith("ai-assisted draft") else f"{AI_LABEL}. {text}"

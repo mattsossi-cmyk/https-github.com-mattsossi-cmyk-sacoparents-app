@@ -170,7 +170,7 @@ def finalize_lens(api: str, pro: requests.Session, rid: str, signature: str = "Q
     assert act({"action": "set_info", "info": {"scope": "Report on the parents' communication about the child.", "professional": f"{signature}, Mediator", "signerLine": f"{signature}, Mediator"}}).status_code == 200
     for r in v["rows"]:
         assert act({"action": "set_row", "key": r["key"], "confirmed": True}).status_code == 200
-    if v["selections"]["safety"]["screening"] == "incomplete":
+    if v["locks"].get("screening_done") is False:
         assert act({"action": "screening_override", "reason": "QA: screening not part of this test case."}).status_code == 200
     r = act({"action": "set_selections", "selections": {"safetyStatement": "No safety concern was raised.", "nature": "These conflicts are about method, not goals.",
                                                         "findings": {"obs": "Both parents describe the same goal for the child.", "con": "The difference is one of method, not goal.", "safety": "None raised.", "limits": "Self-reported answers only."},

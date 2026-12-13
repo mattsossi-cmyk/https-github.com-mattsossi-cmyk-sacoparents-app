@@ -25,9 +25,9 @@ def _summary_ratings(rep: dict, a: dict | None, b: dict | None, j: dict | None) 
 
 
 def _summary_safety(rep: dict) -> dict:
-    risk = rep.get("risk_screening") or {}
-    return {"risk_screening": [{"label": lbl, "level": risk.get(k, {}).get("level", "Not assessed"), "note": risk.get(k, {}).get("note", "")} for k, lbl, _ in RISK_CATEGORIES],
-            "fv_received": {"a": rep.get("fv_a_received"), "b": rep.get("fv_b_received")}, "joint_process_appropriate": rep.get("joint_process_appropriate"), "safety_takeaway": rep.get("safety_takeaway")}
+    """Court-visible safety block: a fixed sentence only. Per-parent receipt lines and per-category risk levels stay in the professional's private screen."""
+    return {"safety_statement": "Safety review is conducted separately by the professional and is not summarized in this report.",
+            "joint_process_appropriate": rep.get("joint_process_appropriate")}
 
 
 def _summary_scale(rep: dict, a: dict | None, b: dict | None, j: dict | None) -> dict:
@@ -406,11 +406,12 @@ def _export_routes(s: LensStore, get_current_user) -> APIRouter:
 
     @r.post("/cases/{rid}/professional-report/ai-draft")
     async def ai_draft(rid: str, body: AiDraftIn, user=Depends(get_current_user)):
-        from legal_ai import draft_lens_report
+        from legal_ai import rule_based_lens_report
         doc = await s.own_case(rid, user)
         rep = {**(await s.get_or_create(doc, user)), **sanitize_fields({k: v for k, v in body.fields.items() if k not in DICT_FIELDS})}
         cls = (await s.view(rep, doc))["classification"]
-        fields, source, label = await draft_lens_report(rep, cls, rid, body.model)
+        # Retired: the legacy AI draft sent the professional's private risk screening to a provider. Rule-based drafting only.
+        fields, source, label = rule_based_lens_report(rep, cls), "rule_based", "Rule-based (AI drafting retired)"
         drafts = merge_drafts(rep, fields, label, source)
         upd = {"ai_drafts": drafts}
         from research import research_insight

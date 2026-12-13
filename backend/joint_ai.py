@@ -60,12 +60,15 @@ def _clean(data: dict, child: str) -> dict:
 
 
 async def draft_joint_fields(doc: dict) -> dict:
+    from joint_data import SAFETY_SUBJECT_KEYS
+    if doc.get("is_safety") or any(k in SAFETY_SUBJECT_KEYS for k in (doc.get("subject_keys") or [doc.get("subject")])):
+        raise HTTPException(status_code=400, detail="AI drafting is not available for safety-related subjects; this report is prepared from the rule-based alignment only.")
     key = os.environ.get("EMERGENT_LLM_KEY")
     if not key:
         raise HTTPException(status_code=503, detail="AI drafting is not configured")
     from emergentintegrations.llm.chat import LlmChat, UserMessage
     base = generate_joint_report(doc)
-    payload = {"subject": base["subject_label"], "child": base["child_name"], "parent_a": base["parent_a_name"], "parent_b": base["parent_b_name"], "is_safety": base["is_safety"],
+    payload = {"subject": base["subject_label"], "child": base["child_name"], "parent_a": base["parent_a_name"], "parent_b": base["parent_b_name"],
                "parent_a_answers": _answers(doc, "a"), "parent_b_answers": _answers(doc, "b"), "rule_based_alignment_map": base["alignment_map"], "subject_child_needs_reference": base["child_needs"]}
     chat = LlmChat(api_key=key, session_id=f"joint-ai-{doc['id']}-{uuid.uuid4().hex[:6]}", system_message=SYSTEM).with_model(MODEL[0], MODEL[1])
     text = (await chat.send_message(UserMessage(text=json.dumps(payload)))).strip()

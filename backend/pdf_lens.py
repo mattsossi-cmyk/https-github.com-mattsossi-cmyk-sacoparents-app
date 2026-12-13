@@ -4,7 +4,6 @@ from fpdf.fonts import FontFace
 
 from pdf_report import FONT, PURPLE, TEAL, BLUE, GREEN, GRAY, DARK, BODY, _s, _body, _stmt_text, _lens_heading, _lens_subhead, _lens_table, _lens_individual_scale, _lens_joint_scale, _legal_kv, _new_pdf
 from pdf_report import _label, _statement_compare, _statement_framework, _statement_level_history, _stmt_list
-from safety_import import screening_summary
 
 GOLD_FILL, PURPLE_FILL, TEAL_FILL, BLUE_FILL, GREEN_FILL, ORANGE_FILL, GOLD_SOFT = (255, 243, 201), (243, 237, 251), (232, 247, 247), (234, 244, 251), (234, 247, 241), (255, 240, 232), (255, 247, 223)
 ORANGE, GOLD = (216, 105, 54), (214, 156, 32)
@@ -451,7 +450,7 @@ def how_to_read_page(pdf: FPDF) -> None:
 
 def render_lens_body(pdf: FPDF, v: dict) -> None:
     """Pages 1–6 of the Professional Alignment Report (everything before the certification block)."""
-    from lens_data import CHILD_FOCUS_CATEGORIES, CONFLICT_GUIDANCE, PATHWAYS, RISK_CATEGORIES, SCALE_TABLE, SAFETY_PATHWAY
+    from lens_data import CHILD_FOCUS_CATEGORIES, CONFLICT_GUIDANCE, PATHWAYS, SCALE_TABLE, SAFETY_PATHWAY
     rep, c, cls, notes = v["report"], v["case"], v["classification"], v["notes"]
     cover_page(pdf, v.get("professional") or {}, v.get("content_origin"), rep.get("status") in ("final", "submitted_to_court"))
     how_to_read_page(pdf)
@@ -464,14 +463,10 @@ def render_lens_body(pdf: FPDF, v: dict) -> None:
     heading(pdf, 2, "Alignment Snapshot")
     score_cards(pdf, [("Parent A", rep.get("parent_a_rating"), (cls["parent_a"] or {}).get("label"), PURPLE), ("Parent B", rep.get("parent_b_rating"), (cls["parent_b"] or {}).get("label"), BLUE),
                       ("Joint Co-Parenting", rep.get("joint_rating"), (cls["joint"] or {}).get("label"), TEAL)])
-    risk = rep.get("risk_screening") or {}
-    scr = v.get("safety_screening") or {}
-    from safety_screening import SCALE_NOTE as _SCR_NOTE
     from safety_pathway import pathway_lines
-    imported = [screening_summary(scr.get(r), rep.get(f"parent_{r}_name") or f"Parent {r.upper()}", (v.get("safety_declined") or {}).get(r)) for r in ("a", "b")] + [_SCR_NOTE]
+    from lens_v3_html import SAFETY_FIXED_SENTENCE
     pw = pathway_lines(v.get("safety_pathway"))
-    cards_row(pdf, [(f"Joint process: {rep.get('joint_process_appropriate') or 'Not yet determined'}" + _ai_tag(rep, "safety_takeaway"), [rep.get("safety_takeaway") or "—", "", f"Parent A FV assessment: {rep.get('fv_a_received') or '—'}", f"Parent B FV assessment: {rep.get('fv_b_received') or '—'}", *([""] + imported if imported else []), "", notes["safety"]], TEAL_FILL, TEAL),
-                    ("Risk Screening Summary", [f"{lbl}: {risk.get(k, {}).get('level', 'Not assessed')}." + (f" {risk[k]['note']}" if risk.get(k, {}).get("note") else "") for k, lbl, _ in RISK_CATEGORIES] + ([f"Safeguards: {rep['safety_notes']}"] if rep.get("safety_notes") else []), ORANGE_FILL, ORANGE)], subhead="Safety Screening & Process Considerations")
+    cards_row(pdf, [(f"Joint process: {rep.get('joint_process_appropriate') or 'Not yet determined'}", [SAFETY_FIXED_SENTENCE], TEAL_FILL, TEAL)], subhead="Safety Screening & Process Considerations")
     if pw:
         full_card(pdf, "Safety Pathway — professional's confirmed process consideration", pw, TEAL_FILL, TEAL)
     new_page(pdf)
