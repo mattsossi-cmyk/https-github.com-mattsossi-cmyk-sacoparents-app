@@ -37,10 +37,7 @@ for n, key in enumerate(KEYS, 1):
     with_photos = with_photos.replace(f'{key}: ""', f'{key}: "{stand_in(n)}"', 1)
 PHOTO_FILE = TESTS / "_with_photos.html"
 PHOTO_FILE.write_text(with_photos)
-# The file as it will be once the six draft scenarios are approved.
 TEXTS = re.findall(r'\n      text: "([^"]+)"', html)
-APPROVED_FILE = TESTS / "_approved.html"
-APPROVED_FILE.write_text(with_photos.replace(", draft: true,", ","))
 
 
 def harness(src, height):
@@ -86,8 +83,14 @@ def to_futures(f, reply=1):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=EXE) if EXE else p.chromium.launch()
 
+    # Every run is pinned to a day, so the scenario shown never depends on when the tests run.
+    def new_ctx(day=MONDAY, **kw):
+        c = browser.new_context(**kw)
+        c.add_init_script(PIN % day)
+        return c
+
     # ---------- as pasted today: no photo links yet ----------
-    ctx = browser.new_context(viewport={"width": 390, "height": 1150})
+    ctx = new_ctx(viewport={"width": 390, "height": 1150})
     ctx.route("https://**/*", lambda r: r.fulfill(status=200, body="<p>ok</p>", content_type="text/html"))
     page = ctx.new_page()
     reqs = []
@@ -96,7 +99,7 @@ with sync_playwright() as p:
     f = frame(page)
     reqs.clear()
     check("inside Wix: preview note hidden", not f.locator("#preview-badge").is_visible())
-    check("inside Wix: the list for reviewing draft scenarios is not there", not f.locator("#preview-tools").is_visible() and f.locator(".pick").count() == 0)
+    check("inside Wix: the preview-only list of scenarios is not there", not f.locator("#preview-tools").is_visible() and f.locator(".pick").count() == 0)
     check("inside Wix with no photo links: no empty photo spaces are shown",
           f.locator(".photo").count() == 0 and f.locator("#view-banner.no-photo").count() == 1)
     check("help-line links open a new tab", all(a.get_attribute("target") == "_blank" for a in f.locator("footer.hotline a").all()))
@@ -136,24 +139,23 @@ with sync_playwright() as p:
           f.locator("body").inner_text().strip() == "" and f.locator("textarea").count() == 0)
     ctx.close()
 
-    # ---------- daily scenarios: drafts stay off Wix until approved ----------
-    def texts_by_day(src):
-        out = []
-        for d in range(7):
-            c = browser.new_context(viewport={"width": 390, "height": 900})
-            c.add_init_script(PIN % (MONDAY + d))
-            pg = c.new_page()
-            pg.goto(harness(src, 900).as_uri())
-            out.append(frame(pg).locator("#incoming").text_content())
-            c.close()
-        return out
-
-    check("the file holds seven scenarios, six still marked as drafts", len(TEXTS) == 7 and html.count("draft: true,") == 6, len(TEXTS))
-    check("on Wix today: drafts never show, every day is the approved late-pickup text", texts_by_day(FILE) == [TEXTS[0]] * 7)
-    check("once approved: Wix shows a different scenario each day, Monday to Sunday", texts_by_day(APPROVED_FILE) == TEXTS)
+    # ---------- daily scenarios ----------
+    shown = []
+    for d in range(8):
+        c = new_ctx(MONDAY + d, viewport={"width": 390, "height": 900})
+        pg = c.new_page()
+        pg.goto(harness(FILE, 900).as_uri())
+        f = frame(pg)
+        f.locator("#start").click()
+        f.locator("#skip-pause").click()
+        shown.append((f.locator("#incoming").inner_text(), f.locator(".reply").count()))
+        c.close()
+    check("the file holds seven different scenarios, none left as a draft", len(set(TEXTS)) == 7 and "draft" not in html, len(TEXTS))
+    check("on Wix: a different scenario each day, Monday to Sunday, each with its three replies and 'write my own', then it starts again",
+          shown == [(t, 4) for t in TEXTS + [TEXTS[0]]], shown)
 
     # ---------- with photo links filled in ----------
-    ctx = browser.new_context(viewport={"width": 390, "height": 1150})
+    ctx = new_ctx(viewport={"width": 390, "height": 1150})
     page = ctx.new_page()
     page.goto(harness(PHOTO_FILE, 1150).as_uri())
     f = frame(page)
@@ -166,7 +168,7 @@ with sync_playwright() as p:
     # ---------- screenshots inside the box ----------
     for label, w, h in (("390", 390, 1150), ("desktop", 1280, 860)):
         for variant, src in (("photos", PHOTO_FILE), ("nophotos", FILE)):
-            ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1)
+            ctx = new_ctx(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1)
             page = ctx.new_page()
             page.goto(harness(src, h).as_uri())
             f = frame(page)
@@ -188,10 +190,8 @@ with sync_playwright() as p:
             ctx.close()
 
     # ---------- height Wix needs so nothing scrolls inside the box ----------
-    def heights(src, w, day=None):
-        ctx = browser.new_context(viewport={"width": w, "height": 400})
-        if day is not None:
-            ctx.add_init_script(PIN % day)
+    def heights(src, w, day=MONDAY):
+        ctx = new_ctx(day, viewport={"width": w, "height": 400})
         page = ctx.new_page()
         page.goto(harness(src, 300).as_uri())
         f = frame(page)
@@ -215,19 +215,19 @@ with sync_playwright() as p:
         ctx.close()
         return hs
 
-    today = {}
+    monday = {}
     for variant, src in (("with photos", PHOTO_FILE), ("no photos yet", FILE)):
-        print(f"\nBox height needed, {variant} (px). 'compare' and 'next' use the longest reply allowed:")
+        print(f"\nBox height needed, {variant} (px), Monday's scenario. 'compare' and 'next' use the longest reply allowed:")
         for w in (320, 360, 390, 430, 560, 768, 1024, 1280):
             hs = heights(src, w)
-            today.setdefault(w, max(hs.values()))
+            monday.setdefault(w, max(hs.values()))
             print(f"  width {w}: tallest {max(hs.values())}  {hs}")
     for w in (320, 1280):
-        days = [max(heights(APPROVED_FILE, w, MONDAY + d).values()) for d in range(7)]
-        check(f"once approved, no day's scenario needs a taller box than today at width {w}", max(days) <= today[w], days)
+        days = [max(heights(PHOTO_FILE, w, MONDAY + d).values()) for d in range(1, 7)]
+        check(f"no other day's scenario needs a taller box than Monday's at width {w}", max(days) <= monday[w], (monday[w], days))
     browser.close()
 
-for tmp in ("_wix_harness.html", "_with_photos.html", "_approved.html"):
+for tmp in ("_wix_harness.html", "_with_photos.html"):
     (TESTS / tmp).unlink()
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

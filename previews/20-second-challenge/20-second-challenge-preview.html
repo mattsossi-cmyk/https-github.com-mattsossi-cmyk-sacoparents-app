@@ -479,7 +479,7 @@
 
   <div class="preview-tools" id="preview-tools" data-testid="preview-tools">
     <p class="preview-badge" id="preview-badge">Preview only. Nothing on this page is saved or sent.</p>
-    <p class="preview-head" id="picker-label">Scenarios to review, Monday to Sunday. Drafts stay off the Wix page until approved.</p>
+    <p class="preview-head" id="picker-label">Open any day’s scenario, Monday to Sunday. This list does not show on the Wix page.</p>
     <div class="picker" id="scenario-picker" role="group" aria-labelledby="picker-label" data-testid="scenario-picker"></div>
   </div>
 </main>
@@ -514,8 +514,7 @@
     agreement: ""
   };
 
-  // One scenario a day, Monday to Sunday. "draft: true" means waiting for approval:
-  // it shows in this preview only, never on the Wix page. Remove it once the wording is approved.
+  // One scenario a day, Monday to Sunday.
   // Each needs one "proactive" reply: it is the example shown on the write-your-own step.
   var SCENARIOS = [
     {
@@ -528,7 +527,7 @@
       ]
     },
     {
-      topic: "Schedule change", draft: true,
+      topic: "Schedule change",
       text: "I need to switch weekends. Something came up, so you’ll have to deal with it.",
       replies: [
         { text: "I can switch this weekend. Can we confirm the pickup time by Thursday?", lean: "proactive" },
@@ -537,7 +536,7 @@
       ]
     },
     {
-      topic: "Forgotten item", draft: true,
+      topic: "Forgotten item",
       text: "You forgot to pack the soccer cleats again. Do you ever pay attention?",
       replies: [
         { text: "Not my problem.", lean: "neutral" },
@@ -546,7 +545,7 @@
       ]
     },
     {
-      topic: "Homework", draft: true,
+      topic: "Homework",
       text: "The teacher emailed again. Homework never gets done at your house.",
       replies: [
         { text: "Don’t blame me. You’re the one who lets them do whatever they want.", lean: "reactive" },
@@ -555,7 +554,7 @@
       ]
     },
     {
-      topic: "Sick day", draft: true,
+      topic: "Sick day",
       text: "He had a fever and you sent him to school anyway. Unbelievable.",
       replies: [
         { text: "I’m at work. I can’t talk about this now.", lean: "neutral" },
@@ -564,7 +563,7 @@
       ]
     },
     {
-      topic: "Bedtime", draft: true,
+      topic: "Bedtime",
       text: "They said you let them stay up until midnight. No wonder they’re exhausted.",
       replies: [
         { text: "My house, my rules. Worry about your own.", lean: "reactive" },
@@ -573,7 +572,7 @@
       ]
     },
     {
-      topic: "Activity costs", draft: true,
+      topic: "Activity costs",
       text: "Soccer fees are due Friday. I’m not paying for everything again.",
       replies: [
         { text: "I can pay half by Friday. Send me the amount and where to pay.", lean: "proactive" },
@@ -597,8 +596,6 @@
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
 
   var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-  // Drafts never reach the Wix page. Day + 3 puts the first scenario on Mondays when there are seven.
-  var pool = SCENARIOS.filter(function (s) { return !EMBEDDED || !s.draft; });
   var scenario, replyButtons = [];
   var banner = $("view-banner"), flow = $("view-flow");
   var screens = all(".screen"), dots = all(".dot");
@@ -623,13 +620,13 @@
     }
   });
 
-  // Preview only: lets you read every scenario, drafts included, without waiting for its day.
+  // Preview only: lets you read every scenario without waiting for its day.
   var pickButtons = EMBEDDED ? [] : SCENARIOS.map(function (s, i) {
     var b = document.createElement("button");
     b.type = "button";
     b.className = "pick";
     b.setAttribute("data-testid", "pick-" + (i + 1));
-    b.textContent = (i + 1) + ". " + s.topic + (s.draft ? " (draft)" : "");
+    b.textContent = (i + 1) + ". " + s.topic;
     b.addEventListener("click", function () {
       reset();
       setScenario(s);
@@ -657,7 +654,8 @@
     });
     pickButtons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(SCENARIOS[i] === s)); });
   }
-  setScenario(pool[(day + 3) % pool.length]);
+  // Day + 3 puts the first scenario on Mondays when there are seven.
+  setScenario(SCENARIOS[(day + 3) % SCENARIOS.length]);
 
   function paintTimer() {
     num.textContent = String(state.remaining);

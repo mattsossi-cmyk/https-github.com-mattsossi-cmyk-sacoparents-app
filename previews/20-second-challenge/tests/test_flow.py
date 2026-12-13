@@ -50,7 +50,7 @@ LEANS = [("Reactive", "This reply leans toward the reactive path.", "reactive", 
          ("Neutral", "This reply sits between the two paths.", None, ["Medium"] * 4),
          ("Proactive", "This reply leans toward the proactive path.", "proactive", ["Lower", "Lower", "Higher", "Higher"])]
 LEAN_LINE = {"reactive": LEANS[0][1], "neutral": LEANS[1][1], "proactive": LEANS[2][1]}
-# (topic, incoming text, [(reply, where it lands)]) in the order shown, Monday to Sunday. Scenarios 2-7 are drafts.
+# (topic, incoming text, [(reply, where it lands)]) in the order shown, Monday to Sunday.
 SCENARIOS = [
     ("Late pickup", INCOMING, list(zip(REPLIES, ("reactive", "neutral", "proactive")))),
     ("Schedule change", "I need to switch weekends. Something came up, so you’ll have to deal with it.",
@@ -382,11 +382,11 @@ with sync_playwright() as p:
               return (s.transitionDuration === '0s' || s.transitionProperty === 'none') && s.animationName === 'none'; })"""))
     ctx.close()
 
-    # ---------- seven scenarios: the preview can open each one, drafts included ----------
+    # ---------- seven scenarios: the preview can open each one ----------
     ctx, page, reqs = new_page(browser, 360, 740)
     labels = page.locator("#scenario-picker button").all_inner_texts()
-    check("preview lists the seven scenarios, the six drafts marked",
-          labels == [f"{i + 1}. {s[0]}" + (" (draft)" if i else "") for i, s in enumerate(SCENARIOS)], labels)
+    check("preview lists the seven scenarios in day order, none marked as a draft",
+          labels == [f"{i + 1}. {s[0]}" for i, s in enumerate(SCENARIOS)], labels)
     marks = [b.get_attribute("aria-pressed") for b in page.locator(".pick").all()]
     check("preview opens on today's scenario and marks it in the list", marks == ["true"] + ["false"] * 6, marks)
     for i, (topic, text, replies) in enumerate(SCENARIOS):

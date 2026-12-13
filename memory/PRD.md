@@ -537,12 +537,12 @@ See `test_credentials.md`.
      - No visibility change: nothing new for professionals / co-parents / admins; "Who can see my information" untouched.
      - The app has NO dark mode (tailwind darkMode class is never switched on), so none was added.
      - Tests: backend/tests/test_coparenting_level.py.
-  2. WIX challenge: DAILY SCENARIOS drafted, WAITING FOR APPROVAL. SCENARIOS now has 7 (Mon-Sun): 1 Late pickup (approved),
-     2 Schedule change, 3 Forgotten item, 4 Homework, 5 Sick day, 6 Bedtime, 7 Activity costs (2-7 carry `draft: true`).
-     Drafts show ONLY in the standalone preview (list of seven buttons under the challenge); inside Wix they are filtered
-     out, so Wix still shows the late-pickup text every day. To switch on: delete `, draft: true` from the approved ones.
-     Rotation: pool[(localDay + 3) % pool.length] (first scenario on Mondays when there are seven). Reply order varies per
-     scenario so the proactive reply is not always last.
+  2. WIX challenge: DAILY SCENARIOS APPROVED by the user 2026-12-04 and switched on in the file (the `draft` marker and
+     filter are gone). SCENARIOS has 7, Mon-Sun: 1 Late pickup, 2 Schedule change, 3 Forgotten item, 4 Homework, 5 Sick
+     day, 6 Bedtime, 7 Activity costs. Rotation: SCENARIOS[(localDay + 3) % 7], changes at the visitor's local midnight.
+     Reply order varies per scenario so the proactive reply is not always last. The standalone preview keeps a list of
+     seven buttons to open any day's scenario; it is hidden inside Wix. Box heights unchanged (no day is taller than
+     Monday's). NOT LIVE until the user replaces the code in the Wix embed box with the new file.
   3. WIX challenge: SHARE CARD added to step 5 in place of the tagline line: card ("I took the challenge" / "Small
      Decisions. Big Differences." / "sacoparents.com") + "Share on Facebook" (plain link to facebook.com/sharer for
      https://www.sacoparents.com/, new tab, no Facebook script) + note "Shares a link to sacoparents.com only, never your
@@ -553,7 +553,8 @@ See `test_credentials.md`.
      dedicated challenge page would avoid that (then change the link in the file).
   4. WIX challenge: MY PHOTOS still WAITING for the six links (PHOTOS map: banner, reactive, proactive, communication,
      strengths, agreement).
-  Tests: test_flow.py 203/203, test_wix_embed.py 32/32 (simulated Wix sandbox, NOT live Wix, NOT real Facebook).
+  Tests: test_flow.py 203/203, test_wix_embed.py 31/31, every run pinned to a fixed day (simulated Wix sandbox, NOT live Wix,
+  NOT real Facebook).
   Download copy (.txt) updated. Box heights now: with photos 320px 1523, 360 1427, 390 1380, 430 1312, 560 1276, 768 1043,
   1024 1097, 1280 1054; without photos 1378 / 1324 / 1339 / 1312 / 1276 / 1043 / 967 / 924 (step 5 is the tallest).
   Still open: user never confirmed the temp page frontend/public/previews/get-challenge.html can be removed.
