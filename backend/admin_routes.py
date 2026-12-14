@@ -350,11 +350,14 @@ async def revoke_professional(user_id: str, body: DeclineIn, user=Depends(get_cu
     res = await db.users.update_one(
         {"_id": user_id, "role": "professional", "approved": True},
         {"$set": {"approved": False, "declined": True, "declined_reason": reason, "declined_at": now,
-                  "revoked_at": now, "revoked_by": user["_id"], "verification_level": "declined"}},
+                  "revoked_at": now, "revoked_by": user["_id"], "verification_level": "declined"},
+         "$inc": {"session_version": 1}},
     )
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Approved professional not found")
-    logger.info(f"Professional approval revoked for {user_id} by {user['_id']}: {reason}")
+    await db.access_events.insert_one({"kind": "revocation", "action": "Professional approval revoked; all sessions ended",
+                                       "target_user_id": user_id, "at": now, "by": user["_id"], "by_role": "Admin"})
+    logger.info(f"Professional approval revoked for {user_id} by {user['_id']}")
     return {"ok": True}
 
 

@@ -85,6 +85,8 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="User not found")
     if int(payload.get("sv") or 0) != int(user.get("session_version") or 0):
         raise HTTPException(status_code=401, detail="Session ended")
+    if user.get("role") == "professional" and user.get("revoked_at") and not user.get("approved"):
+        raise HTTPException(status_code=401, detail="Access revoked")
     return user
 
 
